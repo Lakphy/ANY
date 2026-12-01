@@ -10,6 +10,11 @@ struct CurrencyTests {
         #expect(!amount.isUnitRate)
         let pair = try #require(CurrencyQuery.parse("USD / cny"))
         #expect(pair.isUnitRate && pair.amount == 1 && pair.target == "CNY")
+        #expect(pair.includesTrend(to: "CNY"))
+        #expect(!pair.includesTrend(to: "USD"))
+        #expect(!amount.includesTrend(to: "CNY"))
+        #expect(CurrencyQuery.parse("123USD/JPY")?.includesTrend(to: "JPY") == false)
+        #expect(CurrencyQuery.parse("USD/USD")?.includesTrend(to: "USD") == false)
         #expect(CurrencyQuery.parse("-.25 GBP/JPY")?.amount == Decimal(string: "-0.25"))
         for text in ["USD", "1+2", "safari", "ABC/DEF", "USD/foo", "12.5.4USD", "123 USD now", "42ZZZ", "https://USD/CNY"] {
             #expect(CurrencyQuery.parse(text) == nil)
@@ -166,5 +171,205 @@ struct CurrencyTests {
         #expect(CurrencyQuery.resolve(explicit: "JPY", preference: "", locale: locale) == .code("JPY"))
         #expect(CurrencyQuery.resolve(explicit: nil, preference: "EUR", locale: locale) == .code("EUR"))
         #expect(CurrencyQuery.parse("123USD/JPY")?.target == "JPY")
+    }
+
+    @Test func seriesUsesCollectionTimeAndBreaksArchiveGaps() {
+        let start = UTCClock.date(year: 2026, month: 12, day: 1, hour: 8)
+        let early = hourlyObservation(at: start, published: 5_000, rates: ["CNY": decimal("7"), "EUR": decimal("0.8")])
+        let next = hourlyObservation(at: start.addingTimeInterval(60 * 60), published: 5_000, rates: ["CNY": decimal("7.25"), "EUR": decimal("0.8")])
+        let duplicate = hourlyObservation(at: start, published: 9_000, rates: ["CNY": decimal("9"), "EUR": decimal("0.8")])
+        let missing = hourlyObservation(at: start.addingTimeInterval(2 * 60 * 60), published: 5_000, rates: ["EUR": decimal("0.8")])
+        let later = hourlyObservation(at: start.addingTimeInterval(3 * 60 * 60), published: 5_000, rates: ["CNY": decimal("7.5"), "EUR": decimal("0.8"), "JPY": 0])
+        let points = RateHistory.points(
+            observations: [later, duplicate, early, missing, next],
+            from: "EUR",
+            to: "CNY"
+        )
+
+        #expect(points.map(\.collectedAt) == [start, start.addingTimeInterval(60 * 60), start.addingTimeInterval(3 * 60 * 60)])
+        #expect(points.map(\.rate) == [decimal("8.75"), decimal("9.0625"), decimal("9.375")])
+        #expect(points.map(\.segment) == [0, 0, 1])
+        #expect(points.allSatisfy { $0.rateDouble.isFinite })
+
+        let domain = RateHistory.yDomain(for: points)
+        #expect(domain.lowerBound < domain.upperBound)
+        #expect(domain.contains(points[0].rateDouble) && domain.contains(points[2].rateDouble))
+        let flat = RateHistory.yDomain(for: [points[0], points[0]])
+        #expect(flat.lowerBound < points[0].rateDouble && flat.upperBound > points[0].rateDouble)
+        let times = RateHistory.xDomain(for: points)
+        #expect(times.lowerBound < points[0].collectedAt && times.upperBound > points[2].collectedAt)
+    }
+
+    @Test func recentSlotsFollowTheArchiveIndex() {
+        let now = UTCClock.date(year: 2026, month: 12, day: 1, hour: 10, minute: 30)
+        let hours = [
+            "2026-11-30": ["09", "10", "11", "23"],
+            "2026-12-01": ["00", "08", "10", "11"],
+        ]
+        #expect(RateHistory.days(coveringLookbackFrom: now) == ["2026-11-30", "2026-12-01"])
+        let slots = RateHistory.slots(now: now, hoursByDay: hours)
+        #expect(slots.map(\.hourKey) == [
+            "2026-11-30T10",
+            "2026-11-30T11",
+            "2026-11-30T23",
+            "2026-12-01T00",
+            "2026-12-01T08",
+            "2026-12-01T10",
+        ])
+        #expect(slots.last?.path == "history/2026/12/01/10.json")
+        #expect(HistorySlot.indexPath(day: "2026-12-01") == "history/2026/12/01/index.json")
+    }
+
+    @Test func snapshotUsesCollectedTime() throws {
+        let dated = Data(#"{"collected_at":"2026-12-01T09:07:00Z","timestamp":1000,"base":"USD","rates":{"USD":1,"CNY":7.25,"EUR":0.8}}"#.utf8)
+        let snapshot = try RateHistory.snapshot(from: dated)
+        #expect(snapshot.collectedAt == UTCClock.date(year: 2026, month: 12, day: 1, hour: 9, minute: 7))
+        #expect(snapshot.table.published == Date(timeIntervalSince1970: 1000))
+        #expect(snapshot.table.rate(from: "EUR", to: "CNY") == Decimal(string: "9.0625"))
+
+        let legacy = Data(#"{"timestamp":1000,"base":"USD","rates":{"USD":1,"CNY":7}}"#.utf8)
+        #expect(try RateHistory.snapshot(from: legacy).collectedAt == Date(timeIntervalSince1970: 1000))
+    }
+
+    @Test func latestQuoteDoesNotDownloadHistory() async {
+        let storage = makeIsolatedServices().storage(for: "currency")
+        let stamp = Date.now
+        var historyRequests = 0
+        let service = ExchangeRateService(storage: storage, now: { stamp }) { source in
+            RateTable(source: source, published: stamp, rates: ["USD": 1, "CNY": 7])
+        } historyFetch: { _ in
+            historyRequests += 1
+            throw URLError(.notConnectedToInternet)
+        }
+        #expect(await service.quote(from: "USD", to: "CNY")?.rate == 7)
+        #expect(await service.trend(from: "USD", to: "CNY", source: .daily) == .noHistory)
+        #expect(historyRequests == 0)
+    }
+
+    @Test func hourlyArchiveBuildsTheChartSeries() async throws {
+        let storage = makeIsolatedServices().storage(for: "currency")
+        let now = UTCClock.date(year: 2026, month: 12, day: 1, hour: 10, minute: 30)
+        var requests: [String] = []
+        let service = ExchangeRateService(storage: storage, now: { now }, load: { _ in
+            Issue.record("History should not use the latest-rate loader")
+            throw URLError(.notConnectedToInternet)
+        }, historyFetch: { url in
+            requests.append(url.absoluteString)
+            return try Self.archiveBody(for: url)
+        })
+
+        let trend = await service.trend(from: "USD", to: "CNY", source: .hourly)
+        guard case .series(let points) = trend else {
+            Issue.record("Expected a USD/CNY series, got \(trend)")
+            return
+        }
+        #expect(points.map(\.rate) == [decimal("7"), decimal("7.25")])
+        #expect(points.map(\.segment) == [0, 0])
+        #expect(points.map(\.collectedAt) == [
+            UTCClock.date(year: 2026, month: 12, day: 1, hour: 9, minute: 7),
+            UTCClock.date(year: 2026, month: 12, day: 1, hour: 10, minute: 7),
+        ])
+        #expect(requests.map { URL(string: $0)?.path ?? $0 } == [
+            "/haxqer/FreeExchangeRateStatic/main/history/index.json",
+            "/haxqer/FreeExchangeRateStatic/main/history/2026/12/01/index.json",
+            "/haxqer/FreeExchangeRateStatic/main/history/2026/12/01/09.json",
+            "/haxqer/FreeExchangeRateStatic/main/history/2026/12/01/10.json",
+        ])
+
+        let cross = await service.trend(from: "EUR", to: "CNY", source: .hourly)
+        guard case .series(let crossPoints) = cross else {
+            Issue.record("Expected a cached EUR/CNY series")
+            return
+        }
+        #expect(crossPoints.map(\.rate) == [decimal("8.75"), decimal("9.0625")])
+        #expect(requests.count == 4)
+
+        let reopened = ExchangeRateService(storage: storage, now: { now }, load: { _ in
+            throw URLError(.notConnectedToInternet)
+        }, historyFetch: { _ in
+            Issue.record("A fresh archive cache should not download history again")
+            throw URLError(.notConnectedToInternet)
+        })
+        let cached = await reopened.trend(from: "USD", to: "CNY", source: .hourly)
+        guard case .series(let cachedPoints) = cached else {
+            Issue.record("Expected the persisted series")
+            return
+        }
+        #expect(cachedPoints.map(\.rate) == points.map(\.rate))
+    }
+
+    @Test func missingHistoryIsNotAnEmptySeries() async {
+        let now = UTCClock.date(year: 2026, month: 12, day: 1, hour: 10, minute: 30)
+        let storage = makeIsolatedServices().storage(for: "currency")
+        let unreadable = ExchangeRateService(storage: storage, now: { now }, historyFetch: { url in
+            if url.absoluteString.hasSuffix("history/index.json") {
+                return Data(#"{"timezone":"UTC","days":[{"date":"2026-12-01","path":"2026/12/01/index.json"}]}"#.utf8)
+            }
+            if url.absoluteString.hasSuffix("index.json") {
+                return Data(#"{"date":"2026-12-01","timezone":"UTC","hours":["09","10"]}"#.utf8)
+            }
+            throw URLError(.cannotParseResponse)
+        })
+        #expect(await unreadable.trend(from: "USD", to: "CNY", source: .hourly) == .unavailable)
+
+        var clock = now
+        var requests = 0
+        let failing = ExchangeRateService(storage: makeIsolatedServices().storage(for: "currency"), now: { clock }, historyFetch: { _ in
+            requests += 1
+            throw URLError(.notConnectedToInternet)
+        })
+        #expect(await failing.trend(from: "USD", to: "CNY", source: .hourly) == .unavailable)
+        #expect(requests == 1)
+        clock.addTimeInterval(60)
+        #expect(await failing.trend(from: "USD", to: "CNY", source: .hourly) == .unavailable)
+        #expect(requests == 1)
+        clock.addTimeInterval(60)
+        #expect(await failing.trend(from: "USD", to: "CNY", source: .hourly) == .unavailable)
+        #expect(requests == 2)
+
+        let thin = ExchangeRateService(storage: makeIsolatedServices().storage(for: "currency"), now: { now }, historyFetch: { url in
+            if url.absoluteString.hasSuffix("10.json") {
+                return Data(#"{"collected_at":"2026-12-01T10:07:00Z","timestamp":1700000000,"base":"USD","rates":{"USD":1,"EUR":0.8}}"#.utf8)
+            }
+            return try Self.archiveBody(for: url, includeCNY: false)
+        })
+        #expect(await thin.trend(from: "USD", to: "CNY", source: .hourly) == .notEnoughHistory)
+        #expect(await thin.trend(from: "USD", to: "CNY", source: .daily) == .noHistory)
+    }
+
+    private func hourlyObservation(at date: Date, published: TimeInterval, rates: [String: Decimal]) -> RateObservation {
+        var rates = rates
+        rates["USD"] = 1
+        return RateObservation(
+            collectedAt: date,
+            table: RateTable(source: .hourly, published: Date(timeIntervalSince1970: published), rates: rates)
+        )
+    }
+
+    private func decimal(_ text: String) -> Decimal {
+        Decimal(string: text, locale: Locale(identifier: "en_US_POSIX"))!
+    }
+
+    private static func archiveBody(for url: URL, includeCNY: Bool = true) throws -> Data {
+        if url.absoluteString.hasSuffix("history/index.json") {
+            return Data(#"{"timezone":"UTC","days":[{"date":"2026-12-01","path":"2026/12/01/index.json","sha256":"abc"}]}"#.utf8)
+        }
+        if url.absoluteString.hasSuffix("2026/12/01/index.json") {
+            return Data(#"{"date":"2026-12-01","timezone":"UTC","hours":["09","10"]}"#.utf8)
+        }
+        if url.absoluteString.hasSuffix("09.json") {
+            return snapshotJSON(collected: "2026-12-01T09:07:00Z", cny: includeCNY ? "7" : nil)
+        }
+        if url.absoluteString.hasSuffix("10.json") {
+            return snapshotJSON(collected: "2026-12-01T10:07:00Z", cny: includeCNY ? "7.25" : nil)
+        }
+        throw URLError(.badURL)
+    }
+
+    private static func snapshotJSON(collected: String, cny: String?) -> Data {
+        let cnyField = cny.map { "\"CNY\":\($0)," } ?? ""
+        return Data("""
+        {"collected_at":"\(collected)","timestamp":1700000000,"base":"USD","rates":{"USD":1,\(cnyField)"EUR":0.8}}
+        """.utf8)
     }
 }

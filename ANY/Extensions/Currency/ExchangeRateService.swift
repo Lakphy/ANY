@@ -70,7 +70,7 @@ enum RateSource: String, Codable, CaseIterable {
     }
 }
 
-struct RateTable: Codable {
+struct RateTable: Codable, Equatable {
     let source: RateSource
     let published: Date
     let rates: [String: Decimal]
@@ -98,22 +98,46 @@ struct ExchangeQuote {
 /// A single USD table serves all amounts and pairs. Overlapping searches share each
 /// download, and a failed refresh never overwrites a newer persisted observation.
 final class ExchangeRateService {
+    private static let historyKey = "hourlyHistory"
+
     private let storage: ExtensionStorage
     private let load: (RateSource) async throws -> RateTable
+    private let historyFetch: (URL) async throws -> Data
     private let now: () -> Date
     private var tables: [RateSource: RateTable] = [:]
     private var inFlight: [RateSource: Task<Void, Never>] = [:]
     private var retryAfter: [RateSource: Date] = [:]
     private var hourlyFailures = 0
     private var hourlyBlocked = false
+    private var observations: [RateObservation] = []
+    private var historyTask: Task<Void, Never>?
+    private var historyAttemptedAt: Date?
+    private var historySucceeded = false
+    private var historyProblem: HistoryProblem?
+
+    private enum HistoryProblem {
+        case none
+        case catalogFailed
+        case unreadable
+    }
 
     init(storage: ExtensionStorage, now: @escaping () -> Date = { .now },
-         load: @escaping (RateSource) async throws -> RateTable = { try await $0.fetch() }) {
+         load: @escaping (RateSource) async throws -> RateTable = { try await $0.fetch() },
+         historyFetch: @escaping (URL) async throws -> Data = { try await RateHistory.fetch($0) }) {
         self.storage = storage
         self.now = now
         self.load = load
+        self.historyFetch = historyFetch
         for source in RateSource.allCases {
             tables[source] = storage.value(RateTable.self, forKey: source.rawValue)
+        }
+        observations = storage.value([RateObservation].self, forKey: Self.historyKey) ?? []
+        // A fresh archive already on disk is the last successful read. Age it from the newest
+        // snapshot so the next hour is fetched once, without a request on every search.
+        if let newest = observations.map(\.collectedAt).max() {
+            historyProblem = .none
+            historySucceeded = true
+            historyAttemptedAt = newest
         }
     }
 
@@ -195,5 +219,119 @@ final class ExchangeRateService {
         hourlyFailures = min(hourlyFailures + 1, 8)
         if blocked { hourlyBlocked = true }
         retryAfter[.hourly] = now().addingTimeInterval(hourlyBackoff)
+    }
+
+    /// The series behind the pair chart. One USD archive serves every pair. The open daily
+    /// source has no history endpoint, so it never draws an empty line.
+    func trend(from: String, to: String, source: RateSource, retry: Bool = false) async -> RateTrend {
+        guard source == .hourly else { return .noHistory }
+        await refreshHistory(force: retry)
+        return trendFromCache(from: from, to: to)
+    }
+
+    private func refreshHistory(force: Bool) async {
+        if let historyTask {
+            await historyTask.value
+            return
+        }
+        guard force || shouldRefreshHistory(at: now()) else { return }
+        let task = Task { await self.loadHistory() }
+        historyTask = task
+        await task.value
+    }
+
+    private func shouldRefreshHistory(at date: Date) -> Bool {
+        if let historyAttemptedAt {
+            let wait = historySucceeded ? RateHistory.successInterval : RateHistory.failureInterval
+            return date >= historyAttemptedAt.addingTimeInterval(wait)
+        }
+        guard let newest = observations.map(\.collectedAt).max() else { return true }
+        return date.timeIntervalSince(newest) > RateHistory.freshSnapshotAge
+    }
+
+    private func loadHistory() async {
+        defer { historyTask = nil }
+        let catalog: HistoryCatalog
+        do {
+            let data = try await historyFetch(RateHistory.url("history/index.json"))
+            catalog = try JSONDecoder().decode(HistoryCatalog.self, from: data)
+        } catch {
+            // Keep a window we already have and try again on the hourly cadence.
+            if observations.contains(where: { isInWindow($0, now: now()) }) {
+                finishHistoryLoad(problem: .none, succeeded: true)
+            } else {
+                finishHistoryLoad(problem: .catalogFailed, succeeded: false)
+            }
+            return
+        }
+
+        let date = now()
+        var hoursByDay: [String: [String]] = [:]
+        let expectedDays = RateHistory.days(coveringLookbackFrom: date).filter { catalog.dates.contains($0) }
+        for day in expectedDays {
+            do {
+                let data = try await historyFetch(RateHistory.url(HistorySlot.indexPath(day: day)))
+                let index = try JSONDecoder().decode(HistoryDayIndex.self, from: data)
+                hoursByDay[day] = index.hours
+            } catch {
+                continue
+            }
+        }
+
+        let slots = RateHistory.slots(now: date, hoursByDay: hoursByDay)
+        let known = Set(observations.map { UTCClock.hourKey($0.collectedAt) })
+        var failed = 0
+        var attempted = 0
+        for slot in slots where !known.contains(slot.hourKey) {
+            attempted += 1
+            do {
+                let data = try await historyFetch(RateHistory.url(slot.path))
+                let observation = try RateHistory.snapshot(from: data)
+                let key = UTCClock.hourKey(observation.collectedAt)
+                observations.removeAll { UTCClock.hourKey($0.collectedAt) == key }
+                observations.append(observation)
+            } catch {
+                failed += 1
+            }
+        }
+        pruneObservations()
+
+        let readable = observations.contains { isInWindow($0, now: date) }
+        let indexesMissing = !expectedDays.isEmpty && hoursByDay.isEmpty
+        let samplesMissing = attempted > 0 && failed == attempted && !readable
+        let problem: HistoryProblem = (indexesMissing || samplesMissing) ? .unreadable : .none
+        finishHistoryLoad(problem: problem, succeeded: problem == .none)
+    }
+
+    private func finishHistoryLoad(problem: HistoryProblem, succeeded: Bool) {
+        historyProblem = problem
+        historySucceeded = succeeded
+        historyAttemptedAt = now()
+        storage.set(observations, forKey: Self.historyKey)
+    }
+
+    private func trendFromCache(from: String, to: String) -> RateTrend {
+        let date = now()
+        let recent = observations.filter { isInWindow($0, now: date) }
+        let points = RateHistory.points(observations: recent, from: from, to: to)
+        if points.count >= 2 { return .series(points) }
+        return historyProblem == .none ? .notEnoughHistory : .unavailable
+    }
+
+    private func isInWindow(_ observation: RateObservation, now date: Date) -> Bool {
+        let cutoff = date.addingTimeInterval(-RateHistory.lookback)
+        return observation.collectedAt >= cutoff && observation.collectedAt <= date.addingTimeInterval(300)
+    }
+
+    private func pruneObservations() {
+        let date = now()
+        let earliest = date.addingTimeInterval(-(RateHistory.lookback + 12 * 3600))
+        let latest = date.addingTimeInterval(300)
+        var byHour: [String: RateObservation] = [:]
+        for observation in observations where observation.collectedAt >= earliest && observation.collectedAt <= latest {
+            let key = UTCClock.hourKey(observation.collectedAt)
+            if byHour[key] == nil { byHour[key] = observation }
+        }
+        observations = byHour.values.sorted { $0.collectedAt < $1.collectedAt }
     }
 }
