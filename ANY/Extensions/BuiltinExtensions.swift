@@ -8,6 +8,7 @@ enum BuiltinExtensions {
             MacInformationExtension(),
             FanControlExtension(),
             CalculatorExtension(),
+            WorldClockExtension(),
             TranslateExtension(),
             WebSearchExtension(),
             CoreExtension(),

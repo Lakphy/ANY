@@ -1,0 +1,162 @@
+import SwiftUI
+
+final class WorldClockExtension: ANYExtension {
+    let manifest = ExtensionManifest(
+        id: "world-clock", title: "世界时钟", subtitle: "按城市、UTC 时差或时区编码查看当地时间",
+        icon: .symbol("globe")
+    )
+
+    func activate(context: ExtensionContext) {
+        let catalog = WorldClockCatalog.shared
+        context.capabilities.register(command: CommandDescriptor(
+            id: "open", title: manifest.title, subtitle: manifest.subtitle, icon: manifest.icon,
+            keywords: ["world clock", "timezone", "时区", "世界时间"],
+            defaultAlias: "tz", argument: CommandArgument(placeholder: "城市或时区"),
+            actionTitle: "浏览世界时钟"
+        ) { invocation in
+            .push(.list(WorldClockDataSource(initialQuery: invocation.argument ?? "")))
+        })
+
+        context.capabilities.register(instantProvider: InstantAnswerProvider(id: "time", mode: .fast) { query in
+            let places = await catalog.value.matches(query.text, browsing: false)
+            return places.enumerated().map { index, place in
+                ResultItem(
+                    id: place.id, title: place.name, subtitle: place.detail, icon: self.manifest.icon,
+                    kind: .instant(score: SearchEngine.strongInstantScore + 10 - Double(index)),
+                    actions: [
+                        place.copyTime,
+                        ItemAction("在世界时钟中查看", systemImage: "globe") { _ in
+                            .push(.list(WorldClockDataSource(initialQuery: query.text)))
+                        },
+                    ],
+                    card: AnyView(WorldClockCard(place: place)), allowsTextSelection: true
+                )
+            }
+        })
+    }
+}
+
+private struct WorldClockCard: View {
+    let place: ClockPlace
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { tick in
+            let date = tick.date
+            VStack(alignment: .leading, spacing: Theme.Space.m) {
+                CardHeader(symbol: "globe", title: "世界时钟") {
+                    Text(WorldClockOffset.label(seconds: place.zone.secondsFromGMT(for: date)))
+                        .monospacedDigit()
+                }
+                HStack(spacing: Theme.Space.l) {
+                    ClockDial(date: date, zone: place.zone)
+                    VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                        Text(place.name).font(Theme.Typography.title)
+                        Text(place.detail).font(Theme.Typography.callout).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    VStack(alignment: .trailing, spacing: Theme.Space.xs) {
+                        Text(date.formatted(place.dateStyle.hour().minute().second()))
+                            .font(Theme.Typography.display.monospacedDigit())
+                        Text(date.formatted(place.dateStyle.year().month().day().weekday()))
+                            .font(Theme.Typography.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .lineLimit(2)
+                .minimumScaleFactor(0.75)
+            }
+            .textSelection(.enabled)
+        }
+    }
+}
+
+/// Both hands use the destination's civil time, including non-whole-hour offsets.
+private struct ClockDial: View {
+    let date: Date
+    let zone: TimeZone
+
+    var body: some View {
+        Canvas { context, size in
+            let radius = min(size.width, size.height) / 2
+            context.translateBy(x: size.width / 2, y: size.height / 2)
+            context.fill(Path(ellipseIn: CGRect(x: -radius, y: -radius, width: 2 * radius, height: 2 * radius)),
+                         with: .color(.primary.opacity(0.08)))
+            func stroke(turns: Double, from: CGFloat, to: CGFloat, width: CGFloat) {
+                var rotated = context
+                rotated.rotate(by: .degrees(turns * 360))
+                var line = Path()
+                line.move(to: CGPoint(x: 0, y: -from * radius))
+                line.addLine(to: CGPoint(x: 0, y: -to * radius))
+                rotated.stroke(line, with: .foreground, style: StrokeStyle(lineWidth: width, lineCap: .round))
+            }
+            for tick in 0..<12 {
+                stroke(turns: Double(tick) / 12, from: tick.isMultiple(of: 3) ? 0.75 : 0.85, to: 0.88, width: 1)
+            }
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = zone
+            let time = calendar.dateComponents([.hour, .minute], from: date)
+            let minutes = Double(time.minute ?? 0)
+            stroke(turns: (Double(time.hour ?? 0) + minutes / 60) / 12, from: -0.06, to: 0.47, width: 2.5)
+            stroke(turns: minutes / 60, from: -0.06, to: 0.68, width: 1.5)
+        }
+        .frame(width: Theme.IconSize.hero, height: Theme.IconSize.hero)
+        .accessibilityHidden(true)
+    }
+}
+
+private extension ClockPlace {
+    var dateStyle: Date.FormatStyle { Date.FormatStyle(timeZone: zone) }
+
+    var copyTime: ItemAction {
+        ItemAction("复制当地时间", systemImage: "doc.on.doc") { context in
+            let now = Date.now
+            let stamp = now.formatted(dateStyle.year().month().day().hour().minute().second())
+            let text = "\(name) · \(stamp) (\(WorldClockOffset.label(seconds: zone.secondsFromGMT(for: now))))"
+            return await ItemAction.copy(text).handler(context)
+        }
+    }
+}
+
+final class WorldClockDataSource: ListDataSource {
+    let title = "世界时钟"
+    let icon = ItemIcon.symbol("globe")
+    let searchPlaceholder = "搜索城市或时区，如 北京、UTC+8、NYC…"
+    let showsDetail = true
+    let initialQuery: String
+    private var browseCities = false
+
+    init(initialQuery: String) {
+        self.initialQuery = initialQuery
+    }
+
+    func sections(for query: SearchQuery) async -> [ResultSection] {
+        let catalog = await WorldClockCatalog.shared.value
+        let places = query.isEmpty && browseCities ? catalog.cities : catalog.matches(query.text, browsing: true)
+        guard !places.isEmpty else { return [] }
+        let items = places.map { place in
+            ResultItem(id: place.id, title: place.name, subtitle: place.detail, icon: icon,
+                       actions: [place.copyTime], card: AnyView(WorldClockCard(place: place)))
+        }
+        return [ResultSection(id: "clocks", title: nil, items: items)]
+    }
+
+    func toolbar(query: String, reload: @escaping () -> Void) -> AnyView? {
+        guard query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return AnyView(
+            Picker("浏览范围", selection: Binding(get: { self.browseCities }, set: { value in
+                self.browseCities = value
+                reload()
+            })) {
+                Text("全球时区").tag(false)
+                Text("全球城市").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+        )
+    }
+
+    func detail(for item: ResultItem) -> AnyView? {
+        item.card.map { AnyView($0.padding(Theme.Metrics.cardPadding)) }
+    }
+}
