@@ -16,7 +16,7 @@ final class MacInformationExtension: ANYExtension {
         }
         context.capabilities.register(command: CommandDescriptor(
             id: "open", title: manifest.title, subtitle: manifest.subtitle, icon: manifest.icon,
-            keywords: keywords
+            keywords: keywords, excludedSearchTerms: Self.broadRootKeywords
         ) { _ in .push(.list(MacInformationSource())) })
     }
 }

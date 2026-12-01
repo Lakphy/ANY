@@ -32,6 +32,8 @@ struct CommandDescriptor: Identifiable {
     var subtitle: String?
     var icon: ItemIcon
     var keywords: [String]
+    /// Exact lowercase queries omitted from fuzzy command matches. Explicit aliases still take priority.
+    var excludedSearchTerms: Set<String>
     /// Built-in shorthand alias (e.g. `"tr"`, `"cb"`), overridable by the user in Settings.
     var defaultAlias: String?
     /// Additional non-editable trigger keywords (e.g. `"fy"`, `"翻译"`).
@@ -50,6 +52,7 @@ struct CommandDescriptor: Identifiable {
         subtitle: String? = nil,
         icon: ItemIcon,
         keywords: [String] = [],
+        excludedSearchTerms: Set<String> = [],
         defaultAlias: String? = nil,
         extraAliases: [String] = [],
         argument: CommandArgument? = nil,
@@ -65,6 +68,7 @@ struct CommandDescriptor: Identifiable {
         self.subtitle = subtitle
         self.icon = icon
         self.keywords = keywords
+        self.excludedSearchTerms = excludedSearchTerms
         self.defaultAlias = defaultAlias
         self.extraAliases = extraAliases
         self.argument = argument

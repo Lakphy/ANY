@@ -77,7 +77,7 @@ enum CalculatorQuantities {
         static let power = Dim(l: 2, m: 1, t: -3)
         static let frequency = Dim(t: -1)
         static let flow = Dim(l: 3, t: -1)
-        static let dataRate = Dim(i: 1, t: -1)
+        static let dataRate = Dim(t: -1, i: 1)
 
         static func * (lhs: Dim, rhs: Dim) -> Dim {
             Dim(l: lhs.l + rhs.l, m: lhs.m + rhs.m, t: lhs.t + rhs.t, i: lhs.i + rhs.i, p: lhs.p + rhs.p)
@@ -233,7 +233,7 @@ enum CalculatorQuantities {
             guard let lhs = parseSum() else { return nil }
             if let keyword = consumeKeyword(["into", "in", "to", "as"]) {
                 if consumeOperator("%") {
-                    guard keyword == "as" || keyword == "in", consumeKeyword(["of"]),
+                    guard keyword == "as" || keyword == "in", consumeKeyword(["of"]) != nil,
                           let rhs = parseSum(), isAtEnd(),
                           let value = percent(lhs, of: rhs) else { return nil }
                     return Statement(value: value, label: "%", swapQuery: nil, isPercent: true)
@@ -313,7 +313,7 @@ enum CalculatorQuantities {
         }
 
         private static func format(_ value: Double) -> String {
-            let scale = pow(10.0, 10)
+            let scale = 1e10
             let rounded = (value * scale).rounded() / scale
             let formatter = NumberFormatter()
             formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -324,7 +324,7 @@ enum CalculatorQuantities {
             return formatter.string(from: NSNumber(value: rounded)) ?? String(rounded)
         }
 
-        private mutating func parseSum() -> Measure? {
+        mutating func parseSum() -> Measure? {
             guard var lhs = parseProduct() else { return nil }
             while true {
                 if consumeOperator("+") {

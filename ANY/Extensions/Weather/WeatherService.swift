@@ -369,7 +369,7 @@ final class WeatherService {
     private let locate: @MainActor () async -> Result<WeatherFix, WeatherLocationFailure>
 
     init(
-        load: @escaping @MainActor (URL) async throws -> WeatherHTTP = Self.live,
+        load: @escaping @MainActor (URL) async throws -> WeatherHTTP = WeatherService.live,
         locate: @escaping @MainActor () async -> Result<WeatherFix, WeatherLocationFailure> = { await DeviceWeatherLocator().locate() }
     ) {
         self.load = load
@@ -498,7 +498,7 @@ nonisolated final class DeviceWeatherLocator: NSObject, CLLocationManagerDelegat
     }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        DispatchQueue.main.async { self.handle(manager.authorizationStatus, manager: manager) }
+        self.handle(manager.authorizationStatus, manager: manager)
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
@@ -742,7 +742,7 @@ private extension KeyedDecodingContainer {
 }
 
 private extension Array {
-    func at(_ index: Index) -> Element? {
+    func at<Value>(_ index: Index) -> Value? where Element == Value? {
         indices.contains(index) ? self[index] : nil
     }
 }

@@ -89,7 +89,7 @@ final class CityWeatherService {
     private let load: @MainActor (URL) async throws -> CityWeatherHTTP
     private var cache: [String: CityWeather] = [:]
 
-    init(load: @escaping @MainActor (URL) async throws -> CityWeatherHTTP = Self.live) {
+    init(load: @escaping @MainActor (URL) async throws -> CityWeatherHTTP = CityWeatherService.live) {
         self.load = load
     }
 

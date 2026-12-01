@@ -227,7 +227,7 @@ nonisolated struct EmojiIndex: Sendable {
     private static func fieldScore(_ token: String, _ field: String, exact: Int, prefix: Int, contains: Int) -> Int? {
         guard !token.isEmpty, !field.isEmpty else { return nil }
         if field == token { return exact }
-        let ideograph = token.unicodeScalars.contains(EmojiText.isIdeograph)
+        let ideograph = token.unicodeScalars.contains(where: EmojiText.isIdeograph)
         if (token.count >= 2 || ideograph), field.hasPrefix(token) { return prefix }
         if (token.count >= 3 || ideograph), field.contains(token) { return contains }
         return nil

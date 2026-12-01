@@ -97,7 +97,7 @@ final class SearchEngine: ListDataSource {
     // MARK: - Active query (fast phase + concurrent async phase)
 
     private func streamQuery(_ query: SearchQuery, to continuation: AsyncStream<ListSnapshot>.Continuation) async {
-        let commandEntries = registeredCommandItems()
+        let commandEntries = registeredCommandItems(query: query.text.lowercased())
         let exactAliasCommandIDs = Set(
             commandEntries
                 .filter { entry in entry.aliases.contains { $0.caseInsensitiveCompare(query.text) == .orderedSame } }
@@ -202,10 +202,14 @@ final class SearchEngine: ListDataSource {
 
     // MARK: - Commands & Aliases
 
-    private func registeredCommandItems() -> [(item: ResultItem, aliases: [String])] {
-        capabilities.commands.map { registered in
+    private func registeredCommandItems(query: String = "") -> [(item: ResultItem, aliases: [String])] {
+        capabilities.commands.compactMap { registered in
             let descriptor = registered.descriptor
             let aliases = commands.allAliases(for: registered.qualifiedID, descriptor: descriptor)
+            if descriptor.excludedSearchTerms.contains(query),
+               !aliases.contains(where: { $0.caseInsensitiveCompare(query) == .orderedSame }) {
+                return nil
+            }
             let primaryAlias = commands.alias(for: registered.qualifiedID, default: descriptor.defaultAlias)
             let accessory = primaryAlias.isEmpty ? nil : primaryAlias
 

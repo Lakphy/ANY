@@ -4,7 +4,7 @@ import Testing
 @MainActor
 struct EmojiTests {
     @Test("The catalog loads names, categories, keywords, and the keycap hash row")
-    func catalogLoads() async {
+    func catalogLoads() async throws {
         let index = await EmojiCatalog.shared.value
         #expect(index.entries.count > 1900)
         #expect(Set(index.entries.map(\.emoji)).count == index.entries.count)
@@ -109,7 +109,7 @@ struct EmojiTests {
     }
 
     @Test("Skin tones use catalog sequences and do not change emoji that have none")
-    func skinTones() async {
+    func skinTones() async throws {
         let index = await EmojiCatalog.shared.value
         let up = try #require(index.entry("👍"))
         #expect(up.glyph(for: .standard) == "👍")
@@ -135,7 +135,7 @@ struct EmojiTests {
 
         let choices = await EmojiSkinToneList(entry: up).sections(for: SearchQuery(raw: "")).flatMap(\.items)
         #expect(choices.map(\.title) == EmojiSkinTone.allCases.map(\.title))
-        #expect(choices.map(\.actions.map(\.title)) == Array(repeating: ["粘贴到当前应用", "复制"], count: 6))
+        #expect(choices.map { $0.actions.map(\.title) } == Array(repeating: ["粘贴到当前应用", "复制"], count: 6))
         if case .emoji(let glyph) = choices[1].icon {
             #expect(glyph == "👍🏻")
         } else {

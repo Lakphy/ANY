@@ -240,7 +240,8 @@ struct ClipboardTests {
         #expect(files.filePaths.map { URL(fileURLWithPath: $0).lastPathComponent } == [fileA.lastPathComponent, fileB.lastPathComponent])
 
         pasteboard.clearContents()
-        NSColor(srgbRed: 0, green: 1, blue: 0, alpha: 1).write(to: pasteboard)
+        let green = NSColor(srgbRed: 0, green: 1, blue: 0, alpha: 1)
+        #expect(pasteboard.writeObjects([green]))
         let color = try read(pasteboard)
         #expect(color.kind == .color && color.text == "#00FF00")
 

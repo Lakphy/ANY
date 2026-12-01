@@ -129,7 +129,10 @@ enum ClipboardPasteboardWriter {
         _ entry: ClipboardEntry,
         images: ClipboardImageBytes,
         pasteboard: NSPasteboard = .general,
-        colorWriter: (NSColor, NSPasteboard) -> Bool = { $0.write(to: $1) }
+        colorWriter: (NSColor, NSPasteboard) -> Bool = { color, board in
+            board.clearContents()
+            return board.writeObjects([color])
+        }
     ) -> Bool {
         switch entry.kind {
         case .text:
@@ -179,7 +182,7 @@ enum ClipboardPasteboardWriter {
         return true
     }
 
-    /// `NSColor.write(to:)` clears the pasteboard itself. A failed write puts the previous contents back.
+    /// A failed color write puts the previous pasteboard contents back.
     private static func writeColor(
         _ color: NSColor,
         to pasteboard: NSPasteboard,

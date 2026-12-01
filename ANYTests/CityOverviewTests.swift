@@ -16,7 +16,8 @@ struct CityOverviewTests {
 
         let overview = CityOverview.make(best: chinese.best, others: [])
         #expect(overview.name == "北京")
-        #expect(overview.identityLine == "Beijing · 中国 · 亚洲")
+        let country = try #require(Locale(identifier: "zh_Hans").localizedString(forRegionCode: "CN"))
+        #expect(overview.identityLine == "Beijing · \(country) · 亚洲")
         #expect(overview.fact == "故宫")
         #expect(overview.populationText == "人口 1896万")
         #expect(overview.ambiguity == nil)
@@ -26,7 +27,7 @@ struct CityOverviewTests {
         let winter = try Date("2026-01-15T04:00:00Z", strategy: .iso8601)
         #expect(overview.offsetLabel(at: winter) == "UTC+08:00")
         let summary = overview.summary(at: winter, weather: CityWeather.make(temperature: 2.6, code: 3))
-        for field in ["北京", "Beijing", "中国", "亚洲", "UTC+08:00", "阴 2.6°C", "故宫", "人口 1896万"] {
+        for field in ["北京", "Beijing", country, "亚洲", "UTC+08:00", "阴 2.6°C", "故宫", "人口 1896万"] {
             #expect(summary.contains(field), "summary missing \(field)")
         }
 

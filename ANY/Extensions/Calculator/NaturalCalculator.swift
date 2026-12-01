@@ -248,7 +248,7 @@ enum NaturalCalculator {
             return textAnswer(yearsAndMonths(count), value: Double(count))
         }
         if text.hasPrefix("time in ") {
-            let rest = String(text.dropFirst("time in "))
+            let rest = String(text.dropFirst("time in ".count))
             guard !rest.contains(" in "), let seconds = timeSeconds(rest, context: context) else { return nil }
             let date = context.now.addingTimeInterval(seconds)
             let title = calendar.isDate(date, inSameDayAs: context.now) ? formatTime(date, context) : "\(formatDay(date, context)), \(formatTime(date, context))"
@@ -515,11 +515,8 @@ enum NaturalCalculator {
     }
 
     private static func isoDate(_ text: String) -> Date? {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        if let date = formatter.date(from: text.uppercased()) { return date }
-        formatter.formatOptions = [.withFullDate]
-        return formatter.date(from: text)
+        text.uppercased().wholeMatch(of: .iso8601)?.output
+            ?? text.wholeMatch(of: .iso8601Date(timeZone: .gmt))?.output
     }
 
     private static func isoWeekStart(year: Int, week: Int, timeZone: TimeZone) -> Date? {

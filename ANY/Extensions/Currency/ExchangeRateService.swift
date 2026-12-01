@@ -142,7 +142,7 @@ final class ExchangeRateService {
         // A fresh archive already on disk is the last successful read. Age it from the newest
         // snapshot so the next hour is fetched once, without a request on every search.
         if let newest = observations.map(\.collectedAt).max() {
-            historyProblem = .none
+            historyProblem = HistoryProblem.none
             historySucceeded = true
             historyAttemptedAt = newest
         }
@@ -382,7 +382,7 @@ final class ExchangeRateService {
         }
         let points = RateHistory.points(observations: recent, from: from, to: to)
         if points.count >= 2 { return .series(points) }
-        return historyProblem == .none ? .notEnoughHistory : .unavailable
+        return historyProblem == HistoryProblem.none ? .notEnoughHistory : .unavailable
     }
 
     private func isInWindow(_ observation: RateObservation, now date: Date) -> Bool {

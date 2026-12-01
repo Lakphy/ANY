@@ -32,7 +32,7 @@ struct FlightSnapshot: Equatable {
 final class FlightService {
     private let load: @MainActor (URL) async throws -> FlightHTTP
 
-    init(load: @escaping @MainActor (URL) async throws -> FlightHTTP = Self.live) {
+    init(load: @escaping @MainActor (URL) async throws -> FlightHTTP = FlightService.live) {
         self.load = load
     }
 

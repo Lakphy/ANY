@@ -86,10 +86,14 @@ struct MacInformationTests {
             commands: services.commands,
             usage: UsageStore(defaults: services.defaults)
         )
-        for term in ["IP", "CPU", "GPU", "RAM", "USB", "DNS"] {
+        for term in ["IP", "SD", "CPU", "GPU", "RAM", "USB", "DNS"] {
             let sections = await engine.sections(for: SearchQuery(raw: term))
             #expect(!sections.flatMap(\.items).map(\.id).contains("mac-information/open"))
         }
+
+        services.commands.setAlias("ip", for: "mac-information/open", default: nil)
+        let aliasMatch = await engine.sections(for: SearchQuery(raw: "IP"))
+        #expect(aliasMatch.flatMap(\.items).first?.id == "mac-information/open")
     }
 
     @Test("A Wi-Fi service without a readable interface still shows that link details are unavailable")

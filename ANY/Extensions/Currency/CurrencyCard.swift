@@ -108,7 +108,7 @@ struct CurrencyCard: View {
                 let quote = await service.quote(from: query.source, to: currency, retry: manualRetry)
                 guard !Task.isCancelled else { return }
                 result = Result(target: currency, quote: quote)
-                if appearsActive, query.includesTrend(to: currency), let table = quote?.table {
+                if appearsActive, query.includesTrend(to: currency), let quote, let table = quote.table {
                     if trend?.target != currency || trend?.source != table.source { trend = nil }
                     let series = await service.trend(
                         from: query.source,
