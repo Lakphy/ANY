@@ -75,9 +75,11 @@ struct ColorConversionTests {
         let half = try #require(ColorConversion.parse("rgb(255 0 0 / 50%)"))
         #expect(half.alpha == 0.5)
         #expect(half.string(as: .hex) == "#FF000080")
-        #expect(half.string(as: .rgb) == "rgb(255, 0, 0 / 50%)")
-        #expect(ColorConversion.parse("rgba(255, 0, 0, 0.5)")?.string(as: .hsl) == "hsl(0, 100%, 50% / 50%)")
-        #expect(ColorConversion.parse("#FF000080")?.string(as: .rgb) == "rgb(255, 0, 0 / 0.502)")
+        #expect(half.string(as: .rgb) == "rgb(255 0 0 / 50%)")
+        #expect(half.string(as: .hsl) == "hsl(0 100% 50% / 50%)")
+        #expect(ColorConversion.parse("rgba(255, 0, 0, 0.5)")?.string(as: .hsl) == "hsl(0 100% 50% / 50%)")
+        #expect(ColorConversion.parse("hsla(0, 100%, 50%, 0.5)")?.string(as: .rgb) == "rgb(255 0 0 / 50%)")
+        #expect(ColorConversion.parse("#FF000080")?.string(as: .rgb) == "rgb(255 0 0 / 0.502)")
         #expect(ColorConversion.parse("#f008")?.string(as: .hex) == "#FF000088")
         #expect(ColorConversion.parse("rgb(255, 0, 0, 1.5)")?.alpha == 1)
         #expect(ColorConversion.parse("hsl(-120 100% 50%)")?.string(as: .hex) == "#0000FF")
@@ -85,6 +87,41 @@ struct ColorConversionTests {
         #expect(ColorConversion.parse("hsl(0.333333333333turn 100% 50%)")?.string(as: .hex) == "#00FF00")
         let cyan = try #require(ColorConversion.parse("hsl(3.141592653589793rad 100% 50%)"))
         #expect(abs(cyan.red - 0) < 1e-9 && abs(cyan.green - 1) < 1e-9 && abs(cyan.blue - 1) < 1e-9)
+    }
+
+    @Test("RGB, HSL, and HWB text use the same 0...1 clip as the swatch")
+    func sRGBTextMatchesClampedSwatch() throws {
+        let hot = try #require(ColorConversion.parse("rgb(300, 0, 0)"))
+        #expect(hot.red > 1)
+        #expect(hot.string(as: .hex) == "#FF0000")
+        #expect(hot.string(as: .rgb) == "rgb(255, 0, 0)")
+        #expect(hot.string(as: .hsl) == "hsl(0, 100%, 50%)")
+        #expect(hot.string(as: .hwb) == "hwb(0 0% 0%)")
+
+        let mixed = try #require(ColorConversion.parse("rgb(300, -20, 400)"))
+        #expect(mixed.string(as: .hex) == "#FF00FF")
+        #expect(mixed.string(as: .rgb) == "rgb(255, 0, 255)")
+        #expect(mixed.string(as: .hsl) == "hsl(300, 100%, 50%)")
+        #expect(mixed.string(as: .hwb) == "hwb(300 0% 0%)")
+
+        let transparent = try #require(ColorConversion.parse("rgb(300 0 0 / 50%)"))
+        #expect(transparent.string(as: .rgb) == "rgb(255 0 0 / 50%)")
+        #expect(transparent.string(as: .hsl) == "hsl(0 100% 50% / 50%)")
+        #expect(transparent.string(as: .hwb) == "hwb(0 0% 0% / 50%)")
+
+        let wide = try #require(ColorConversion.parse("lab(50% 120 0)"))
+        #expect(wide.red > 1 || wide.green < 0 || wide.blue < 0)
+        for format in [ColorFormat.rgb, .hsl, .hwb] {
+            let shown = try #require(ColorConversion.parse(wide.string(as: format)), "\(format)")
+            #expect((0...1).contains(shown.red), "\(format) red")
+            #expect((0...1).contains(shown.green), "\(format) green")
+            #expect((0...1).contains(shown.blue), "\(format) blue")
+            #expect(abs(shown.red - min(1, max(0, wide.red))) < 1.0 / 255, "\(format) red")
+            #expect(abs(shown.green - min(1, max(0, wide.green))) < 1.0 / 255, "\(format) green")
+            #expect(abs(shown.blue - min(1, max(0, wide.blue))) < 1.0 / 255, "\(format) blue")
+        }
+        let labAgain = try #require(ColorConversion.parse(wide.string(as: .lab)))
+        #expect(labAgain.red > 1 || labAgain.green < 0 || labAgain.blue < 0)
     }
 
     @Test("White, black, gray, and the Raycast sample convert across all eight formats")

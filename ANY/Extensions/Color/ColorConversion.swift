@@ -1,8 +1,8 @@
 import Darwin
 import Foundation
 
-/// A color typed in root search, kept as unclamped sRGB so Lab and OKLab round-trip,
-/// and so hex can still clip to the 8-bit values those formats can store.
+/// A color typed in root search, kept as unclamped sRGB so Lab and OKLab round-trip.
+/// Hex, RGB, HSL, and HWB text clip each channel into 0...1, the same clip the swatch draws.
 struct ColorValue: Equatable {
     var red: Double
     var green: Double
@@ -14,9 +14,14 @@ struct ColorValue: Equatable {
     var showsAlpha: Bool { alpha < 1 - 1e-8 }
 
     func string(as format: ColorFormat) -> String {
+        let red = clipped(self.red)
+        let green = clipped(self.green)
+        let blue = clipped(self.blue)
         switch format {
-        case .hex: hexString()
-        case .rgb: functional("rgb", channels: [scaledByte(red), scaledByte(green), scaledByte(blue)], commas: true)
+        case .hex:
+            return hexString()
+        case .rgb:
+            return functional("rgb", channels: [scaledByte(red), scaledByte(green), scaledByte(blue)], commas: true)
         case .hsl:
             let hsl = ColorConversion.rgbToHSL(red: red, green: green, blue: blue)
             return functional("hsl", channels: [ColorConversion.formatHue(hsl.h), ColorConversion.formatPercent(hsl.s), ColorConversion.formatPercent(hsl.l)], commas: true)
@@ -55,16 +60,18 @@ struct ColorValue: Equatable {
     var oklab: (l: Double, a: Double, b: Double) { ColorConversion.oklab(from: self) }
     var oklch: (l: Double, c: Double, h: Double) { ColorConversion.oklch(from: oklab) }
 
+    private func clipped(_ channel: Double) -> Double { min(1, max(0, channel)) }
+
     private func hexString() -> String {
         func byte(_ channel: Double) -> UInt32 {
-            UInt32((min(1, max(0, channel)) * 255).rounded())
+            UInt32((clipped(channel) * 255).rounded())
         }
         var text = String(format: "#%02X%02X%02X", byte(red), byte(green), byte(blue))
         if showsAlpha { text += String(format: "%02X", byte(alpha)) }
         return text
     }
 
-    /// 8-bit channels stay integers. Extended sRGB keeps a decimal instead of pretending it fits in a byte.
+    /// Channels that land on an 8-bit value stay integers. Anything in between keeps a decimal.
     private func scaledByte(_ channel: Double) -> String {
         let scaled = channel * 255
         if abs(scaled - scaled.rounded()) < 0.05 {
@@ -73,8 +80,10 @@ struct ColorValue: Equatable {
         return ColorConversion.formatSigned(scaled, digits: 2)
     }
 
+    /// Comma-separated RGB and HSL are legal only without alpha. A slash alpha needs the
+    /// modern space form, `rgb(255 0 0 / 50%)`, which is what CSS actually accepts.
     private func functional(_ name: String, channels: [String], commas: Bool) -> String {
-        let joined = channels.joined(separator: commas ? ", " : " ")
+        let joined = channels.joined(separator: commas && !showsAlpha ? ", " : " ")
         guard showsAlpha else { return "\(name)(\(joined))" }
         return "\(name)(\(joined) / \(ColorConversion.formatAlpha(alpha)))"
     }
