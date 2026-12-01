@@ -7,6 +7,7 @@ enum BuiltinExtensions {
             SystemExtension(),
             MacInformationExtension(),
             ColorPickerExtension(),
+            ColorConversionExtension(),
             FanControlExtension(),
             CalculatorExtension(),
             WorldClockExtension(),
