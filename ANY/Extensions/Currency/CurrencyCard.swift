@@ -8,12 +8,19 @@ struct CurrencyCard: View {
     @Environment(\.appearsActive) private var appearsActive
     @State private var override: String?
     @State private var result: Result?
+    @State private var trend: TrendDisplay?
     @State private var retry = 0
     @State private var handledRetry = 0
 
     private struct Result {
         let target: String
         let quote: ExchangeQuote?
+    }
+
+    private struct TrendDisplay: Equatable {
+        let target: String
+        let source: RateSource
+        let trend: RateTrend
     }
 
     private var resolution: CurrencyQuery.Resolution {
@@ -71,6 +78,7 @@ struct CurrencyCard: View {
                     }
                     .font(Theme.Typography.caption)
                     .foregroundStyle(.secondary)
+                    trendContent(target: target, source: table.source)
                 } else {
                     Text("相同币种，汇率为 1").font(Theme.Typography.caption).foregroundStyle(.secondary)
                 }
@@ -100,6 +108,21 @@ struct CurrencyCard: View {
                 let quote = await service.quote(from: query.source, to: currency, retry: manualRetry)
                 guard !Task.isCancelled else { return }
                 result = Result(target: currency, quote: quote)
+                if appearsActive, query.includesTrend(to: currency), let table = quote?.table {
+                    if trend?.target != currency || trend?.source != table.source { trend = nil }
+                    let series = await service.trend(
+                        from: query.source,
+                        to: currency,
+                        source: table.source,
+                        headlinePublished: table.published,
+                        headlineRate: quote.rate,
+                        retry: manualRetry
+                    )
+                    guard !Task.isCancelled else { return }
+                    trend = TrendDisplay(target: currency, source: table.source, trend: series)
+                } else if trend != nil, !query.includesTrend(to: currency) {
+                    trend = nil
+                }
                 guard appearsActive, query.source != currency else { return }
                 try? await Task.sleep(for: .seconds(service.pollInterval()))
             } while !Task.isCancelled
@@ -110,6 +133,42 @@ struct CurrencyCard: View {
         let target: String
         let active: Bool
         let retry: Int
+    }
+
+    /// Drawn under the rate and the source line. A source with no history gets a sentence.
+    @ViewBuilder
+    private func trendContent(target: String, source: RateSource) -> some View {
+        if query.includesTrend(to: target) {
+            if let trend, trend.target == target, trend.source == source {
+                switch trend.trend {
+                case .series(let points):
+                    if points.count >= 2 {
+                        CurrencyTrendChart(pair: "\(query.source)/\(target)", points: points)
+                    } else {
+                        trendNote("近期历史不足以绘制走势")
+                    }
+                case .noHistory:
+                    trendNote("该来源没有历史汇率")
+                case .notEnoughHistory:
+                    trendNote("近期历史不足以绘制走势")
+                case .unavailable:
+                    trendNote("暂时无法获取近期走势")
+                }
+            } else {
+                HStack(spacing: Theme.Space.s) {
+                    ProgressView().controlSize(.small)
+                    Text("正在获取近期走势…")
+                }
+                .font(Theme.Typography.caption)
+                .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func trendNote(_ text: String) -> some View {
+        Text(text)
+            .font(Theme.Typography.caption)
+            .foregroundStyle(.secondary)
     }
 
     private func rateText(_ rate: Decimal) -> String {

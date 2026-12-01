@@ -41,6 +41,11 @@ struct CurrencyQuery: Hashable {
         return nil
     }
 
+    /// Unit-rate pairs such as USD/CNY show recent movement. An amount query stays a conversion.
+    func includesTrend(to target: String) -> Bool {
+        isUnitRate && source != target
+    }
+
     static func unsupportedMessage(for code: String) -> String {
         "设备地区货币 \(code) 暂不支持，未换算为美元"
     }
