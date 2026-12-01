@@ -74,8 +74,10 @@ struct SystemControlsTests {
 
         #expect(try controls.toggleBluetooth() == false)
         #expect(bluetooth.writes == [false])
+        #expect(bluetooth.reads == 2)
         #expect(try controls.toggleBluetooth() == true)
         #expect(bluetooth.writes == [false, true])
+        #expect(bluetooth.reads == 4)
         #expect(wifi.writes.isEmpty)
 
         #expect(try controls.toggleWiFi() == true)
@@ -88,6 +90,15 @@ struct SystemControlsTests {
         }
         #expect(bluetooth.writes == [false, true])
         #expect(bluetooth.poweredOn == true)
+
+        bluetooth.failRead = false
+        bluetooth.appliesWrites = false
+        bluetooth.poweredOn = true
+        #expect(throws: SystemControlError.unavailable("无法切换蓝牙")) {
+            try controls.toggleBluetooth()
+        }
+        #expect(bluetooth.poweredOn == true)
+        #expect(bluetooth.writes == [false, true, false])
     }
 
     @Test("Playback commands record play, next, and previous without changing volume or radios")
@@ -162,6 +173,14 @@ struct SystemControlsTests {
         #expect(harness.bluetooth.poweredOn == false)
         #expect(harness.bluetooth.writes == [false])
         #expect(harness.host.toasts.count == toastCount + 1)
+        #expect(isFailure(harness.host.toasts.last))
+
+        harness.bluetooth.failRead = false
+        harness.bluetooth.appliesWrites = false
+        harness.bluetooth.poweredOn = true
+        try await harness.run("toggle-bluetooth")
+        #expect(harness.bluetooth.poweredOn == true)
+        #expect(harness.host.toasts.last?.message == "无法切换蓝牙")
         #expect(isFailure(harness.host.toasts.last))
 
         let engine = SearchEngine(
@@ -259,7 +278,9 @@ private final class FakePlayback: SystemPlayback {
 private final class FakeRadio: SystemRadio {
     var poweredOn: Bool
     var writes: [Bool] = []
+    var reads = 0
     var failRead = false
+    var appliesWrites = true
 
     init(poweredOn: Bool) {
         self.poweredOn = poweredOn
@@ -267,11 +288,12 @@ private final class FakeRadio: SystemRadio {
 
     func isPoweredOn() throws -> Bool {
         if failRead { throw SystemControlError.unavailable("无法读取状态") }
+        reads += 1
         return poweredOn
     }
 
     func setPoweredOn(_ on: Bool) throws {
         writes.append(on)
-        poweredOn = on
+        if appliesWrites { poweredOn = on }
     }
 }

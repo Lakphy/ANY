@@ -83,7 +83,17 @@ struct SystemControls {
     func nextTrack() throws { try playback.nextTrack() }
     func previousTrack() throws { try playback.previousTrack() }
 
-    func toggleBluetooth() throws -> Bool { try toggle(bluetooth) }
+    /// The Bluetooth setter is void, so the reported state is the power read after the write.
+    func toggleBluetooth() throws -> Bool {
+        let requested = try !bluetooth.isPoweredOn()
+        try bluetooth.setPoweredOn(requested)
+        let actual = try bluetooth.isPoweredOn()
+        guard actual == requested else {
+            throw SystemControlError.unavailable("无法切换蓝牙")
+        }
+        return actual
+    }
+
     func toggleWiFi() throws -> Bool { try toggle(wifi) }
 
     static func volumeMessage(_ percent: Int) -> String { "音量 \(percent)%" }
