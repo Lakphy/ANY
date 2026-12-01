@@ -12,6 +12,8 @@ protocol ExtensionHost: AnyObject {
     func openSettings(pageID: String?)
     /// Invokes any registered command by qualified ID (`"<extID>/<cmdID>"`), enabling cross-extension workflows.
     func invoke(commandID: String, argument: String?)
+    /// While suppressed, the global hotkey must not show the launcher or the selection popover.
+    func setSuppressesLauncherHotKey(_ suppressed: Bool)
     func showToast(_ toast: Toast)
 }
 

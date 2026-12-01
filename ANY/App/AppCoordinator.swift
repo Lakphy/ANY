@@ -1,5 +1,19 @@
 import AppKit
 
+enum LauncherHotKeyAction: Equatable {
+    /// A color pick is in progress; leave the screen alone.
+    case ignore
+    case hide
+    case present
+}
+
+enum LauncherHotKeyPolicy {
+    static func action(hotKeySuppressed: Bool, launcherVisible: Bool) -> LauncherHotKeyAction {
+        if hotKeySuppressed { return .ignore }
+        return launcherVisible ? .hide : .present
+    }
+}
+
 /// Owns the app's long-lived services and wires them together.
 final class AppCoordinator {
     let settings = AppSettings()
@@ -8,6 +22,7 @@ final class AppCoordinator {
 
     private let usage = UsageStore()
     private let toasts = ToastController()
+    private var suppressesLauncherHotKey = false
     private lazy var launcher = makeLauncher()
     private lazy var settingsPage = SettingsDataSource(settings: settings, registry: registry)
     private lazy var selection = SelectionController(settings: settings, capabilities: services.capabilities, host: self)
@@ -64,13 +79,17 @@ final class AppCoordinator {
     }
 
     /// Closes an open launcher; otherwise text selected in the frontmost app gets the selection
-    /// popup, and anything else opens the launcher.
+    /// popup, and anything else opens the launcher. A color pick suppresses this so the hotkey
+    /// cannot cover the screen again while the loupe is up.
     private func handleHotKey() {
-        guard !launcher.isVisible else {
-            launcher.hide()
+        switch LauncherHotKeyPolicy.action(hotKeySuppressed: suppressesLauncherHotKey, launcherVisible: launcher.isVisible) {
+        case .ignore:
             return
+        case .hide:
+            launcher.hide()
+        case .present:
+            selection.handleHotKey { [weak self] in self?.launcher.show() }
         }
-        selection.handleHotKey { [weak self] in self?.launcher.show() }
     }
 
     private func makeLauncher() -> LauncherWindowController {
@@ -94,6 +113,10 @@ extension AppCoordinator: ExtensionHost {
 
     func hideLauncher(animated: Bool) {
         launcher.hide(animated: animated)
+    }
+
+    func setSuppressesLauncherHotKey(_ suppressed: Bool) {
+        suppressesLauncherHotKey = suppressed
     }
 
     func open(_ page: LauncherPage) {

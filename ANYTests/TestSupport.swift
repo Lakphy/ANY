@@ -48,6 +48,7 @@ final class SpyExtensionHost: ExtensionHost {
     var openedSources: [(source: any ListDataSource, selecting: String?)] = []
     var openedSettingsPageIDs: [String?] = []
     var invokedCommands: [(commandID: String, argument: String?)] = []
+    var suppressesLauncherHotKey = false
     var toasts: [Toast] = []
 
     func showLauncher() {
@@ -73,6 +74,10 @@ final class SpyExtensionHost: ExtensionHost {
 
     func invoke(commandID: String, argument: String?) {
         invokedCommands.append((commandID, argument))
+    }
+
+    func setSuppressesLauncherHotKey(_ suppressed: Bool) {
+        suppressesLauncherHotKey = suppressed
     }
 
     func showToast(_ toast: Toast) {

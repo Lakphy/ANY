@@ -343,6 +343,10 @@ private final class SelectionPopupHost: ExtensionHost {
         popup?.close(animated: animated)
     }
 
+    func setSuppressesLauncherHotKey(_ suppressed: Bool) {
+        base?.setSuppressesLauncherHotKey(suppressed)
+    }
+
     func open(_ page: LauncherPage) {
         popup?.close()
         base?.open(page)

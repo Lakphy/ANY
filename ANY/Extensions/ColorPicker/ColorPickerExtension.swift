@@ -8,14 +8,20 @@ final class ColorPickerExtension: ANYExtension {
         icon: .symbol("eyedropper")
     )
 
+    private let waitForResignation: @MainActor () async -> Void
+    private let activate: @MainActor () async -> Bool
     private let sample: @MainActor () async -> NSColor?
     private let copy: @MainActor (String) -> Void
     private var activeSession: UUID?
 
     init(
+        waitForResignation: @escaping @MainActor () async -> Void = ColorPickerExtension.waitForNextMainTurn,
+        activate: @escaping @MainActor () async -> Bool = ColorPickerExtension.activateForColorSampling,
         sample: @escaping @MainActor () async -> NSColor? = { await NSColorSampler().sample() },
         copy: @escaping @MainActor (String) -> Void = Pasteboard.copy
     ) {
+        self.waitForResignation = waitForResignation
+        self.activate = activate
         self.sample = sample
         self.copy = copy
     }
@@ -46,11 +52,40 @@ final class ColorPickerExtension: ANYExtension {
         activeSession = nil
     }
 
+    /// `orderOut` posts the panel's resignation after `hide` returns. One main-queue turn lets
+    /// that land before the loupe is created, and again after `activate()` before we read `isActive`.
+    private static func waitForNextMainTurn() async {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async {
+                continuation.resume()
+            }
+        }
+    }
+
+    /// The launcher panel does not activate ANY. Activate this menu-bar app after it has resigned
+    /// so the system loupe can appear over whichever app is frontmost. Failure is not Esc.
+    private static func activateForColorSampling() async -> Bool {
+        NSApp.activate()
+        await waitForNextMainTurn()
+        return NSApp.isActive
+    }
+
     private func pick(using host: any ExtensionHost) async {
         guard activeSession == nil else { return }
         let session = UUID()
         activeSession = session
+        host.setSuppressesLauncherHotKey(true)
+        defer { releaseHotKeySuppression(for: session, host: host) }
+
         host.hideLauncher(animated: false)
+        await waitForResignation()
+        guard activeSession == session else { return }
+        guard await activate() else {
+            guard activeSession == session else { return }
+            activeSession = nil
+            host.showToast("无法打开取色器", style: .failure)
+            return
+        }
         let color = await sample()
         // A disabled or reactivated extension must ignore the previous sampler's result.
         guard activeSession == session else { return }
@@ -63,8 +98,19 @@ final class ColorPickerExtension: ANYExtension {
         func byte(_ component: CGFloat) -> Int {
             Int((min(1, max(0, component)) * 255).rounded())
         }
-        let hex = String(format: "#%02X%02X%02X", byte(rgb.redComponent), byte(rgb.greenComponent), byte(rgb.blueComponent))
+        let hex = String(format: "#%02X%02X%02X", UInt32(byte(rgb.redComponent)), UInt32(byte(rgb.greenComponent)), UInt32(byte(rgb.blueComponent)))
         copy(hex)
         host.showToast("已复制 \(hex)")
+    }
+
+    /// Drops the hotkey block when this pick still owns it, or when deactivation cleared the
+    /// session and nothing newer replaced it. A pick that started afterwards keeps its own block.
+    private func releaseHotKeySuppression(for session: UUID, host: any ExtensionHost) {
+        if activeSession == session {
+            activeSession = nil
+        } else if activeSession != nil {
+            return
+        }
+        host.setSuppressesLauncherHotKey(false)
     }
 }
