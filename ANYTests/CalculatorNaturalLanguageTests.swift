@@ -39,6 +39,10 @@ struct CalculatorNaturalLanguageTests {
         #expect(answer("5 N in kg*m/s^2")?.title == "5 kg*m/s^2")
         #expect(answer("32 f in c")?.title == "0 °C")
         #expect(answer("10 inches in cm")?.title == "25.4 cm")
+        #expect(answer("10 in m")?.title == "0.254 m")
+        #expect(answer("10 in m")?.swapQuery == "0.254 m in inches")
+        #expect(answer("2 in px at 72 ppi")?.title == "144 px")
+        #expect(answer("52% of 900 m")?.title == "468 m")
 
         let pace = answer("13:24 min/mile in mph")
         #expect(abs((pace?.value ?? 0) - 4.477611940298507) < 1e-9)
@@ -104,6 +108,7 @@ struct CalculatorNaturalLanguageTests {
         #expect(answer("200 min to timespan")?.title == "3 hours 20 min")
         #expect(answer("100 months in years and months")?.title == "8 years 4 months")
         #expect(answer("10pm to 2am")?.title == "4 hours")
+        #expect(answer("9am to 5pm")?.title == "8 hours")
         #expect(answer("from 1700000000 to 1700003600")?.title == "1 hour")
         #expect(answer("August 5 + 5")?.title == "Aug 10, 2026")
         #expect(answer("3:45pm + 5")?.title == "8:45 PM")
@@ -121,7 +126,8 @@ struct CalculatorNaturalLanguageTests {
 
     @Test func leavesMathPlotsCurrencyTimeZonesAndExcludedQueriesAlone() {
         for query in [
-            "2 + 3 * 4", "2 + 3", "2+3", "10 + 5", "sin(x)", "y = x^2", "12/3", "hello", "10",
+            "2 + 3 * 4", "2 + 3", "2+3", "10 + 5", "9 to 5", "10 to 2", "10 to 10",
+            "sin(x)", "y = x^2", "12/3", "hello", "10",
             "123USD", "USD/CNY", "time in tokyo", "5pm ldn in sf",
             "weather in london", "weather here", "BA1444", "flight ba 1444",
             "time from paris to lyon", "walking time to paris",
@@ -175,5 +181,12 @@ struct CalculatorNaturalLanguageTests {
         #expect(selection.count == 1 && selection[0].score > 0.5)
         let words = services.capabilities.matchingSelectionTools(for: TextSelection(text: "hello world", bounds: nil))
         #expect(words.isEmpty)
+
+        for word in ["today", "now", "time", "tomorrow", "yesterday"] {
+            let match = services.capabilities.matchingSelectionTools(for: TextSelection(text: word, bounds: nil))
+            #expect(match.count == 1 && match[0].score <= 0.5)
+        }
+        let workday = services.capabilities.matchingSelectionTools(for: TextSelection(text: "9 to 5", bounds: nil))
+        #expect(workday.isEmpty)
     }
 }

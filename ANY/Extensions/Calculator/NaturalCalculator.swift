@@ -38,6 +38,15 @@ enum NaturalCalculator {
         return nil
     }
 
+    /// Relevance for a text selection. Bare calendar words stay at the general-tool score so they
+    /// do not outrank translation. `nil` means this phrase is not a natural-language answer.
+    static func selectionScore(for text: String, context: NaturalContext) -> Double? {
+        let word = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if ["now", "time", "today", "tomorrow", "yesterday"].contains(word) { return 0.5 }
+        guard evaluate(text, context: context) != nil else { return nil }
+        return 0.95
+    }
+
     // MARK: - Money
 
     private static func interest(_ text: String, _ context: NaturalContext) -> NaturalAnswer? {
@@ -252,7 +261,9 @@ enum NaturalCalculator {
             let seconds = end - start
             return textAnswer(formatTimespan(seconds), value: seconds)
         }
-        if let clocks = splitOnce(text, " to "), let start = clock(clocks.0), let end = clock(clocks.1) {
+        if let clocks = splitOnce(text, " to "),
+           isExplicitClock(clocks.0), isExplicitClock(clocks.1),
+           let start = clock(clocks.0), let end = clock(clocks.1) {
             var minutes = (end.hour * 60 + end.minute) - (start.hour * 60 + start.minute)
             if minutes <= 0 { minutes += 24 * 60 }
             return textAnswer(formatTimespan(Double(minutes * 60)), value: Double(minutes * 60))
@@ -481,6 +492,11 @@ enum NaturalCalculator {
             return MonthDay(month: month, day: day, year: year)
         }
         return nil
+    }
+
+    /// Bare hours (`9 to 5`) are a workday phrase, not a duration. A clock needs a colon or am/pm.
+    private static func isExplicitClock(_ text: String) -> Bool {
+        text.contains(":") || text.hasSuffix("am") || text.hasSuffix("pm")
     }
 
     private static func clock(_ text: String) -> (hour: Int, minute: Int)? {

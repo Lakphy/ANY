@@ -17,7 +17,7 @@ enum CalculatorQuantities {
 
     static func measure(in text: String, pixelsPerRem: Double) -> Measure? {
         var parser = Parser(text: text, pixelsPerRem: pixelsPerRem, ppi: nil)
-        guard let measure = parser.parseSum(), parser.isAtEnd else { return nil }
+        guard let measure = parser.parseSum(), parser.isAtEnd() else { return nil }
         return measure
     }
 
@@ -242,10 +242,28 @@ enum CalculatorQuantities {
                 let label = rhs.labeled(value)
                 return Statement(value: value, label: label, swapQuery: swap(lhs, rhs, value: value), isPercent: false)
             }
+            if let inches = implicitInches(lhs) { return inches }
             guard isAtEnd(), lhs.hasOperator, !lhs.hasDivision, let coefficient = lhs.coefficient, !lhs.symbol.isEmpty else {
                 return nil
             }
             return Statement(value: coefficient, label: lhs.symbol, swapQuery: nil, isPercent: false)
+        }
+
+        /// `10 in m` uses the inch abbreviation as the conversion word. A second `in` (`10 in in m`)
+        /// is already consumed as the keyword above.
+        private mutating func implicitInches(_ lhs: Measure) -> Statement? {
+            guard lhs.alias == "in", !lhs.hasOperator, !lhs.hasDivision else { return nil }
+            let saved = index
+            guard let rhs = parseSum(), isAtEnd(),
+                  let coefficient = rhs.coefficient, coefficient == 1, rhs.alias != nil,
+                  !rhs.hasOperator, !rhs.hasDivision,
+                  let value = convert(lhs, to: rhs) else {
+                index = saved
+                return nil
+            }
+            var source = lhs
+            source.alias = "inches"
+            return Statement(value: value, label: rhs.labeled(value), swapQuery: swap(source, rhs, value: value), isPercent: false)
         }
 
         private func percent(_ lhs: Measure, of rhs: Measure) -> Double? {

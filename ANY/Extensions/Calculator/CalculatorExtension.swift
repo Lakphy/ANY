@@ -54,7 +54,7 @@ final class CalculatorExtension: ANYExtension {
                     now: Date(), timeZone: .current, maximumFractionDigits: 10,
                     usesGroupingSeparator: false, pixelsPerRem: 16
                 )
-                if NaturalCalculator.evaluate(text, context: probe) != nil { return 0.95 }
+                if let score = NaturalCalculator.selectionScore(for: text, context: probe) { return score }
                 guard ExpressionEvaluator.looksLikeExpression(text),
                       let value = try? ExpressionEvaluator.evaluate(text),
                       value.isFinite
