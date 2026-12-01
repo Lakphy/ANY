@@ -12,6 +12,8 @@ enum BuiltinExtensions {
             CalculatorExtension(),
             WorldClockExtension(),
             CurrencyExtension(),
+            WeatherExtension(),
+            FlightExtension(),
             TranslateExtension(),
             WebSearchExtension(),
             EmojiExtension(),
