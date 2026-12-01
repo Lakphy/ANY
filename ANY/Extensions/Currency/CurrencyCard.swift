@@ -16,15 +16,24 @@ struct CurrencyCard: View {
         let quote: ExchangeQuote?
     }
 
-    private var target: String {
-        override ?? query.target ?? CurrencyQuery.defaultTarget(preference: preference.value, locale: locale)
+    private var resolution: CurrencyQuery.Resolution {
+        if let override { return .code(override) }
+        return CurrencyQuery.resolve(explicit: query.target, preference: preference.value, locale: locale)
+    }
+
+    private var target: String? {
+        if case .code(let code) = resolution { return code }
+        return nil
     }
 
     var body: some View {
-        let current = result.flatMap { $0.target == target ? $0 : nil }
+        let current = target.flatMap { currency in result.flatMap { $0.target == currency ? $0 : nil } }
         VStack(alignment: .leading, spacing: Theme.Space.m) {
             CardHeader(symbol: "arrow.left.arrow.right", title: "汇率转换") {
-                Picker("目标币种", selection: Binding(get: { target }, set: { override = $0 })) {
+                Picker("目标币种", selection: Binding(get: { target ?? "" }, set: { if !$0.isEmpty { override = $0 } })) {
+                    if target == nil {
+                        Text("未支持").tag("")
+                    }
                     CurrencyOptions()
                 }
                 .labelsHidden()
@@ -34,12 +43,16 @@ struct CurrencyCard: View {
             Text(verbatim: "\(query.amount.formatted()) \(query.source)")
                 .font(Theme.Typography.title.monospacedDigit())
                 .foregroundStyle(.secondary)
-            if let quote = current?.quote {
+            if case .unsupportedDevice(let code) = resolution {
+                Text(CurrencyQuery.unsupportedMessage(for: code))
+                    .font(Theme.Typography.body)
+                    .foregroundStyle(.secondary)
+            } else if let target, let quote = current?.quote {
                 let amount = query.amount * quote.rate
                 if amount.isNaN {
                     Text("金额超出可计算范围")
                 } else {
-                    Text(verbatim: "\(formatted(amount)) \(target)")
+                    Text(verbatim: "\(formatted(amount, currency: target)) \(target)")
                         .font(Theme.Typography.display.monospacedDigit())
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
@@ -52,7 +65,7 @@ struct CurrencyCard: View {
                         }
                         Spacer()
                         if quote.isStale { Text("历史缓存") }
-                        Text(table.source == .hourly ? "小时参考价" : "每日参考价")
+                        Text(quote.sourceLabel)
                         Link(table.source.rawValue, destination: table.source.website)
                         Text(table.published.formatted(date: .abbreviated, time: .shortened))
                     }
@@ -76,8 +89,8 @@ struct CurrencyCard: View {
                 }
             }
         }
-        .task(id: RefreshKey(target: target, active: appearsActive, retry: retry)) {
-            let currency = target
+        .task(id: RefreshKey(target: target ?? "", active: appearsActive, retry: retry)) {
+            guard let currency = target else { return }
             if let cached = service.cachedQuote(from: query.source, to: currency) {
                 result = Result(target: currency, quote: cached)
             }
@@ -88,7 +101,7 @@ struct CurrencyCard: View {
                 guard !Task.isCancelled else { return }
                 result = Result(target: currency, quote: quote)
                 guard appearsActive, query.source != currency else { return }
-                try? await Task.sleep(for: .seconds(60))
+                try? await Task.sleep(for: .seconds(service.pollInterval()))
             } while !Task.isCancelled
         }
     }
@@ -103,12 +116,12 @@ struct CurrencyCard: View {
         rate.formatted(.number.precision(.significantDigits(1...8)))
     }
 
-    private func formatted(_ amount: Decimal) -> String {
+    private func formatted(_ amount: Decimal, currency: String) -> String {
         if query.isUnitRate { return rateText(amount) }
         let format = NumberFormatter()
         format.locale = locale
         format.numberStyle = .currency
-        format.currencyCode = target
+        format.currencyCode = currency
         let digits = format.maximumFractionDigits
         var value = amount
         var rounded = Decimal()

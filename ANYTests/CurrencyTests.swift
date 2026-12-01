@@ -96,4 +96,75 @@ struct CurrencyTests {
         clock.addTimeInterval(7 * 86400)
         #expect(await service.quote(from: "USD", to: "CNY") == nil)
     }
+
+    @Test func challengePageFallsBackToDailyReference() async throws {
+        let html = Data("<!DOCTYPE html><title>Just a moment...</title>".utf8)
+        #expect(throws: RateLoadFailure.blocked) {
+            try RateSource.hourly.interpret(status: 403, headers: [
+                "Content-Type": "text/html; charset=UTF-8",
+                "cf-mitigated": "challenge",
+            ], data: html)
+        }
+        #expect(throws: RateLoadFailure.blocked) {
+            try RateSource.hourly.interpret(status: 200, headers: [:], data: Data("nope".utf8))
+        }
+        #expect(throws: RateLoadFailure.unavailable) {
+            try RateSource.daily.interpret(
+                status: 200,
+                headers: ["Content-Type": "application/json"],
+                data: Data(#"{"result":"error","base_code":"USD","rates":{"USD":1}}"#.utf8)
+            )
+        }
+
+        let storage = makeIsolatedServices().storage(for: "currency")
+        let stamp = Date.now
+        let service = ExchangeRateService(storage: storage, now: { stamp }) { source in
+            if source == .hourly { throw RateLoadFailure.blocked }
+            return RateTable(source: .daily, published: stamp, rates: ["USD": 1, "CNY": 7])
+        }
+        let quote = await service.quote(from: "USD", to: "CNY")
+        #expect(quote?.table?.source == .daily)
+        #expect(quote?.hourlyBlocked == true)
+        #expect(quote?.isStale == false)
+        #expect(quote?.sourceLabel == "小时源被拦截，当前为每日参考价")
+    }
+
+    @Test func hourlyFailureBacksOff() async {
+        let storage = makeIsolatedServices().storage(for: "currency")
+        var clock = Date.now
+        var requests: [RateSource] = []
+        let service = ExchangeRateService(storage: storage, now: { clock }) { source in
+            requests.append(source)
+            if source == .hourly { throw URLError(.notConnectedToInternet) }
+            return RateTable(source: source, published: clock, rates: ["USD": 1, "CNY": 7])
+        }
+        let first = await service.quote(from: "USD", to: "CNY")
+        #expect(first?.table?.source == .daily)
+        #expect(first?.hourlyBlocked == false)
+        #expect(first?.sourceLabel == "每日参考价")
+        #expect(requests == [.hourly, .daily])
+        #expect(service.pollInterval() == 120)
+
+        clock.addTimeInterval(60)
+        _ = await service.quote(from: "USD", to: "CNY")
+        #expect(requests == [.hourly, .daily])
+
+        clock.addTimeInterval(60)
+        _ = await service.quote(from: "USD", to: "CNY")
+        #expect(requests == [.hourly, .daily, .hourly])
+        #expect(service.pollInterval() == 240)
+    }
+
+    @Test func unsupportedDeviceCurrencyIsNotTreatedAsUSD() {
+        var components = Locale.Components(identifier: "en_US")
+        components.currency = Locale.Currency("BGN")
+        let locale = Locale(components: components)
+        #expect(CurrencyQuery.defaultTarget(preference: "", locale: locale) == nil)
+        #expect(CurrencyQuery.resolve(explicit: nil, preference: "", locale: locale) == .unsupportedDevice("BGN"))
+        #expect(CurrencyQuery.unsupportedMessage(for: "BGN") == "设备地区货币 BGN 暂不支持，未换算为美元")
+        #expect(CurrencyQuery.followDeviceLabel(locale: locale) == "跟随设备地区（BGN 暂不支持）")
+        #expect(CurrencyQuery.resolve(explicit: "JPY", preference: "", locale: locale) == .code("JPY"))
+        #expect(CurrencyQuery.resolve(explicit: nil, preference: "EUR", locale: locale) == .code("EUR"))
+        #expect(CurrencyQuery.parse("123USD/JPY")?.target == "JPY")
+    }
 }

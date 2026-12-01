@@ -19,10 +19,37 @@ struct CurrencyQuery: Hashable {
         """.split(separator: " ").map(String.init)
     private static let knownCodes = Set(codes)
 
-    static func defaultTarget(preference: String, locale: Locale = .autoupdatingCurrent) -> String {
-        if knownCodes.contains(preference) { return preference }
-        if let code = locale.currency?.identifier, knownCodes.contains(code) { return code }
-        return "USD"
+    enum Resolution: Equatable {
+        case code(String)
+        /// The device locale has a currency, and it is not one of the quoted codes.
+        case unsupportedDevice(String)
+    }
+
+    /// An explicit query target wins, then a saved preference, then the device currency.
+    /// A device currency outside the allowlist is not rewritten to USD.
+    static func resolve(explicit: String?, preference: String, locale: Locale = .autoupdatingCurrent) -> Resolution {
+        if let explicit, knownCodes.contains(explicit) { return .code(explicit) }
+        if knownCodes.contains(preference) { return .code(preference) }
+        if let code = locale.currency?.identifier {
+            return knownCodes.contains(code) ? .code(code) : .unsupportedDevice(code)
+        }
+        return .code("USD")
+    }
+
+    static func defaultTarget(preference: String, locale: Locale = .autoupdatingCurrent) -> String? {
+        if case .code(let code) = resolve(explicit: nil, preference: preference, locale: locale) { return code }
+        return nil
+    }
+
+    static func unsupportedMessage(for code: String) -> String {
+        "设备地区货币 \(code) 暂不支持，未换算为美元"
+    }
+
+    static func followDeviceLabel(locale: Locale = .autoupdatingCurrent) -> String {
+        switch resolve(explicit: nil, preference: "", locale: locale) {
+        case .code(let code): "跟随设备地区（\(code)）"
+        case .unsupportedDevice(let code): "跟随设备地区（\(code) 暂不支持）"
+        }
     }
 
     static func parse(_ text: String) -> Self? {

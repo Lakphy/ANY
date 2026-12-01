@@ -23,9 +23,13 @@ final class CurrencyExtension: ANYExtension {
             icon: manifest.icon,
             keywords: ["currency", "exchange rate", "外汇"]
         ) { [preference] _ in
-            let target = CurrencyQuery.defaultTarget(preference: preference.value)
-            let source = target == "USD" ? "EUR" : "USD"
-            return .setQuery("\(source)/\(target)")
+            switch CurrencyQuery.resolve(explicit: nil, preference: preference.value) {
+            case .code(let target):
+                let source = target == "USD" ? "EUR" : "USD"
+                return .setQuery("\(source)/\(target)")
+            case .unsupportedDevice:
+                return .setQuery("USD/EUR")
+            }
         })
         context.capabilities.register(instantProvider: InstantAnswerProvider(id: "convert", mode: .fast) { [self] query in
             guard let parsed = CurrencyQuery.parse(query.text) else { return [] }
@@ -48,7 +52,7 @@ final class CurrencyExtension: ANYExtension {
     func makeSettingsView(context: SettingsContext) -> AnyView? {
         AnyView(Section {
             Picker("默认目标币种", selection: Bindable(preference).value) {
-                Text("跟随设备地区（\(CurrencyQuery.defaultTarget(preference: ""))）").tag("")
+                Text(CurrencyQuery.followDeviceLabel()).tag("")
                 CurrencyOptions()
             }
         } footer: {
