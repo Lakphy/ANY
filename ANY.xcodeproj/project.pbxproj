@@ -104,6 +104,9 @@
 		D1F899E74D63440C5F358BA0 /* SettingsPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93F626CF4E7AA0A6C394C6B7 /* SettingsPages.swift */; };
 		D5BD43B1BAF95E9A4C0C1D95 /* Permissions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FE216ACD2C00D5BE48D8779 /* Permissions.swift */; };
 		D776D1E04646E528BBD27330 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E3185BC5D89894F9B6D5DAF /* Theme.swift */; };
+		C4E7A1B2D3F6478091AB0011 /* SystemControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E7A1B2D3F6478091AB0001 /* SystemControls.swift */; };
+		C4E7A1B2D3F6478091AB0012 /* SystemHardware.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E7A1B2D3F6478091AB0002 /* SystemHardware.swift */; };
+		C4E7A1B2D3F6478091AB0013 /* SystemControlsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E7A1B2D3F6478091AB0003 /* SystemControlsTests.swift */; };
 		D95D62D23CFF571FCD7BB7F5 /* SystemActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4DBBDFD3C85830A2F376D71 /* SystemActions.swift */; };
 		DB72B12C7D9C1A1AE0665015 /* CalculatorExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77980EB80E3EF8AC2DB4BA28 /* CalculatorExtension.swift */; };
 		DDE918BC9B4C508D4DB50441 /* BuiltinExtensionsContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94D6DD6DE3C8451645F57729 /* BuiltinExtensionsContractTests.swift */; };
@@ -274,6 +277,9 @@
 		E27129261EAD38FF792256BD /* ANYExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ANYExtension.swift; sourceTree = "<group>"; };
 		E32BBDCA01758F6E5C08A34D /* FanControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FanControlView.swift; sourceTree = "<group>"; };
 		E3BC60053EF067BD8E5328F7 /* AITranslation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AITranslation.swift; sourceTree = "<group>"; };
+		C4E7A1B2D3F6478091AB0001 /* SystemControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemControls.swift; sourceTree = "<group>"; };
+		C4E7A1B2D3F6478091AB0002 /* SystemHardware.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemHardware.swift; sourceTree = "<group>"; };
+		C4E7A1B2D3F6478091AB0003 /* SystemControlsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemControlsTests.swift; sourceTree = "<group>"; };
 		E4DBBDFD3C85830A2F376D71 /* SystemActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemActions.swift; sourceTree = "<group>"; };
 		E4FD913545291A5E6FE5E4AA /* LauncherWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LauncherWindowController.swift; sourceTree = "<group>"; };
 		EAF1A43A495F768B2F5C56A4 /* ResultItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultItem.swift; sourceTree = "<group>"; };
@@ -436,6 +442,7 @@
 			children = (
 				94D6DD6DE3C8451645F57729 /* BuiltinExtensionsContractTests.swift */,
 				B0FD5D9B1202B6363EE9A344 /* CapabilityAndLifecycleTests.swift */,
+				C4E7A1B2D3F6478091AB0003 /* SystemControlsTests.swift */,
 				A2CC2970DD5A02481D0B0100 /* CurrencyTests.swift */,
 				29EFA052ABBC5A3FBCD175B8 /* ColorPickerTests.swift */,
 				1798801EBC0963C2DEF849A6 /* FanControlTests.swift */,
@@ -643,6 +650,8 @@
 			isa = PBXGroup;
 			children = (
 				E4DBBDFD3C85830A2F376D71 /* SystemActions.swift */,
+				C4E7A1B2D3F6478091AB0001 /* SystemControls.swift */,
+				C4E7A1B2D3F6478091AB0002 /* SystemHardware.swift */,
 				AA88B044A11A704B7E14BE84 /* SystemExtension.swift */,
 			);
 			path = System;
@@ -884,6 +893,8 @@
 				D1F899E74D63440C5F358BA0 /* SettingsPages.swift in Sources */,
 				862FB74A2BF53C27717CF92A /* SplitListView.swift in Sources */,
 				D95D62D23CFF571FCD7BB7F5 /* SystemActions.swift in Sources */,
+				C4E7A1B2D3F6478091AB0011 /* SystemControls.swift in Sources */,
+				C4E7A1B2D3F6478091AB0012 /* SystemHardware.swift in Sources */,
 				44FFFECED13D1D00B554871D /* SystemExtension.swift in Sources */,
 				F52A62E1FAB8060EE5D10B9E /* TSXDocument.swift in Sources */,
 				D776D1E04646E528BBD27330 /* Theme.swift in Sources */,
@@ -907,6 +918,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				DDE918BC9B4C508D4DB50441 /* BuiltinExtensionsContractTests.swift in Sources */,
+				C4E7A1B2D3F6478091AB0013 /* SystemControlsTests.swift in Sources */,
 				B9BA2C6EC14A90F488EC222D /* CapabilityAndLifecycleTests.swift in Sources */,
 				9A84D4BF897DEF8DEDD1AB80 /* CurrencyTests.swift in Sources */,
 				C030FC807161B73E78232B2E /* ColorPickerTests.swift in Sources */,

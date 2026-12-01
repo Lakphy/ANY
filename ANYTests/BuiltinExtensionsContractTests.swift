@@ -19,6 +19,23 @@ struct BuiltinExtensionsContractTests {
 
         #expect(services.capabilities.command(qualifiedID: "any/settings") != nil)
         #expect(services.capabilities.command(qualifiedID: "system/lock-screen") != nil)
+        let systemIDs = [
+            "lock-screen", "sleep", "toggle-appearance", "screen-saver", "empty-trash", "restart", "shut-down",
+            "toggle-mute", "volume-up", "volume-down", "set-volume",
+            "volume-0", "volume-25", "volume-50", "volume-75", "volume-100",
+            "play-pause", "next-track", "previous-track", "toggle-bluetooth", "toggle-wifi",
+        ]
+        for id in systemIDs {
+            #expect(services.capabilities.command(qualifiedID: "system/\(id)") != nil)
+        }
+        let setVolume = services.capabilities.command(qualifiedID: "system/set-volume")
+        #expect(setVolume?.descriptor.defaultAlias == "vol")
+        #expect(setVolume?.descriptor.argument != nil)
+        for id in ["toggle-mute", "volume-up", "volume-down", "set-volume", "play-pause", "next-track", "previous-track", "toggle-bluetooth", "toggle-wifi"] {
+            let command = services.capabilities.command(qualifiedID: "system/\(id)")
+            #expect(command?.descriptor.confirmation == nil)
+            #expect(command?.descriptor.isDestructive == false)
+        }
         #expect(services.capabilities.command(qualifiedID: "mac-information/open") != nil)
         #expect(services.capabilities.command(qualifiedID: "fan-control/open") != nil)
         #expect(services.capabilities.command(qualifiedID: "color-picker/pick") != nil)
