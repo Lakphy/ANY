@@ -341,13 +341,86 @@ final class LauncherViewModel {
         scrollRequest += 1
     }
 
-    /// Moves vertically across rows; in a `.grid` page, jumps by `source.columns`.
+    /// Moves to the cell above or below. Each grid section is its own set of columns, so a short
+    /// row (a handful of pins, for example) does not shift the column in the next section.
     func moveSelectionVertically(by direction: Int) {
+        guard direction != 0 else { return }
         if case .grid(let source) = current.page {
-            moveSelection(by: direction * max(source.columns, 1))
+            moveGridSelection(byRows: direction, columns: max(source.columns, 1))
         } else {
             moveSelection(by: direction)
         }
+    }
+
+    private func moveGridSelection(byRows direction: Int, columns: Int) {
+        let sections = current.sections.map { $0.items.map(\.id) }.filter { !$0.isEmpty }
+        guard !sections.isEmpty else { return }
+
+        var sectionIndex = 0
+        var itemIndex = 0
+        if let selected = current.selectedID {
+            for (index, items) in sections.enumerated() {
+                if let found = items.firstIndex(of: selected) {
+                    sectionIndex = index
+                    itemIndex = found
+                    break
+                }
+            }
+        }
+
+        let column = itemIndex % columns
+        var section = sectionIndex
+        var row = itemIndex / columns
+        var moved = false
+        let step = direction > 0 ? 1 : -1
+        for _ in 0..<abs(direction) {
+            guard let next = adjacentGridRow(from: section, row: row, step: step, sections: sections, columns: columns) else {
+                break
+            }
+            section = next.section
+            row = next.row
+            moved = true
+        }
+        guard moved else { return }
+
+        let items = sections[section]
+        let rowStart = row * columns
+        guard rowStart < items.count else { return }
+        let rowLength = min(columns, items.count - rowStart)
+        let index = rowStart + min(column, rowLength - 1)
+        guard items[index] != current.selectedID else { return }
+        userMovedSelection = true
+        withAnimation(Motion.selection) {
+            updateCurrent { $0.selectedID = items[index] }
+        }
+        scrollRequest += 1
+    }
+
+    private func adjacentGridRow(
+        from section: Int,
+        row: Int,
+        step: Int,
+        sections: [[String]],
+        columns: Int
+    ) -> (section: Int, row: Int)? {
+        var section = section
+        var row = row + step
+        while row < 0 || row >= gridRowCount(sections[section].count, columns: columns) {
+            if row < 0 {
+                section -= 1
+                guard section >= 0 else { return nil }
+                row += gridRowCount(sections[section].count, columns: columns)
+            } else {
+                row -= gridRowCount(sections[section].count, columns: columns)
+                section += 1
+                guard section < sections.count else { return nil }
+            }
+        }
+        return (section, row)
+    }
+
+    private func gridRowCount(_ itemCount: Int, columns: Int) -> Int {
+        max((itemCount + columns - 1) / columns, 1)
     }
 
     // MARK: - Actions

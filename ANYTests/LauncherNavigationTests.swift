@@ -52,6 +52,22 @@ private final class MockGridDataSource: GridDataSource {
 }
 
 @MainActor
+private final class SectionedGridDataSource: GridDataSource {
+    let title = "Emoji"
+    let icon = ItemIcon.symbol("face.smiling")
+    let searchPlaceholder = "搜索表情…"
+    let columns: Int
+    let sections: [ResultSection]
+
+    init(columns: Int, sections: [ResultSection]) {
+        self.columns = columns
+        self.sections = sections
+    }
+
+    func sections(for query: SearchQuery) async -> [ResultSection] { sections }
+}
+
+@MainActor
 private final class MockFormDataSource: FormDataSource {
     let title = "新建笔记"
     let icon = ItemIcon.symbol("square.and.pencil")
@@ -88,6 +104,51 @@ struct LauncherNavigationTests {
 
         model.moveSelectionVertically(by: -1)
         #expect(model.current.selectedID == "cell-1")
+    }
+
+    @Test("Grid up and down follow the visual column when a section is not a full row")
+    func gridVerticalMoveFollowsVisualRows() async {
+        let usage = UsageStore(defaults: makeIsolatedDefaults())
+        let root = StreamingListDataSource()
+        let model = LauncherViewModel(root: root, usage: usage)
+
+        func item(_ id: String) -> ResultItem {
+            ResultItem(id: id, title: id, icon: .emoji("😀"), actions: [])
+        }
+        let matches = (0..<16).map { item("m\($0)") }
+        for pinCount in 1...7 {
+            let pinned = (0..<pinCount).map { item("p\($0)") }
+            let grid = SectionedGridDataSource(columns: 8, sections: [
+                ResultSection(id: "pinned", title: "已固定", items: pinned),
+                ResultSection(id: "matches", title: nil, items: matches),
+            ])
+            await model.open(.grid(grid), animated: false)
+            for column in 0..<pinCount {
+                model.select("p\(column)")
+                model.moveSelectionVertically(by: 1)
+                #expect(model.current.selectedID == "m\(column)")
+                model.moveSelectionVertically(by: -1)
+                #expect(model.current.selectedID == "p\(column)")
+            }
+        }
+
+        let widePins = (0..<10).map { item("p\($0)") }
+        let wide = SectionedGridDataSource(columns: 8, sections: [
+            ResultSection(id: "pinned", title: "已固定", items: widePins),
+            ResultSection(id: "matches", title: nil, items: matches),
+        ])
+        await model.open(.grid(wide), animated: false)
+        model.moveSelectionVertically(by: 1)
+        #expect(model.current.selectedID == "p8")
+        model.select("p2")
+        model.moveSelectionVertically(by: 1)
+        #expect(model.current.selectedID == "p9")
+        model.select("p8")
+        model.moveSelectionVertically(by: 1)
+        #expect(model.current.selectedID == "m0")
+        model.select("m7")
+        model.moveSelectionVertically(by: -1)
+        #expect(model.current.selectedID == "p9")
     }
 
     @Test("Action shortcuts stay consistent: index 1 is always secondary on lists, index 0 is secondary on forms")

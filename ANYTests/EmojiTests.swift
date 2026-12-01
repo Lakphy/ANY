@@ -32,10 +32,10 @@ struct EmojiTests {
         #expect(index.search(query: "👍🏻").matches.first?.emoji == "👍")
 
         let flags = index.search(query: "旗帜")
+        #expect(flags.matches.count == EmojiIndex.matchLimit)
         #expect(flags.matches.allSatisfy { $0.category == .flags })
-        #expect(flags.matches.contains { $0.emoji == "🇨🇳" })
         #expect(index.search(query: "flags").matches.allSatisfy { $0.category == .flags })
-        #expect(index.search(query: "中国").matches.contains { $0.emoji == "🇨🇳" })
+        #expect(index.search(query: "中国").matches.first?.emoji == "🇨🇳")
 
         let filtered = index.search(query: "中国", category: .food)
         #expect(!filtered.matches.contains { $0.emoji == "🇨🇳" })
@@ -47,6 +47,65 @@ struct EmojiTests {
         #expect(custom.matches.map(\.emoji) == ["👍"])
         #expect(index.search(query: "thumbs up").matches.first?.emoji == "👍")
         #expect(index.search(query: "虎鲸").matches.first?.englishName == "orca")
+    }
+
+    @Test("A country or region name ranks that flag first")
+    func countryNamesRankTheirFlagFirst() async {
+        let index = await EmojiCatalog.shared.value
+        let flags = index.entries.filter { $0.name.hasPrefix("旗:") }
+        #expect(flags.count > 200)
+        for flag in flags {
+            let place = flag.name.dropFirst("旗:".count).trimmingCharacters(in: .whitespaces)
+            guard !place.isEmpty else { continue }
+            let first = index.search(query: String(place)).matches.first
+            #expect(first?.emoji == flag.emoji, "\(place) should rank \(flag.emoji) first")
+        }
+        #expect(index.search(query: "中国").matches.first?.emoji == "🇨🇳")
+        #expect(index.search(query: "日本").matches.first?.emoji == "🇯🇵")
+        #expect(index.search(query: "美国").matches.first?.emoji == "🇺🇸")
+        #expect(index.search(query: "印度").matches.first?.emoji == "🇮🇳")
+        #expect(index.search(query: "墨西哥").matches.first?.emoji == "🇲🇽")
+        #expect(index.search(query: "澳大利亚").matches.first?.emoji == "🇦🇺")
+        #expect(index.search(query: "法国").matches.first?.emoji == "🇫🇷")
+    }
+
+    @Test("Category words match in full, and a search stays inside the result cap")
+    func categoryMatchIsExactAndCapped() async {
+        let index = await EmojiCatalog.shared.value
+        for query in ["与", "物", "人", "笑", "em", "bo", "fo", "dr"] {
+            let count = index.search(query: query).matches.count
+            #expect(count <= EmojiIndex.matchLimit)
+        }
+        #expect(index.search(query: "与").matches.count < 20)
+        #expect(!index.search(query: "与").matches.contains { $0.emoji == "😀" })
+        #expect(!index.search(query: "em").matches.contains { $0.emoji == "😀" })
+        #expect(!index.search(query: "人").matches.contains { $0.emoji == "👍" })
+        #expect(!index.search(query: "物").matches.contains { $0.emoji == "👍" })
+        #expect(!index.search(query: "bo").matches.contains { $0.emoji == "👍" })
+        #expect(!index.search(query: "fo").matches.contains { $0.emoji == "🍇" })
+        #expect(!index.search(query: "dr").matches.contains { $0.emoji == "🍎" })
+        #expect(!index.search(query: "笑").matches.contains { $0.emoji == "😍" })
+
+        let smile = index.search(query: "笑脸")
+        #expect(smile.matches.first?.emoji == "😀")
+        #expect(smile.matches.count < 30)
+
+        let emotion = index.search(query: "smileys & emotion")
+        #expect(!emotion.matches.isEmpty)
+        #expect(emotion.matches.allSatisfy { $0.category == .smileys })
+        #expect(emotion.matches.count <= EmojiIndex.matchLimit)
+
+        let browsed = index.search(query: "", category: .flags)
+        #expect(browsed.matches.count > EmojiIndex.matchLimit)
+    }
+
+    @Test("Keycap symbols outrank a keyword that is the same character")
+    func keycapSymbolsRankFirst() async {
+        let index = await EmojiCatalog.shared.value
+        #expect(index.search(query: "#").matches.first?.emoji == "#️⃣")
+        #expect(index.search(query: "0").matches.first?.emoji == "0️⃣")
+        #expect(index.search(query: "*").matches.first?.emoji == "*️⃣")
+        #expect(index.search(query: "10").matches.first?.emoji == "🔟")
     }
 
     @Test("Skin tones use catalog sequences and do not change emoji that have none")

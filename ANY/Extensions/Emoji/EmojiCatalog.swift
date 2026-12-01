@@ -62,7 +62,7 @@ nonisolated enum EmojiCategory: String, CaseIterable, Identifiable, Sendable {
 
     var searchTerms: [String] {
         switch self {
-        case .smileys: ["表情与情绪", "表情", "情绪", "笑脸", "smileys & emotion", "smileys", "emotion"]
+        case .smileys: ["表情与情绪", "表情", "情绪", "smileys & emotion", "smileys", "emotion"]
         case .people: ["人物与身体", "人物", "身体", "people & body", "people", "body"]
         case .animals: ["动物与自然", "动物", "自然", "animals & nature", "animals", "nature"]
         case .food: ["食物与饮品", "食物", "饮品", "food & drink", "food", "drink"]
@@ -96,6 +96,9 @@ nonisolated struct EmojiEntry: Identifiable, Sendable {
     let foldedName: String
     let foldedEnglish: String
     let foldedKeywords: [String]
+    /// Place names inside 「旗: 中国」 and the symbol inside 「按键: #」. Scored like a name,
+    /// so the flag or keycap outranks a keyword that happens to use the same text.
+    let foldedAliases: [String]
 
     var id: String { emoji }
     var supportsSkinTone: Bool { tones.contains { !$0.isEmpty } }
@@ -115,6 +118,9 @@ nonisolated struct EmojiMatches: Sendable {
 
 /// Names, categories, keywords, and skin-tone sequences from the bundled catalog.
 nonisolated struct EmojiIndex: Sendable {
+    /// Non-empty searches stop here so a broad match cannot fill the grid with a whole category.
+    static let matchLimit = 48
+
     let entries: [EmojiEntry]
     private let byEmoji: [String: EmojiEntry]
 
@@ -127,7 +133,8 @@ nonisolated struct EmojiIndex: Sendable {
 
     /// Matches `query` against the Chinese name, the English name, the category, built-in keywords,
     /// and caller-supplied custom keywords. An empty query lists the category. Pins stay in pin order
-    /// and ahead of everything else. Nothing is added when there is no match.
+    /// and ahead of everything else. A non-empty query returns at most `matchLimit` rows.
+    /// Nothing is added when there is no match.
     func search(
         query: String,
         category: EmojiCategory? = nil,
@@ -135,8 +142,11 @@ nonisolated struct EmojiIndex: Sendable {
         customKeywords: [String: [String]] = [:]
     ) -> EmojiMatches {
         let folded = EmojiText.fold(query)
-        let tokens = folded.split(whereSeparator: \.isWhitespace).map(String.init)
+        let tokens = folded.split(whereSeparator: \.isWhitespace).map(String.init).filter { $0 != "&" }
         let browsing = folded.isEmpty
+        if !browsing && tokens.isEmpty {
+            return EmojiMatches(pinned: [], matches: [])
+        }
         let custom = customKeywords.mapValues { words in words.map(EmojiText.fold).filter { !$0.isEmpty } }
 
         func accepts(_ entry: EmojiEntry) -> Bool {
@@ -179,9 +189,11 @@ nonisolated struct EmojiIndex: Sendable {
                 if lhs.1 != rhs.1 { return lhs.1 > rhs.1 }
                 return lhs.0.order < rhs.0.order
             }
-            matches = scored.map(\.0)
+            let room = max(Self.matchLimit - pinned.count, 0)
+            matches = scored.prefix(room).map(\.0)
         }
-        return EmojiMatches(pinned: pinned, matches: matches)
+        let shownPins = browsing ? pinned : Array(pinned.prefix(Self.matchLimit))
+        return EmojiMatches(pinned: shownPins, matches: matches)
     }
 
     private static func tokenScore(_ token: String, entry: EmojiEntry, custom: [String]) -> Int? {
@@ -196,17 +208,22 @@ nonisolated struct EmojiIndex: Sendable {
         }
         consider(fieldScore(token, entry.foldedName, exact: 100, prefix: 80, contains: 50))
         consider(fieldScore(token, entry.foldedEnglish, exact: 100, prefix: 80, contains: 50))
+        for alias in entry.foldedAliases {
+            consider(fieldScore(token, alias, exact: 100, prefix: 80, contains: 50))
+        }
         for keyword in entry.foldedKeywords + custom {
             consider(fieldScore(token, keyword, exact: 70, prefix: 55, contains: 35))
         }
-        for term in entry.category.foldedTerms {
-            consider(fieldScore(token, term, exact: 60, prefix: 45, contains: 30))
+        // A category term matches only as a whole word. 「人」must not pull in 「人物与身体」,
+        // and 「em」must not pull in 「emotion」.
+        for term in entry.category.foldedTerms where term == token {
+            consider(60)
         }
         return best
     }
 
     /// A one-character Latin token only matches a whole field, so "a" does not hit every animal.
-    /// A Chinese character may match inside a name, keyword, or category.
+    /// A Chinese character may match inside a name or keyword. Category terms are exact only.
     private static func fieldScore(_ token: String, _ field: String, exact: Int, prefix: Int, contains: Int) -> Int? {
         guard !token.isEmpty, !field.isEmpty else { return nil }
         if field == token { return exact }
@@ -243,7 +260,8 @@ nonisolated struct EmojiIndex: Sendable {
                 identity: EmojiText.identity(fields[0]),
                 foldedName: EmojiText.fold(fields[2]),
                 foldedEnglish: EmojiText.fold(fields[3]),
-                foldedKeywords: keywords.map(EmojiText.fold)
+                foldedKeywords: keywords.map(EmojiText.fold),
+                foldedAliases: EmojiText.searchAliases(name: fields[2], englishName: fields[3])
             ))
         }
         return EmojiIndex(entries: entries)
@@ -269,6 +287,25 @@ nonisolated enum EmojiText {
             scalars.append(scalar)
         }
         return String(scalars)
+    }
+
+    /// The region in 「旗: 中国」 / "flag: China", and the glyph in 「按键: #」 / "keycap: #".
+    static func searchAliases(name: String, englishName: String) -> [String] {
+        var aliases: [String] = []
+        var seen: Set<String> = []
+        func capture(_ text: String, marker: String) {
+            let folded = fold(text)
+            let prefix = fold(marker)
+            guard folded.hasPrefix(prefix) else { return }
+            let rest = String(folded.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
+            guard !rest.isEmpty, seen.insert(rest).inserted else { return }
+            aliases.append(rest)
+        }
+        capture(name, marker: "旗:")
+        capture(englishName, marker: "flag:")
+        capture(name, marker: "按键:")
+        capture(englishName, marker: "keycap:")
+        return aliases
     }
 
     static func isIdeograph(_ scalar: Unicode.Scalar) -> Bool {
