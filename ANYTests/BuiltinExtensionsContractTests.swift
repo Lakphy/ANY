@@ -21,6 +21,7 @@ struct BuiltinExtensionsContractTests {
         #expect(services.capabilities.command(qualifiedID: "system/lock-screen") != nil)
         #expect(services.capabilities.command(qualifiedID: "mac-information/open") != nil)
         #expect(services.capabilities.command(qualifiedID: "fan-control/open") != nil)
+        #expect(services.capabilities.command(qualifiedID: "color-picker/pick") != nil)
         #expect(services.capabilities.command(qualifiedID: "clipboard/history") != nil)
         #expect(services.capabilities.command(qualifiedID: "translate/open") != nil)
 

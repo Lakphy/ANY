@@ -43,17 +43,20 @@ func makeIsolatedServices() -> ServiceContainer {
 final class SpyExtensionHost: ExtensionHost {
     var showLauncherCount = 0
     var hideLauncherCount = 0
+    var lastHideAnimated: Bool?
     var openedPages: [LauncherPage] = []
     var openedSources: [(source: any ListDataSource, selecting: String?)] = []
     var openedSettingsPageIDs: [String?] = []
     var invokedCommands: [(commandID: String, argument: String?)] = []
+    var suppressesLauncherHotKey = false
     var toasts: [Toast] = []
 
     func showLauncher() {
         showLauncherCount += 1
     }
 
-    func hideLauncher() {
+    func hideLauncher(animated: Bool) {
+        lastHideAnimated = animated
         hideLauncherCount += 1
     }
 
@@ -71,6 +74,10 @@ final class SpyExtensionHost: ExtensionHost {
 
     func invoke(commandID: String, argument: String?) {
         invokedCommands.append((commandID, argument))
+    }
+
+    func setSuppressesLauncherHotKey(_ suppressed: Bool) {
+        suppressesLauncherHotKey = suppressed
     }
 
     func showToast(_ toast: Toast) {

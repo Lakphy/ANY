@@ -30,6 +30,7 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
     private let chrome: LauncherChrome
     private var keyMonitor: Any?
     private var resignObserver: NSObjectProtocol?
+    private let dismissFade = AlphaFade()
     private var isHiding = false
     private var lastHiddenAt: Date?
 
@@ -159,6 +160,7 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
     private func present() {
         guard !isVisible else { return }
         let wasHiding = isHiding
+        stopDismissFade()
         isHiding = false
         panel.ignoresMouseEvents = false
 
@@ -174,24 +176,37 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
         animateScale(from: wasHiding ? Motion.dismissScale : Motion.presentScale, to: 1, spring: true)
     }
 
-    func hide() {
-        guard isVisible else { return }
+    func hide(animated: Bool = true) {
+        guard panel.isVisible, !isHiding || !animated else { return }
         isHiding = true
         lastHiddenAt = .now
         removeKeyMonitor()
         panel.ignoresMouseEvents = true
-        animateScale(from: 1, to: Motion.dismissScale, spring: false)
-        Task {
-            await NSAnimationContext.runAnimationGroup { context in
-                context.duration = Motion.dismissDuration
-                context.timingFunction = CAMediaTimingFunction(name: .easeIn)
-                panel.animator().alphaValue = 0
-            }
-            guard isHiding else { return }
-            isHiding = false
-            panel.orderOut(nil)
-            ScaleAnimation.reset(hostingView)
+        guard animated else {
+            // Stop the fade before ordering out, or its last tick can leave a visible panel at alpha 0.
+            stopDismissFade()
+            finishHiding()
+            return
         }
+        animateScale(from: 1, to: Motion.dismissScale, spring: false)
+        dismissFade.animate(to: 0, duration: Motion.dismissDuration) { [weak self] value in
+            self?.panel.alphaValue = value
+        } completion: { [weak self] in
+            self?.finishHiding()
+        }
+    }
+
+    /// Stops the dismiss fade where it is and pins the panel at full opacity.
+    private func stopDismissFade() {
+        dismissFade.stop(at: 1)
+        panel.alphaValue = 1
+    }
+
+    private func finishHiding() {
+        panel.alphaValue = 1
+        panel.orderOut(nil)
+        ScaleAnimation.reset(hostingView)
+        isHiding = false
     }
 
     private func animateScale(from: CGFloat, to: CGFloat, spring: Bool) {
@@ -394,5 +409,119 @@ private extension NSView {
             if let match = subview as? T ?? subview.firstSubview(of: type) { return match }
         }
         return nil
+    }
+}
+
+/// Fades a value with an `NSAnimation` that can be stopped without snapping to its target.
+/// `NSAnimationContext`'s animator proxy keeps running after a task is cancelled and writes the
+/// final alpha when it ends.
+@MainActor
+final class AlphaFade {
+    struct Run: Equatable {
+        let token: Int
+        let start: CGFloat
+        let target: CGFloat
+
+        func value(at progress: CGFloat) -> CGFloat {
+            start + (target - start) * min(1, max(0, progress))
+        }
+    }
+
+    private(set) var alpha: CGFloat
+    private var animation: ProgressAnimation?
+    private var token = 0
+    private var run: Run?
+
+    var activeRun: Run? { run }
+
+    init(alpha: CGFloat = 1) {
+        self.alpha = alpha
+    }
+
+    func animate(
+        to target: CGFloat,
+        duration: TimeInterval,
+        curve: NSAnimation.Curve = .easeIn,
+        onChange: @escaping (CGFloat) -> Void,
+        completion: @escaping () -> Void
+    ) {
+        stop(at: alpha)
+        let run = Run(token: token, start: alpha, target: target)
+        self.run = run
+        let animation = ProgressAnimation(duration: duration, animationCurve: curve)
+        animation.animationBlockingMode = .nonblocking
+        animation.frameRate = 60
+        animation.onProgress = { [weak self] progress in
+            self?.apply(progress, run: run, onChange: onChange, completion: nil)
+        }
+        animation.onComplete = { [weak self] in
+            self?.apply(1, run: run, onChange: onChange, completion: completion)
+        }
+        self.animation = animation
+        animation.start()
+    }
+
+    /// Applies one tick of `run`. A stopped or replaced fade ignores it, including a late progress of 1.
+    @discardableResult
+    func apply(_ progress: CGFloat, run: Run, onChange: (CGFloat) -> Void, completion: (() -> Void)?) -> Bool {
+        guard run.token == token, self.run == run else { return false }
+        alpha = run.value(at: progress)
+        onChange(alpha)
+        guard let completion else { return true }
+        self.run = nil
+        completion()
+        return true
+    }
+
+    /// Invalidates the in-flight fade and pins `alpha`. Later ticks and its completion do nothing.
+    func stop(at alpha: CGFloat) {
+        token += 1
+        run = nil
+        let running = animation
+        animation = nil
+        running?.onProgress = nil
+        running?.onComplete = nil
+        running?.stop()
+        self.alpha = alpha
+    }
+}
+
+private final class ProgressAnimation: NSAnimation, NSAnimationDelegate {
+    var onProgress: ((NSAnimation.Progress) -> Void)?
+    var onComplete: (() -> Void)?
+    private var didStop = false
+
+    override init(duration: TimeInterval, animationCurve: NSAnimation.Curve) {
+        super.init(duration: duration, animationCurve: animationCurve)
+        delegate = self
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        delegate = self
+    }
+
+    override var currentProgress: NSAnimation.Progress {
+        didSet {
+            guard !didStop else { return }
+            onProgress?(currentProgress)
+        }
+    }
+
+    func animationDidEnd(_ animation: NSAnimation) {
+        guard !didStop else { return }
+        onComplete?()
+        onComplete = nil
+    }
+
+    func animationDidStop(_ animation: NSAnimation) {
+        didStop = true
+    }
+
+    override func stop() {
+        didStop = true
+        onComplete = nil
+        onProgress = nil
+        super.stop()
     }
 }
