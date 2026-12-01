@@ -41,7 +41,8 @@ targets:
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.productivity
         NSAppleEventsUsageDescription: ANY 需要控制 Finder 与系统事件，以执行清空废纸篓、切换外观等系统命令。
-        NSLocationUsageDescription: ANY 需要定位权限，以在「Mac 信息」中读取当前 Wi-Fi 的信道与信号强度。
+        NSLocationUsageDescription: ANY 需要定位权限，以查询这里的天气，并在「Mac 信息」中读取当前 Wi-Fi 的信道与信号强度。
+        NSLocationWhenInUseUsageDescription: ANY 需要定位权限，以查询这里的天气，并在「Mac 信息」中读取当前 Wi-Fi 的信道与信号强度。
         NSHumanReadableCopyright: Copyright © 2026 lakphy. All rights reserved.
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         CFBundleURLTypes:

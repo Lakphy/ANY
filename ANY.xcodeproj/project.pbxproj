@@ -138,6 +138,17 @@
 		F52A62E1FAB8060EE5D10B9E /* TSXDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B75F8027439BC7C7C854E50 /* TSXDocument.swift */; };
 		FA0F15EF27E162D7FC9E87E3 /* HotKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF3C4743BB75E0FC235F91C4 /* HotKey.swift */; };
 		FDAC3743F9DB10594D0679EB /* FanHardware.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18742AAEF0FF0F315C76B58F /* FanHardware.swift */; };
+		F10000000000000000000002 /* WeatherQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000001 /* WeatherQuery.swift */; };
+		F10000000000000000000004 /* WeatherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000003 /* WeatherService.swift */; };
+		F10000000000000000000006 /* WeatherCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000005 /* WeatherCard.swift */; };
+		F10000000000000000000008 /* WeatherExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000007 /* WeatherExtension.swift */; };
+		F1000000000000000000000A /* AirlineCodes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000009 /* AirlineCodes.swift */; };
+		F1000000000000000000000C /* FlightQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000B /* FlightQuery.swift */; };
+		F1000000000000000000000E /* FlightService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000D /* FlightService.swift */; };
+		F10000000000000000000010 /* FlightCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000F /* FlightCard.swift */; };
+		F10000000000000000000012 /* FlightExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000011 /* FlightExtension.swift */; };
+		F10000000000000000000016 /* WeatherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000015 /* WeatherTests.swift */; };
+		F10000000000000000000018 /* FlightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000017 /* FlightTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -314,6 +325,17 @@
 		F749BED1B9412BC4B56CA758 /* ActionMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionMenu.swift; sourceTree = "<group>"; };
 		FA2BFD4B434A6BD7D15F2592 /* MacInformationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacInformationTests.swift; sourceTree = "<group>"; };
 		FE1634946B4965ABE7493816 /* com.lakphy.any.fan-control.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "com.lakphy.any.fan-control.plist"; sourceTree = "<group>"; };
+		F10000000000000000000001 /* WeatherQuery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherQuery.swift; sourceTree = "<group>"; };
+		F10000000000000000000003 /* WeatherService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherService.swift; sourceTree = "<group>"; };
+		F10000000000000000000005 /* WeatherCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherCard.swift; sourceTree = "<group>"; };
+		F10000000000000000000007 /* WeatherExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherExtension.swift; sourceTree = "<group>"; };
+		F10000000000000000000009 /* AirlineCodes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirlineCodes.swift; sourceTree = "<group>"; };
+		F1000000000000000000000B /* FlightQuery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightQuery.swift; sourceTree = "<group>"; };
+		F1000000000000000000000D /* FlightService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightService.swift; sourceTree = "<group>"; };
+		F1000000000000000000000F /* FlightCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightCard.swift; sourceTree = "<group>"; };
+		F10000000000000000000011 /* FlightExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightExtension.swift; sourceTree = "<group>"; };
+		F10000000000000000000015 /* WeatherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherTests.swift; sourceTree = "<group>"; };
+		F10000000000000000000017 /* FlightTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlightTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -345,6 +367,29 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		F10000000000000000000013 /* Weather */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000001 /* WeatherQuery.swift */,
+				F10000000000000000000003 /* WeatherService.swift */,
+				F10000000000000000000005 /* WeatherCard.swift */,
+				F10000000000000000000007 /* WeatherExtension.swift */,
+			);
+			path = Weather;
+			sourceTree = "<group>";
+		};
+		F10000000000000000000014 /* Flight */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000009 /* AirlineCodes.swift */,
+				F1000000000000000000000B /* FlightQuery.swift */,
+				F1000000000000000000000D /* FlightService.swift */,
+				F1000000000000000000000F /* FlightCard.swift */,
+				F10000000000000000000011 /* FlightExtension.swift */,
+			);
+			path = Flight;
+			sourceTree = "<group>";
+		};
 		2DD8CB46089C49274506C6C3 /* Extensions */ = {
 			isa = PBXGroup;
 			children = (
@@ -357,6 +402,8 @@
 				69D1B19ECC5164E29B582CF8 /* Core */,
 				C97EE780703A793809A55E01 /* Currency */,
 				C4E0B11E0A11000000000021 /* Emoji */,
+				F10000000000000000000014 /* Flight */,
+				F10000000000000000000013 /* Weather */,
 				318F6F9CDEB49B6E5D9365FC /* FanControl */,
 				A9AC323A7097DF876328E1CB /* MacInformation */,
 				E8E984FE35F5C420E6DB453D /* System */,
@@ -481,6 +528,8 @@
 				7C4E91A0B2D84F6E8A1C3D50 /* TranslateSelectionTests.swift */,
 				78BE5E5414400A3CC48E5418 /* WorldClockTests.swift */,
 				C4E0B11E0A11000000000005 /* EmojiTests.swift */,
+				F10000000000000000000015 /* WeatherTests.swift */,
+				F10000000000000000000017 /* FlightTests.swift */,
 			);
 			path = ANYTests;
 			sourceTree = "<group>";
@@ -971,6 +1020,15 @@
 				C4E0B11E0A11000000000011 /* EmojiCatalog.swift in Sources */,
 				C4E0B11E0A11000000000013 /* EmojiExtension.swift in Sources */,
 				C4E0B11E0A11000000000012 /* EmojiLibrary.swift in Sources */,
+				F10000000000000000000002 /* WeatherQuery.swift in Sources */,
+				F10000000000000000000004 /* WeatherService.swift in Sources */,
+				F10000000000000000000006 /* WeatherCard.swift in Sources */,
+				F10000000000000000000008 /* WeatherExtension.swift in Sources */,
+				F1000000000000000000000A /* AirlineCodes.swift in Sources */,
+				F1000000000000000000000C /* FlightQuery.swift in Sources */,
+				F1000000000000000000000E /* FlightService.swift in Sources */,
+				F10000000000000000000010 /* FlightCard.swift in Sources */,
+				F10000000000000000000012 /* FlightExtension.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -993,6 +1051,8 @@
 				2F8B6D14C9E047A5B3D71E28 /* TranslateSelectionTests.swift in Sources */,
 				E7C17326600BAF5D888221DD /* WorldClockTests.swift in Sources */,
 				C4E0B11E0A11000000000015 /* EmojiTests.swift in Sources */,
+				F10000000000000000000016 /* WeatherTests.swift in Sources */,
+				F10000000000000000000018 /* FlightTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
