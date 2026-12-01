@@ -114,6 +114,13 @@ final class ExchangeRateService {
     private var historyAttemptedAt: Date?
     private var historySucceeded = false
     private var historyProblem: HistoryProblem?
+    private var catchUpHeadline: HeadlineQuote?
+    private var catchUpStarted: Date?
+
+    private struct HeadlineQuote: Equatable {
+        var published: Date
+        var rate: Decimal
+    }
 
     private enum HistoryProblem {
         case none
@@ -221,12 +228,67 @@ final class ExchangeRateService {
         retryAfter[.hourly] = now().addingTimeInterval(hourlyBackoff)
     }
 
-    /// The series behind the pair chart. One USD archive serves every pair. The open daily
-    /// source has no history endpoint, so it never draws an empty line.
-    func trend(from: String, to: String, source: RateSource, retry: Bool = false) async -> RateTrend {
+    /// The series behind the pair chart. One USD archive serves every pair. A headline that
+    /// has moved past that archive extends the line at once, and each poll fetches the next
+    /// hour instead of waiting out the success lock. The open daily source has no history endpoint.
+    func trend(
+        from: String,
+        to: String,
+        source: RateSource,
+        headlinePublished: Date? = nil,
+        headlineRate: Decimal? = nil,
+        retry: Bool = false
+    ) async -> RateTrend {
         guard source == .hourly else { return .noHistory }
-        await refreshHistory(force: retry)
-        return trendFromCache(from: from, to: to)
+        let headline = headlinePublished.flatMap { published in
+            headlineRate.map { HeadlineQuote(published: published, rate: $0) }
+        }
+        let catching = headline.map { shouldCatchUp($0, from: from, to: to) } ?? false
+        await refreshHistory(force: retry || catching)
+        if let headline { settleCatchUp(headline, from: from, to: to) }
+        return trendFromCache(from: from, to: to, headline: headline)
+    }
+
+    /// A successful fetch locks the archive for an hour. While the headline is ahead, each
+    /// card poll fetches again until the matching hour is archived or the catch-up window runs out.
+    private func shouldCatchUp(_ headline: HeadlineQuote, from: String, to: String) -> Bool {
+        guard archiveLags(headline, from: from, to: to) else { return false }
+        if catchUpHeadline != headline {
+            catchUpHeadline = headline
+            catchUpStarted = now()
+        }
+        guard let catchUpStarted, now().timeIntervalSince(catchUpStarted) <= RateHistory.catchUpWindow else { return false }
+        return observations.contains { isInWindow($0, now: now()) }
+    }
+
+    private func settleCatchUp(_ headline: HeadlineQuote, from: String, to: String) {
+        guard archiveLags(headline, from: from, to: to) else {
+            catchUpHeadline = nil
+            catchUpStarted = nil
+            return
+        }
+        if catchUpHeadline != headline {
+            catchUpHeadline = headline
+            catchUpStarted = now()
+        }
+        let elapsed = catchUpStarted.map { now().timeIntervalSince($0) } ?? 0
+        if elapsed > RateHistory.catchUpWindow {
+            if !historySucceeded {
+                historySucceeded = true
+                historyAttemptedAt = now()
+            }
+            return
+        }
+        if observations.contains(where: { isInWindow($0, now: now()) }) {
+            historySucceeded = false
+        }
+    }
+
+    private func archiveLags(_ headline: HeadlineQuote, from: String, to: String) -> Bool {
+        let recent = observations.filter { isInWindow($0, now: now()) }
+        guard let newest = recent.max(by: { $0.collectedAt < $1.collectedAt }) else { return false }
+        if newest.table.published < headline.published.addingTimeInterval(-5) { return true }
+        return newest.table.rate(from: from, to: to) != headline.rate
     }
 
     private func refreshHistory(force: Bool) async {
@@ -310,9 +372,14 @@ final class ExchangeRateService {
         storage.set(observations, forKey: Self.historyKey)
     }
 
-    private func trendFromCache(from: String, to: String) -> RateTrend {
+    private func trendFromCache(from: String, to: String, headline: HeadlineQuote?) -> RateTrend {
         let date = now()
-        let recent = observations.filter { isInWindow($0, now: date) }
+        var recent = observations.filter { isInWindow($0, now: date) }
+        if let headline {
+            recent = RateHistory.includingHeadline(
+                recent, published: headline.published, rate: headline.rate, from: from, to: to
+            )
+        }
         let points = RateHistory.points(observations: recent, from: from, to: to)
         if points.count >= 2 { return .series(points) }
         return historyProblem == .none ? .notEnoughHistory : .unavailable

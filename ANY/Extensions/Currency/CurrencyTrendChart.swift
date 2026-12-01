@@ -25,6 +25,14 @@ struct CurrencyTrendChart: View {
                     .foregroundStyle(Color.primary)
                     .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
                     .interpolationMethod(.linear)
+                    if point.isolated {
+                        PointMark(
+                            x: .value("时间", point.collectedAt),
+                            y: .value("汇率", point.rateDouble)
+                        )
+                        .foregroundStyle(Color.primary)
+                        .symbolSize(40)
+                    }
                 }
             }
             .chartXScale(domain: RateHistory.xDomain(for: points))

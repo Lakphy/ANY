@@ -15,6 +15,8 @@ struct RateSeriesPoint: Equatable, Identifiable {
     let rate: Decimal
     /// Archive gaps wider than one collection interval break the line instead of inventing a rate.
     let segment: Int
+    /// A segment of one point has no line. The chart draws it as a dot.
+    let isolated: Bool
 
     var id: Date { collectedAt }
 
@@ -97,6 +99,8 @@ enum RateHistory {
     static let lookback: TimeInterval = 24 * 3600
     static let successInterval: TimeInterval = 3600
     static let failureInterval: TimeInterval = 120
+    /// After the headline moves, keep looking for the matching archive hour instead of waiting out the hour.
+    static let catchUpWindow: TimeInterval = 20 * 60
     /// A snapshot collected around minute 7 is still the current hour until the next one lands.
     static let freshSnapshotAge: TimeInterval = 75 * 60
     /// One missed collection is about two hours. A shorter gap is still the same continuous run.
@@ -143,10 +147,41 @@ enum RateHistory {
             if let previous, observation.collectedAt.timeIntervalSince(previous) > segmentGap {
                 segment += 1
             }
-            points.append(RateSeriesPoint(collectedAt: observation.collectedAt, rate: rate, segment: segment))
+            points.append(RateSeriesPoint(collectedAt: observation.collectedAt, rate: rate, segment: segment, isolated: false))
             previous = observation.collectedAt
         }
-        return points
+        let counts = Dictionary(grouping: points, by: \.segment).mapValues(\.count)
+        return points.map { point in
+            RateSeriesPoint(
+                collectedAt: point.collectedAt,
+                rate: point.rate,
+                segment: point.segment,
+                isolated: counts[point.segment] == 1
+            )
+        }
+    }
+
+    /// The headline quote is a rate the card is already showing. Until the newest archived hour
+    /// carries that same publication and price, the series ends on the headline so the line
+    /// moves with it. The extra point is not an archive snapshot and must not be stored.
+    static func includingHeadline(
+        _ observations: [RateObservation],
+        published: Date,
+        rate: Decimal,
+        from: String,
+        to: String
+    ) -> [RateObservation] {
+        guard let newest = observations.max(by: { $0.collectedAt < $1.collectedAt }) else { return observations }
+        let covered = newest.table.published >= published.addingTimeInterval(-5)
+            && newest.table.rate(from: from, to: to) == rate
+        guard !covered else { return observations }
+        var rates = [from: Decimal(1), to: rate]
+        if from == to { rates = [from: 1] }
+        let headline = RateObservation(
+            collectedAt: max(published, newest.collectedAt.addingTimeInterval(1)),
+            table: RateTable(source: .hourly, published: published, rates: rates)
+        )
+        return observations + [headline]
     }
 
     static func yDomain(for points: [RateSeriesPoint]) -> ClosedRange<Double> {
