@@ -452,10 +452,14 @@ final class AlphaFade {
         animation.animationBlockingMode = .nonblocking
         animation.frameRate = 60
         animation.onProgress = { [weak self] progress in
-            self?.apply(progress, run: run, onChange: onChange, completion: nil)
+            MainActor.assumeIsolated {
+                self?.apply(CGFloat(progress), run: run, onChange: onChange, completion: nil)
+            }
         }
         animation.onComplete = { [weak self] in
-            self?.apply(1, run: run, onChange: onChange, completion: completion)
+            MainActor.assumeIsolated {
+                self?.apply(1, run: run, onChange: onChange, completion: completion)
+            }
         }
         self.animation = animation
         animation.start()
@@ -486,7 +490,7 @@ final class AlphaFade {
     }
 }
 
-private final class ProgressAnimation: NSAnimation, NSAnimationDelegate {
+nonisolated private final class ProgressAnimation: NSAnimation, NSAnimationDelegate {
     var onProgress: ((NSAnimation.Progress) -> Void)?
     var onComplete: (() -> Void)?
     private var didStop = false
