@@ -23,13 +23,14 @@ struct ItemAction: Identifiable {
 
     init(
         _ title: String,
+        id: String? = nil,
         systemImage: String? = nil,
         shortcut: KeyShortcut? = nil,
         style: Style = .regular,
         confirmation: Confirmation? = nil,
         handler: @escaping @MainActor (ActionContext) async -> ActionOutcome
     ) {
-        self.id = title
+        self.id = id ?? title
         self.title = title
         self.systemImage = systemImage
         self.shortcut = shortcut

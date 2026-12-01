@@ -14,27 +14,47 @@ final class CalculatorExtension: ANYExtension {
 
     static let fractionDigitOptions = [0, 2, 4, 6, 10]
 
+    let maximumFractionDigitsPref: Preference<Int>
+    let usesGroupingSeparatorPref: Preference<Bool>
+
     var maximumFractionDigits: Int {
-        didSet { storage.set(maximumFractionDigits, forKey: Keys.maximumFractionDigits) }
+        get { maximumFractionDigitsPref.value }
+        set { maximumFractionDigitsPref.value = newValue }
     }
 
     var usesGroupingSeparator: Bool {
-        didSet { storage.set(usesGroupingSeparator, forKey: Keys.usesGroupingSeparator) }
+        get { usesGroupingSeparatorPref.value }
+        set { usesGroupingSeparatorPref.value = newValue }
     }
 
-    @ObservationIgnored private let storage = ExtensionStorage(extensionID: "calculator")
-
-    private enum Keys {
-        static let maximumFractionDigits = "maximumFractionDigits"
-        static let usesGroupingSeparator = "usesGroupingSeparator"
+    init(storage: ExtensionStorage = ExtensionStorage(extensionID: "calculator")) {
+        maximumFractionDigitsPref = storage.preference("maximumFractionDigits", default: 10)
+        usesGroupingSeparatorPref = storage.preference("usesGroupingSeparator", default: true)
     }
 
-    init() {
-        maximumFractionDigits = storage.value(Int.self, forKey: Keys.maximumFractionDigits) ?? 10
-        usesGroupingSeparator = storage.value(Bool.self, forKey: Keys.usesGroupingSeparator) ?? true
+    func activate(context: ExtensionContext) {
+        context.capabilities.register(instantProvider: InstantAnswerProvider(id: "eval", mode: .fast) { [weak self] query in
+            self?.evaluate(query: query) ?? []
+        })
+        context.capabilities.register(selectionTool: SelectionTool(
+            id: "calculator",
+            title: "计算",
+            symbol: "plus.forwardslash.minus",
+            relevance: { selection in
+                let text = selection.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard ExpressionEvaluator.looksLikeExpression(text),
+                      let value = try? ExpressionEvaluator.evaluate(text),
+                      value.isFinite
+                else { return 0 }
+                return 0.95
+            },
+            makeSession: { [weak self] context in
+                CalculatorSelectionSession(ext: self, context: context)
+            }
+        ))
     }
 
-    func results(for query: SearchQuery) async -> [ResultItem] {
+    private func evaluate(query: SearchQuery) -> [ResultItem] {
         let expression = query.text
         if let function = ExpressionEvaluator.functionOfX(expression) {
             return [plotItem(for: function)]
@@ -79,7 +99,7 @@ final class CalculatorExtension: ANYExtension {
         )
     }
 
-    func makeSettingsView() -> AnyView? {
+    func makeSettingsView(context: SettingsContext) -> AnyView? {
         AnyView(CalculatorSettingsView(ext: self))
     }
 
@@ -99,6 +119,52 @@ final class CalculatorExtension: ANYExtension {
             formatter.usesGroupingSeparator = false
         }
         return formatter.string(from: NSNumber(value: value)) ?? String(value)
+    }
+}
+
+/// Evaluates selected math expressions inside the selection popup, proving smart relevance routing.
+private final class CalculatorSelectionSession: SelectionSession {
+    private let expression: String
+    private let display: String
+    private let raw: String
+
+    init(ext: CalculatorExtension?, context: SelectionContext) {
+        let expr = context.selection.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.expression = expr
+        if let value = try? ExpressionEvaluator.evaluate(expr), value.isFinite {
+            self.display = ext?.format(value, forDisplay: true) ?? String(value)
+            self.raw = ext?.format(value, forDisplay: false) ?? String(value)
+        } else {
+            self.display = "—"
+            self.raw = ""
+        }
+    }
+
+    var content: AnyView {
+        AnyView(
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                CardHeader(symbol: "plus.forwardslash.minus", title: "计算结果")
+                Text(display)
+                    .font(Theme.Typography.display.monospacedDigit())
+                    .textSelection(.enabled)
+            }
+            .padding(Theme.Space.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.fill.quaternary, in: Theme.itemShape(radius: Theme.Radius.card))
+        )
+    }
+
+    var copyableText: String? { raw.isEmpty ? nil : raw }
+
+    var actions: [ItemAction] {
+        guard !raw.isEmpty else { return [] }
+        return [
+            .copy(raw, title: "复制结果", shortcut: nil),
+            ItemAction("替换为结果", systemImage: "text.insert") { [raw] context in
+                await ItemAction.paste(raw).handler(context)
+            },
+            .copy("\(expression) = \(raw)", title: "复制算式", shortcut: .init(.character("e"), modifiers: [.command])),
+        ]
     }
 }
 

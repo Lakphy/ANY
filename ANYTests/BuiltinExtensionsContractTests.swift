@@ -1,0 +1,129 @@
+import Foundation
+import Testing
+@testable import ANY
+
+@MainActor
+struct BuiltinExtensionsContractTests {
+    @Test("All built-in extensions have unique manifest IDs and activate cleanly in isolation")
+    func allBuiltinExtensionsActivateCleanly() {
+        let services = makeIsolatedServices()
+        let registry = ExtensionRegistry(services: services)
+        let host = SpyExtensionHost()
+
+        let extensions = BuiltinExtensions.all
+        let ids = extensions.map(\.manifest.id)
+        #expect(Set(ids).count == ids.count)
+
+        extensions.forEach(registry.register)
+        registry.activateEnabled(host: host)
+
+        #expect(services.capabilities.command(qualifiedID: "any/settings") != nil)
+        #expect(services.capabilities.command(qualifiedID: "system/lock-screen") != nil)
+        #expect(services.capabilities.command(qualifiedID: "clipboard/history") != nil)
+        #expect(services.capabilities.command(qualifiedID: "translate/open") != nil)
+
+        // Destructive system commands must declare confirmation prompts.
+        for destructiveID in ["system/empty-trash", "system/restart", "system/shut-down"] {
+            let cmd = services.capabilities.command(qualifiedID: destructiveID)
+            #expect(cmd?.descriptor.confirmation != nil)
+            #expect(cmd?.descriptor.isDestructive == true)
+        }
+
+        registry.deactivateAll()
+        #expect(services.capabilities.commands.isEmpty)
+        #expect(services.capabilities.selectionTools.isEmpty)
+    }
+
+    @Test("CalculatorExtension evaluates expressions, plots functions, and only claims math selections")
+    func calculatorCapabilities() async {
+        let services = makeIsolatedServices()
+        let host = SpyExtensionHost()
+        let calc = CalculatorExtension(storage: services.storage(for: "calculator"))
+        let context = ExtensionContext(extensionID: calc.manifest.id, services: services, host: host)
+        calc.activate(context: context)
+
+        let engine = SearchEngine(capabilities: services.capabilities, commands: services.commands, usage: UsageStore(defaults: services.defaults))
+
+        let arithmetic = await engine.sections(for: SearchQuery(raw: "2 + 3 * 4"))
+        #expect(arithmetic.first?.items.first?.title == "14")
+
+        let plot = await engine.sections(for: SearchQuery(raw: "sin(x)"))
+        #expect(plot.first?.items.first?.id == "calculator/plot")
+
+        // Selection relevance: matches math, ignores plain words
+        let mathMatch = services.capabilities.matchingSelectionTools(for: TextSelection(text: "128 * 64", bounds: nil))
+        #expect(mathMatch.count == 1 && mathMatch[0].score > 0.5)
+
+        let textMatch = services.capabilities.matchingSelectionTools(for: TextSelection(text: "hello world", bounds: nil))
+        #expect(textMatch.isEmpty)
+    }
+
+    @Test("WebSearchExtension detects direct URLs and respects disabled engines")
+    func webSearchCapabilities() async {
+        let services = makeIsolatedServices()
+        let host = SpyExtensionHost()
+        let web = WebSearchExtension(storage: services.storage(for: "web-search"))
+        web.setEngine("bing", enabled: false)
+
+        let context = ExtensionContext(extensionID: web.manifest.id, services: services, host: host)
+        web.activate(context: context)
+
+        let engine = SearchEngine(capabilities: services.capabilities, commands: services.commands, usage: UsageStore(defaults: services.defaults))
+
+        let urlSections = await engine.sections(for: SearchQuery(raw: "github.com"))
+        #expect(urlSections.first?.items.first?.id == "web-search/open-url")
+
+        let fallbacks = urlSections.first(where: { $0.id == "fallback" })?.items.map(\.id) ?? []
+        #expect(fallbacks.contains("web-search/google"))
+        #expect(!fallbacks.contains("web-search/bing"))
+    }
+
+    @Test("TranslateExtension consumes shared platform AIService and routes deep links")
+    func translateSharedAIAndDeepLink() {
+        let services = makeIsolatedServices()
+        let host = SpyExtensionHost()
+        let translate = TranslateExtension(storage: services.storage(for: "translate"))
+        let context = ExtensionContext(extensionID: translate.manifest.id, services: services, host: host)
+        translate.activate(context: context)
+
+        // Dynamically tracks platform AIService configuration
+        #expect(translate.aiConfiguration == nil)
+        services.ai.apiKey = "sk-test"
+        services.ai.model = "gpt-4o"
+        #expect(translate.aiConfiguration?.model == "gpt-4o")
+
+        // Deep link `any://extensions/translate?text=hello` opens TranslateDataSource with initialQuery
+        let url = URL(string: "any://extensions/translate?text=hello")!
+        #expect(services.capabilities.route(url: url, host: host, commands: services.commands))
+        #expect(host.openedSources.count == 1)
+        #expect(host.openedSources[0].source.initialQuery == "hello")
+
+        // Prefix async provider does not trigger on non-prefix queries
+        let provider = services.capabilities.instantProviders.first { $0.qualifiedID == "translate/prefix" }?.provider
+        #expect(provider?.canHandle?(SearchQuery(raw: "safari")) == false)
+        #expect(provider?.canHandle?(SearchQuery(raw: "tr hello")) == true)
+    }
+
+    @Test("ExtensionStorage and Preference isolate keys and secrets per extension namespace")
+    func storageNamespaceIsolation() {
+        let defaults = makeIsolatedDefaults()
+        let secrets = InMemorySecretStore()
+
+        let storageA = ExtensionStorage(extensionID: "extA", defaults: defaults, secretStore: secrets)
+        let storageB = ExtensionStorage(extensionID: "extB", defaults: defaults, secretStore: secrets)
+
+        let prefA = storageA.preference("limit", default: 10)
+        let prefB = storageB.preference("limit", default: 10)
+        prefA.value = 99
+        #expect(prefB.value == 10)
+        #expect(storageA.value(Int.self, forKey: "limit") == 99)
+        #expect(storageB.value(Int.self, forKey: "limit") == nil)
+
+        let secretA = storageA.secretPreference("apiKey")
+        let secretB = storageB.secretPreference("apiKey")
+        secretA.value = "  secret-a  "
+        #expect(secretB.value == "")
+        #expect(storageA.secret(forKey: "apiKey") == "secret-a")
+        #expect(storageB.secret(forKey: "apiKey") == nil)
+    }
+}

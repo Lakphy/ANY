@@ -6,7 +6,7 @@ final class ActionMenu: NSObject {
     private let menu = NSMenu()
     private let perform: (Int) -> Void
 
-    init(title: String?, actions: [ItemAction], perform: @escaping (Int) -> Void) {
+    init(title: String?, actions: [ItemAction], isFormPage: Bool = false, perform: @escaping (Int) -> Void) {
         self.perform = perform
         super.init()
         menu.autoenablesItems = false
@@ -28,7 +28,7 @@ final class ActionMenu: NSObject {
             if let systemImage = action.systemImage {
                 item.image = NSImage(systemSymbolName: systemImage, accessibilityDescription: nil)
             }
-            if let shortcut = LauncherViewModel.shortcut(for: action, at: index) {
+            if let shortcut = LauncherViewModel.shortcut(for: action, at: index, isFormPage: isFormPage) {
                 item.keyEquivalent = shortcut.keyEquivalent
                 item.keyEquivalentModifierMask = shortcut.modifiers
             }

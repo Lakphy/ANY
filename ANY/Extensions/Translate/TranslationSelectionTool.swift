@@ -188,6 +188,10 @@ final class TranslationSelectionSession: SelectionSession {
         host.openSettings(extensionID: ext.manifest.id)
     }
 
+    func openAISettings() {
+        host.openSettings(pageID: "ai")
+    }
+
     private func start() {
         task?.cancel()
         let preferences = ext.preferences
@@ -198,7 +202,7 @@ final class TranslationSelectionSession: SelectionSession {
         self.target = target
         hasAdoptedDirection = false
         entries = services.map { Entry(service: $0, outcome: .loading) }
-        aiSession = preferences.aiConfiguration.map {
+        aiSession = ext.aiConfiguration.map {
             ext.aiSession(for: text, from: source, to: target, configuration: $0)
         }
         if selected == nil || !rows.contains(selected!) {
@@ -252,7 +256,7 @@ final class TranslationSelectionSession: SelectionSession {
         hasAdoptedDirection = true
         guard language != target else { return }
         target = language
-        guard let configuration = ext.preferences.aiConfiguration else { return }
+        guard let configuration = ext.aiConfiguration else { return }
         aiSession = ext.aiSession(for: text, from: nil, to: language, configuration: configuration)
     }
 }
@@ -465,7 +469,7 @@ private struct AIResult: View {
         case .failed(let message, let isConfigurationProblem):
             Failure(message: message) {
                 if isConfigurationProblem {
-                    InlineButton(title: "前往翻译设置", action: session.openSettings)
+                    InlineButton(title: "前往 AI 设置", action: session.openAISettings)
                 } else {
                     InlineButton(title: "重试") { ai.start() }
                 }

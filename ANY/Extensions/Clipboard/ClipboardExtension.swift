@@ -11,7 +11,11 @@ final class ClipboardExtension: ANYExtension {
     )
 
     private(set) var history: ClipboardHistory?
-    let preferences = ClipboardPreferences(storage: ExtensionStorage(extensionID: "clipboard"))
+    let preferences: ClipboardPreferences
+
+    init(storage: ExtensionStorage = ExtensionStorage(extensionID: "clipboard")) {
+        self.preferences = ClipboardPreferences(storage: storage)
+    }
 
     func activate(context: ExtensionContext) {
         let history = ClipboardHistory(
@@ -21,35 +25,31 @@ final class ClipboardExtension: ANYExtension {
         preferences.onLimitChange = { [weak history] in history?.trimToLimit() }
         history.startMonitoring()
         self.history = history
+
+        context.capabilities.register(command: CommandDescriptor(
+            id: "history",
+            title: "剪贴板历史",
+            subtitle: "剪贴板",
+            icon: manifest.icon,
+            keywords: ["clipboard history", "paste"],
+            defaultAlias: "cb",
+            actionTitle: "打开剪贴板历史",
+            actionSymbol: "list.bullet.rectangle"
+        ) { [weak history] invocation in
+            guard let history else { return .keepOpen }
+            return .push(.list(ClipboardHistoryDataSource(history: history, initialQuery: invocation.argument ?? "")))
+        })
+
+        context.capabilities.register(instantProvider: InstantAnswerProvider(id: "hit", mode: .fast) { [weak self] query in
+            guard let self, let history = self.history, let hit = self.bestMatch(for: query, in: history) else { return [] }
+            return [self.hitItem(for: hit, query: query.text, history: history)]
+        })
     }
 
     func deactivate() {
         history?.stopMonitoring()
         history = nil
         preferences.onLimitChange = nil
-    }
-
-    func results(for query: SearchQuery) async -> [ResultItem] {
-        guard let history else { return [] }
-        var items = [
-            ResultItem(
-                id: "history",
-                title: "剪贴板历史",
-                subtitle: "剪贴板",
-                icon: manifest.icon,
-                keywords: ["clipboard history", "paste"],
-                kind: .command,
-                actions: [
-                    ItemAction("打开剪贴板历史", systemImage: "list.bullet.rectangle") { _ in
-                        .push(.list(ClipboardHistoryDataSource(history: history)))
-                    },
-                ]
-            ),
-        ]
-        if let hit = bestMatch(for: query, in: history) {
-            items.append(hitItem(for: hit, query: query.text, history: history))
-        }
-        return items
     }
 
     private static let minimumQueryLength = 2
@@ -78,7 +78,7 @@ final class ClipboardExtension: ANYExtension {
         )
     }
 
-    func makeSettingsView() -> AnyView? {
+    func makeSettingsView(context: SettingsContext) -> AnyView? {
         AnyView(ClipboardSettingsView(ext: self))
     }
 }
@@ -117,6 +117,7 @@ final class ClipboardHistoryDataSource: ListDataSource {
     let icon = ItemIcon.symbol("doc.on.clipboard.fill")
     let searchPlaceholder = "搜索剪贴板历史…"
     let emptyText = "剪贴板历史为空"
+    let initialQuery: String
 
     private let history: ClipboardHistory
     private let dateFormatter: RelativeDateTimeFormatter = {
@@ -125,8 +126,9 @@ final class ClipboardHistoryDataSource: ListDataSource {
         return formatter
     }()
 
-    init(history: ClipboardHistory) {
+    init(history: ClipboardHistory, initialQuery: String = "") {
         self.history = history
+        self.initialQuery = initialQuery
     }
 
     func sections(for query: SearchQuery) async -> [ResultSection] {

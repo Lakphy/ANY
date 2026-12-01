@@ -11,6 +11,7 @@ final class LauncherViewModel {
         var sections: [ResultSection] = []
         var selectedID: String?
         var hasLoaded = false
+        var isLoading = false
     }
 
     struct PendingConfirmation {
@@ -32,12 +33,14 @@ final class LauncherViewModel {
 
     /// Frame of the selected row in the panel's (flipped) coordinates, used to anchor the actions menu.
     @ObservationIgnored var selectedRowFrame: CGRect?
+    @ObservationIgnored var onShowActionMenu: (() -> Void)?
     @ObservationIgnored weak var host: (any ExtensionHost)?
     @ObservationIgnored private let root: any ListDataSource
     @ObservationIgnored private let usage: UsageStore
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var pushTask: Task<Void, Never>?
     @ObservationIgnored private var lastHoverLocation: NSPoint?
+    @ObservationIgnored private var userMovedSelection = false
 
     init(root: any ListDataSource, usage: UsageStore) {
         self.root = root
@@ -49,34 +52,21 @@ final class LauncherViewModel {
 
     var current: PageState { stack[stack.endIndex - 1] }
     var canGoBack: Bool { stack.count > 1 }
+    var isLoading: Bool { current.isLoading }
 
     var query: String {
         get { current.query }
         set {
             guard newValue != current.query else { return }
+            userMovedSelection = false
             updateCurrent { $0.query = newValue }
             reload(preservingSelection: false)
         }
     }
 
-    var pageTitle: String {
-        switch current.page {
-        case .list(let source): source.title
-        case .detail(let detail): detail.title
-        }
-    }
-
-    var pageIcon: ItemIcon {
-        switch current.page {
-        case .list(let source): source.icon
-        case .detail(let detail): detail.icon
-        }
-    }
-
-    var searchPlaceholder: String {
-        if case .list(let source) = current.page { return source.searchPlaceholder }
-        return ""
-    }
+    var pageTitle: String { current.page.title }
+    var pageIcon: ItemIcon { current.page.icon }
+    var searchPlaceholder: String { current.page.searchPlaceholder }
 
     var items: [ResultItem] { current.sections.flatMap(\.items) }
 
@@ -87,63 +77,121 @@ final class LauncherViewModel {
 
     var currentActions: [ItemAction] {
         switch current.page {
-        case .list: selectedItem?.actions ?? []
-        case .detail(let detail): detail.actions
+        case .list, .grid:
+            selectedItem?.actions ?? []
+        case .form(let source):
+            [
+                ItemAction(
+                    source.submitTitle,
+                    id: "form.submit",
+                    systemImage: "checkmark.circle",
+                    shortcut: .secondary
+                ) { context in
+                    await source.submit(context: context)
+                },
+            ] + source.extraActions
+        case .detail(let detail):
+            detail.actions
+        case .custom(let custom):
+            custom.actions
         }
     }
 
-    static func shortcut(for action: ItemAction, at index: Int) -> KeyShortcut? {
-        switch index {
-        case 0: .primary
-        case 1: .secondary
-        default: action.shortcut
+    static func shortcut(for action: ItemAction, at index: Int, isFormPage: Bool = false) -> KeyShortcut? {
+        if isFormPage {
+            return index == 0 ? (action.shortcut ?? .secondary) : action.shortcut
         }
+        switch index {
+        case 0: return .primary
+        case 1: return .secondary
+        default: return action.shortcut
+        }
+    }
+
+    var isFormPage: Bool {
+        if case .form = current.page { return true }
+        return false
     }
 
     // MARK: - Lifecycle
 
-    func prepareForPresentation() {
+    func prepareForPresentation(resetToRoot: Bool = true) {
         searchTask?.cancel()
         pushTask?.cancel()
-        stack = [PageState(page: .list(root))]
         pendingConfirmation = nil
+        if resetToRoot {
+            stack = [PageState(page: .list(root))]
+            userMovedSelection = false
+        }
         focusRequest += 1
         lastHoverLocation = NSEvent.mouseLocation
-        reload(preservingSelection: false)
+        reload(preservingSelection: !resetToRoot)
+    }
+
+    func reloadCurrent(preservingSelection: Bool = true) {
+        reload(preservingSelection: preservingSelection)
     }
 
     private func reload(preservingSelection: Bool) {
-        guard case .list(let source) = current.page else { return }
         let pageID = current.id
         let query = SearchQuery(raw: current.query)
         let previousIndex = items.firstIndex { $0.id == current.selectedID }
 
-        searchTask?.cancel()
-        searchTask = Task {
-            let sections = await source.sections(for: query)
-            guard !Task.isCancelled, let index = stack.firstIndex(where: { $0.id == pageID }) else { return }
-
-            let ids = sections.flatMap { $0.items.map(\.id) }
-            var selection = ids.first
-            if preservingSelection {
-                if let selected = stack[index].selectedID, ids.contains(selected) {
-                    selection = selected
-                } else if let previousIndex, !ids.isEmpty {
-                    selection = ids[min(previousIndex, ids.count - 1)]
+        switch current.page {
+        case .list(let source):
+            searchTask?.cancel()
+            searchTask = Task {
+                var isFirstEmission = true
+                for await snapshot in source.sectionStream(for: query) {
+                    guard !Task.isCancelled, let index = stack.firstIndex(where: { $0.id == pageID }) else { return }
+                    let shouldPreserve = isFirstEmission ? preservingSelection : userMovedSelection
+                    applySnapshot(snapshot, to: index, preservingSelection: shouldPreserve, previousIndex: previousIndex)
+                    isFirstEmission = false
                 }
             }
-            stack[index].sections = sections
-            stack[index].selectedID = selection
-            stack[index].hasLoaded = true
-            scrollRequest += 1
+        case .grid(let source):
+            searchTask?.cancel()
+            searchTask = Task {
+                let sections = await source.sections(for: query)
+                guard !Task.isCancelled, let index = stack.firstIndex(where: { $0.id == pageID }) else { return }
+                applySnapshot(ListSnapshot(sections: sections, isLoading: false), to: index, preservingSelection: preservingSelection, previousIndex: previousIndex)
+            }
+        case .form, .detail, .custom:
+            break
         }
     }
 
+    private func applySnapshot(
+        _ snapshot: ListSnapshot,
+        to index: Int,
+        preservingSelection: Bool,
+        previousIndex: Int?
+    ) {
+        let ids = snapshot.sections.flatMap { $0.items.map(\.id) }
+        var selection = ids.first
+        if preservingSelection {
+            if let selected = stack[index].selectedID, ids.contains(selected) {
+                selection = selected
+            } else if let previousIndex, !ids.isEmpty {
+                selection = ids[min(previousIndex, ids.count - 1)]
+            }
+        }
+        stack[index].sections = snapshot.sections
+        stack[index].selectedID = selection
+        stack[index].hasLoaded = true
+        stack[index].isLoading = snapshot.isLoading
+        scrollRequest += 1
+    }
+
     var pageToolbar: AnyView? {
-        guard case .list(let source) = current.page else { return nil }
-        return source.toolbar(query: query) { [weak self] in
+        let reloadHandler: () -> Void = { [weak self] in
             self?.reload(preservingSelection: false)
             self?.focusSearchField()
+        }
+        switch current.page {
+        case .list(let source): return source.toolbar(query: query, reload: reloadHandler)
+        case .grid(let source): return source.toolbar(query: query, reload: reloadHandler)
+        case .form, .detail, .custom: return nil
         }
     }
 
@@ -151,15 +199,20 @@ final class LauncherViewModel {
         focusRequest += 1
     }
 
+    func showActionMenu() {
+        onShowActionMenu?()
+    }
+
     // MARK: - Navigation
 
-    /// List pages are loaded before they're pushed, so they slide in already populated. Pages that
-    /// open with a query (which may hit the network) slide in at once and fill in when ready.
+    /// Searchable pages are loaded before they're pushed, so they slide in already populated. Pages
+    /// that open with an initial query (which may hit the network) slide in at once and stream in.
     func push(_ page: LauncherPage) {
         pushTask?.cancel()
-        if case .list(let source) = page, !source.initialQuery.isEmpty {
+        userMovedSelection = false
+        if page.isSearchable, !page.initialQuery.isEmpty {
             isNavigatingForward = true
-            withAnimation(Motion.page) { stack.append(PageState(page: page, query: source.initialQuery)) }
+            withAnimation(Motion.page) { stack.append(PageState(page: page, query: page.initialQuery)) }
             focusRequest += 1
             reload(preservingSelection: false)
             return
@@ -174,11 +227,11 @@ final class LauncherViewModel {
         }
     }
 
-    /// Jumps straight to `source` on top of the root page, e.g. for ⌘, → Settings.
-    /// Without animation when the panel is about to appear, so it opens already there.
-    func open(_ source: any ListDataSource, selecting itemID: String? = nil, animated: Bool) async {
-        if case .list(let top) = current.page, top === source {
+    /// Jumps straight to `page` on top of the root page, e.g. for ⌘, → Settings or a command hotkey.
+    func open(_ page: LauncherPage, selecting itemID: String? = nil, animated: Bool) async {
+        if case .list(let top) = current.page, case .list(let target) = page, top === target {
             if let itemID, items.contains(where: { $0.id == itemID }) {
+                userMovedSelection = true
                 withAnimation(Motion.selection) { updateCurrent { $0.selectedID = itemID } }
                 scrollRequest += 1
             }
@@ -186,12 +239,12 @@ final class LauncherViewModel {
         }
         pushTask?.cancel()
         pendingConfirmation = nil
-        // Like `push`, a page that opens with a query (which may hit the network) shows at once
-        // and fills in when ready.
-        let hasQuery = !source.initialQuery.isEmpty
+        userMovedSelection = false
+
+        let hasQuery = page.isSearchable && !page.initialQuery.isEmpty
         var state = hasQuery
-            ? PageState(page: .list(source), query: source.initialQuery)
-            : await Self.loadedState(for: .list(source))
+            ? PageState(page: page, query: page.initialQuery)
+            : await Self.loadedState(for: page)
         if let itemID, state.sections.contains(where: { $0.items.contains { $0.id == itemID } }) {
             state.selectedID = itemID
         }
@@ -209,11 +262,26 @@ final class LauncherViewModel {
         }
     }
 
+    func open(_ source: any ListDataSource, selecting itemID: String? = nil, animated: Bool) async {
+        await open(.list(source), selecting: itemID, animated: animated)
+    }
+
     private static func loadedState(for page: LauncherPage) async -> PageState {
         var state = PageState(page: page)
-        if case .list(let source) = page {
+        switch page {
+        case .list(let source):
+            for await snapshot in source.sectionStream(for: SearchQuery(raw: "")) {
+                state.sections = snapshot.sections
+                state.selectedID = snapshot.sections.first?.items.first?.id
+                state.hasLoaded = true
+                state.isLoading = snapshot.isLoading
+                break
+            }
+        case .grid(let source):
             state.sections = await source.sections(for: SearchQuery(raw: ""))
             state.selectedID = state.sections.first?.items.first?.id
+            state.hasLoaded = true
+        case .form, .detail, .custom:
             state.hasLoaded = true
         }
         return state
@@ -221,6 +289,7 @@ final class LauncherViewModel {
 
     func pop() {
         guard canGoBack else { return }
+        userMovedSelection = false
         isNavigatingForward = false
         withAnimation(Motion.page) { _ = stack.removeLast() }
         focusRequest += 1
@@ -242,6 +311,7 @@ final class LauncherViewModel {
     // MARK: - Selection
 
     func select(_ id: String) {
+        userMovedSelection = true
         updateCurrent { $0.selectedID = id }
     }
 
@@ -252,6 +322,7 @@ final class LauncherViewModel {
         guard location != lastHoverLocation else { return }
         lastHoverLocation = location
         guard current.selectedID != id else { return }
+        userMovedSelection = true
         withAnimation(Motion.hoverSelection) {
             updateCurrent { $0.selectedID = id }
         }
@@ -263,10 +334,20 @@ final class LauncherViewModel {
         let currentIndex = ids.firstIndex { $0 == current.selectedID } ?? -1
         let next = min(max(currentIndex + delta, 0), ids.count - 1)
         guard ids[next] != current.selectedID else { return }
+        userMovedSelection = true
         withAnimation(Motion.selection) {
             updateCurrent { $0.selectedID = ids[next] }
         }
         scrollRequest += 1
+    }
+
+    /// Moves vertically across rows; in a `.grid` page, jumps by `source.columns`.
+    func moveSelectionVertically(by direction: Int) {
+        if case .grid(let source) = current.page {
+            moveSelection(by: direction * max(source.columns, 1))
+        } else {
+            moveSelection(by: direction)
+        }
     }
 
     // MARK: - Actions
@@ -303,20 +384,20 @@ final class LauncherViewModel {
         withAnimation(Motion.overlay) { pendingConfirmation = nil }
     }
 
-    private func perform(_ action: ItemAction) {
-        let item = selectedItem
+    func perform(_ action: ItemAction, item: ResultItem? = nil) {
+        let resolvedItem = item ?? selectedItem
         if let confirmation = action.confirmation {
             withAnimation(Motion.overlay) {
                 pendingConfirmation = PendingConfirmation(
                     confirmation: confirmation,
                     action: action,
-                    item: item,
+                    item: resolvedItem,
                     isDestructive: action.style == .destructive
                 )
             }
             return
         }
-        execute(action, on: item)
+        execute(action, on: resolvedItem)
     }
 
     private func execute(_ action: ItemAction, on item: ResultItem?) {
@@ -331,7 +412,7 @@ final class LauncherViewModel {
         }
     }
 
-    private func apply(_ outcome: ActionOutcome) {
+    func apply(_ outcome: ActionOutcome) {
         switch outcome {
         case .dismiss: host?.hideLauncher()
         case .keepOpen: break

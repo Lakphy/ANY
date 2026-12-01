@@ -4,29 +4,28 @@ import Observation
 final class ClipboardPreferences {
     static let limitOptions = [50, 100, 200, 500, 1000]
 
+    let historyLimitPref: Preference<Int>
+    let ignoresSensitiveContentPref: Preference<Bool>
+
     var historyLimit: Int {
-        didSet {
-            storage.set(historyLimit, forKey: Keys.historyLimit)
-            onLimitChange?()
-        }
+        get { historyLimitPref.value }
+        set { historyLimitPref.value = newValue }
     }
 
     /// Skip content flagged as concealed or transient, e.g. passwords copied from a password manager.
     var ignoresSensitiveContent: Bool {
-        didSet { storage.set(ignoresSensitiveContent, forKey: Keys.ignoresSensitiveContent) }
+        get { ignoresSensitiveContentPref.value }
+        set { ignoresSensitiveContentPref.value = newValue }
     }
 
-    @ObservationIgnored var onLimitChange: (() -> Void)?
-    @ObservationIgnored private let storage: ExtensionStorage
-
-    private enum Keys {
-        static let historyLimit = "historyLimit"
-        static let ignoresSensitiveContent = "ignoresSensitiveContent"
+    @ObservationIgnored var onLimitChange: (() -> Void)? {
+        didSet {
+            historyLimitPref.onChange = { [weak self] _ in self?.onLimitChange?() }
+        }
     }
 
     init(storage: ExtensionStorage) {
-        self.storage = storage
-        historyLimit = storage.value(Int.self, forKey: Keys.historyLimit) ?? 200
-        ignoresSensitiveContent = storage.value(Bool.self, forKey: Keys.ignoresSensitiveContent) ?? true
+        self.historyLimitPref = storage.preference("historyLimit", default: 200)
+        self.ignoresSensitiveContentPref = storage.preference("ignoresSensitiveContent", default: true)
     }
 }

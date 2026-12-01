@@ -1,11 +1,26 @@
 import Foundation
+import os
 
-/// Scores how well a query matches an item, from 0 (weak) to 1 (exact).
+/// Thread-safe fuzzy matcher that scores how well a query matches an item, from 0 (weak) to 1 (exact).
 /// Chinese titles are also matched by full pinyin and pinyin initials ("weixin", "wx" → 微信).
-final class FuzzyMatcher {
-    private var pinyinCache: [String: [String]] = [:]
+nonisolated final class FuzzyMatcher: Sendable {
+    struct Candidate: Sendable {
+        let title: String
+        let keywords: [String]
+    }
 
+    private let pinyinCache = OSAllocatedUnfairLock<[String: [String]]>(initialState: [:])
+
+    @MainActor
     func score(query: String, item: ResultItem) -> Double? {
+        score(query: query, title: item.title, keywords: item.keywords)
+    }
+
+    func score(query: String, candidate: Candidate) -> Double? {
+        score(query: query, title: candidate.title, keywords: candidate.keywords)
+    }
+
+    func score(query: String, title: String, keywords: [String]) -> Double? {
         let query = query.lowercased()
         var best: Double?
 
@@ -14,11 +29,11 @@ final class FuzzyMatcher {
             best = max(best ?? 0, score * weight)
         }
 
-        consider(item.title, weight: 1)
-        for variant in pinyinVariants(of: item.title) {
+        consider(title, weight: 1)
+        for variant in pinyinVariants(of: title) {
             consider(variant, weight: 0.95)
         }
-        for keyword in item.keywords {
+        for keyword in keywords {
             consider(keyword, weight: 0.9)
         }
         return best
@@ -50,7 +65,7 @@ final class FuzzyMatcher {
     }
 
     private func pinyinVariants(of title: String) -> [String] {
-        if let cached = pinyinCache[title] { return cached }
+        if let cached = pinyinCache.withLock({ $0[title] }) { return cached }
 
         var variants: [String] = []
         if title.unicodeScalars.contains(where: { !$0.isASCII }),
@@ -60,8 +75,9 @@ final class FuzzyMatcher {
             let syllables = latin.split(whereSeparator: \.isWhitespace).map(String.init)
             variants = [latin, syllables.joined(), String(syllables.compactMap(\.first))]
         }
-        pinyinCache[title] = variants
-        return variants
+        let computed = variants
+        pinyinCache.withLock { $0[title] = computed }
+        return computed
     }
 
     /// Splits on separators and camelCase boundaries, lowercased.

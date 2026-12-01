@@ -10,44 +10,36 @@ struct ExtensionManifest {
     var canBeDisabled = true
 }
 
-/// A first-party feature module. Every capability in ANY (apps, calculator, clipboard, ...)
-/// is an extension registered in `ExtensionRegistry`, so new features plug in without
-/// touching the launcher or search engine.
-///
-/// Contract for `results(for:)`:
-/// - `.application` / `.command` items are candidates; the search engine fuzzy-filters and ranks them.
-///   Return the full candidate set regardless of the query.
-/// - `.instant` items are computed answers for the query (e.g. calculator) and are always shown.
-/// - `.fallback` items are offered when nothing else is wanted (e.g. web search).
+/// A first-party feature module. Every capability in ANY (apps, calculator, clipboard, translate, ...)
+/// is an extension registered in `ExtensionRegistry`. During `activate(context:)`, extensions register
+/// the specific capabilities they provide (commands, search providers, instant answers, fallbacks,
+/// root sections, selection tools, menu bar items, URL routes) into `context.capabilities`.
 protocol ANYExtension: AnyObject {
     var manifest: ExtensionManifest { get }
 
     /// Called when the extension is enabled (at launch or when toggled on in Settings).
     func activate(context: ExtensionContext)
     /// Called when the extension is disabled or the app terminates.
+    /// Registered capabilities are automatically cleaned up by `ExtensionRegistry`.
     func deactivate()
     /// Called right before the launcher panel becomes visible.
     func launcherWillAppear()
 
-    func results(for query: SearchQuery) async -> [ResultItem]
-
-    /// Extension-specific `Section`s for its page in Settings, shown below the enable switch.
-    /// Extensions own their preferences; return nil when there's nothing to configure.
-    func makeSettingsView() -> AnyView?
-
-    /// What the extension can do with text selected in any app, offered in the selection popup.
-    func selectionTools() -> [SelectionTool]
+    /// Extension-specific `Section`s for its page in Settings, shown below the enable switch
+    /// and the framework-managed Commands section. Return nil when there's nothing extra to configure.
+    func makeSettingsView(context: SettingsContext) -> AnyView?
 }
 
 extension ANYExtension {
+    var storage: ExtensionStorage { ExtensionStorage(extensionID: manifest.id) }
+
     func activate(context: ExtensionContext) {}
     func deactivate() {}
     func launcherWillAppear() {}
-    func makeSettingsView() -> AnyView? { nil }
-    func selectionTools() -> [SelectionTool] { [] }
+    func makeSettingsView(context: SettingsContext) -> AnyView? { nil }
 }
 
-struct SearchQuery: Equatable {
+nonisolated struct SearchQuery: Equatable, Sendable {
     let raw: String
 
     var text: String { raw.trimmingCharacters(in: .whitespacesAndNewlines) }

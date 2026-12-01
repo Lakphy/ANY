@@ -26,16 +26,19 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
     private let panel: LauncherPanel
     private let hostingView: NSHostingView<LauncherView>
     private let registry: ExtensionRegistry
+    private let settings: AppSettings
     private let chrome: LauncherChrome
     private var keyMonitor: Any?
     private var resignObserver: NSObjectProtocol?
     private var isHiding = false
+    private var lastHiddenAt: Date?
 
     var onOpenSettings: (() -> Void)?
 
-    init(model: LauncherViewModel, registry: ExtensionRegistry) {
+    init(model: LauncherViewModel, registry: ExtensionRegistry, settings: AppSettings) {
         self.model = model
         self.registry = registry
+        self.settings = settings
         let chrome = LauncherChrome()
         let panel = LauncherPanel(contentRect: NSRect(origin: .zero, size: LauncherLayout.windowSize))
         self.chrome = chrome
@@ -43,6 +46,7 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
         self.hostingView = NSHostingView(rootView: LauncherView(model: model, chrome: chrome))
         super.init()
 
+        model.onShowActionMenu = { [weak self] in self?.showActionMenu() }
         chrome.onPinChanged = { [weak self] pinned in
             guard let self else { return }
             self.panel.isPinned = pinned
@@ -77,27 +81,39 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
     func show() {
         guard !isVisible else { return }
         if !isHiding {
-            prepare()
+            prepare(resetToRoot: shouldResetToRoot())
         }
         present()
     }
 
-    /// Shows the launcher already on `source`, or slides to it if the launcher is open.
-    func open(_ source: any ListDataSource, selecting itemID: String? = nil) {
+    /// Shows the launcher already on `page`, or slides to it if the launcher is open.
+    func open(_ page: LauncherPage, selecting itemID: String? = nil) {
         Task {
             if isVisible {
-                await model.open(source, selecting: itemID, animated: true)
+                await model.open(page, selecting: itemID, animated: true)
             } else {
-                if !isHiding { prepare() }
-                await model.open(source, selecting: itemID, animated: false)
+                if !isHiding { prepare(resetToRoot: true) }
+                await model.open(page, selecting: itemID, animated: false)
                 present()
             }
         }
     }
 
-    private func prepare() {
+    /// Shows the launcher already on `source`, or slides to it if the launcher is open.
+    func open(_ source: any ListDataSource, selecting itemID: String? = nil) {
+        open(.list(source), selecting: itemID)
+    }
+
+    private func shouldResetToRoot() -> Bool {
+        guard let interval = settings.popToRootPolicy.interval else { return false }
+        if interval <= 0 { return true }
+        guard let lastHiddenAt else { return true }
+        return Date.now.timeIntervalSince(lastHiddenAt) >= interval
+    }
+
+    private func prepare(resetToRoot: Bool) {
         registry.enabledExtensions.forEach { $0.launcherWillAppear() }
-        model.prepareForPresentation()
+        model.prepareForPresentation(resetToRoot: resetToRoot)
         placeForPresentation()
     }
 
@@ -161,6 +177,7 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
     func hide() {
         guard isVisible else { return }
         isHiding = true
+        lastHiddenAt = .now
         removeKeyMonitor()
         panel.ignoresMouseEvents = true
         animateScale(from: 1, to: Motion.dismissScale, spring: false)
@@ -205,17 +222,17 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
         let actions = model.currentActions
         guard !actions.isEmpty, let contentView = panel.contentView else { return }
 
-        let menu = ActionMenu(title: model.selectedItem?.title, actions: actions) { [weak self] index in
+        let menu = ActionMenu(title: model.selectedItem?.title ?? model.pageTitle, actions: actions, isFormPage: model.isFormPage) { [weak self] index in
             self?.model.performAction(at: index)
         }
 
         // The hosting view is flipped, matching SwiftUI's global coordinates.
         let anchor: NSPoint
-        if let row = model.selectedRowFrame {
+        if let row = model.selectedRowFrame, model.current.page.isSearchable {
             anchor = NSPoint(x: row.maxX - 260, y: row.maxY + 4)
         } else {
             let bounds = contentView.bounds
-            anchor = NSPoint(x: bounds.midX, y: bounds.midY)
+            anchor = NSPoint(x: bounds.maxX - 260, y: bounds.maxY - LauncherLayout.margin - LauncherLayout.footerHeight)
         }
         menu.popUp(at: anchor, in: contentView)
     }
@@ -239,13 +256,24 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
 
     /// Returns true when the event was consumed by the launcher.
     private func handle(_ event: NSEvent) -> Bool {
+        // While a hotkey recorder in Settings is active, let it capture the keystroke directly.
+        if HotKeyRecorderState.isRecording {
+            return false
+        }
+
         // Let the input method handle keys while composing (e.g. Pinyin candidates).
         if let editor = panel.firstResponder as? NSTextView, editor.hasMarkedText() {
             return false
         }
 
+        // Custom pages may intercept keystrokes before default launcher routing.
+        if case .custom(let custom) = model.current.page, let onKeyDown = custom.onKeyDown, onKeyDown(event) {
+            return true
+        }
+
         let keyCode = Int(event.keyCode)
         let modifiers = event.modifierFlags.intersection(KeyShortcut.relevantModifiers)
+        let isReturn = keyCode == kVK_Return || keyCode == kVK_ANSI_KeypadEnter
 
         // Selecting card text took focus from the search field. Anything but copying it gives
         // focus back first, so the keystroke still lands in the search.
@@ -253,16 +281,23 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
             focusSearchFieldNow()
         }
 
-        // Typing in a page's own field (e.g. an API key in settings): keys belong to that field.
-        // Esc hands focus back to the search field.
+        // Typing in a page's own field (e.g. settings or a form): keys belong to that field.
+        // ⌘↩ still submits a form, and Esc leaves the field (or pops a form page).
         if let editor = panel.firstResponder as? NSTextView, editor.isFieldEditor,
            !((editor.delegate as AnyObject?) is LauncherSearchNSTextField) {
+            if case .form = model.current.page, isReturn && modifiers == .command {
+                model.performPrimary()
+                return true
+            }
             guard keyCode == kVK_Escape else { return false }
             panel.makeFirstResponder(nil)
-            model.focusSearchField()
+            if model.current.page.isSearchable {
+                model.focusSearchField()
+            } else {
+                if !model.handleEscape() { hide() }
+            }
             return true
         }
-        let isReturn = keyCode == kVK_Return || keyCode == kVK_ANSI_KeypadEnter
 
         if model.pendingConfirmation != nil {
             if isReturn {
@@ -277,22 +312,36 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
             return true
         }
 
-        if isReturn && modifiers.isEmpty {
-            model.performPrimary()
-            return true
-        }
-        if isReturn && modifiers == .command {
-            model.performSecondary()
-            return true
+        // Form pages submit with ⌘↩, leaving plain ↩ to focused form controls.
+        if case .form = model.current.page {
+            if isReturn && modifiers == .command {
+                model.performPrimary()
+                return true
+            }
+        } else {
+            if isReturn && modifiers.isEmpty {
+                model.performPrimary()
+                return true
+            }
+            if isReturn && modifiers == .command {
+                model.performSecondary()
+                return true
+            }
         }
 
         switch keyCode {
         case kVK_UpArrow where modifiers.isEmpty,
              kVK_ANSI_P where modifiers == .control:
-            model.moveSelection(by: -1)
+            model.moveSelectionVertically(by: -1)
             return true
         case kVK_DownArrow where modifiers.isEmpty,
              kVK_ANSI_N where modifiers == .control:
+            model.moveSelectionVertically(by: 1)
+            return true
+        case kVK_LeftArrow where modifiers.isEmpty && isGridPage:
+            model.moveSelection(by: -1)
+            return true
+        case kVK_RightArrow where modifiers.isEmpty && isGridPage:
             model.moveSelection(by: 1)
             return true
         case kVK_ANSI_K where modifiers == .command:
@@ -310,6 +359,11 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
         default:
             return model.performShortcut(matching: event)
         }
+    }
+
+    private var isGridPage: Bool {
+        if case .grid = model.current.page { return true }
+        return false
     }
 
     private func focusSearchFieldNow() {

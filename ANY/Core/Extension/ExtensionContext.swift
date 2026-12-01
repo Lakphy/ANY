@@ -4,16 +4,32 @@ import Foundation
 protocol ExtensionHost: AnyObject {
     func showLauncher()
     func hideLauncher()
-    /// Shows the launcher on `source`.
-    func open(_ source: any ListDataSource)
-    /// Opens settings inside the launcher, optionally on one extension's page.
-    func openSettings(extensionID: String?)
+    /// Shows the launcher on `page`.
+    func open(_ page: LauncherPage)
+    /// Shows the launcher on `source`, optionally selecting one row.
+    func open(_ source: any ListDataSource, selecting itemID: String?)
+    /// Opens settings inside the launcher, optionally selecting a specific page ID (e.g. `"ai"` or `"extension.translate"`).
+    func openSettings(pageID: String?)
+    /// Invokes any registered command by qualified ID (`"<extID>/<cmdID>"`), enabling cross-extension workflows.
+    func invoke(commandID: String, argument: String?)
     func showToast(_ toast: Toast)
 }
 
 extension ExtensionHost {
+    func open(_ source: any ListDataSource) {
+        open(source, selecting: nil)
+    }
+
     func openSettings() {
-        openSettings(extensionID: nil)
+        openSettings(pageID: nil)
+    }
+
+    func openSettings(extensionID: String?) {
+        openSettings(pageID: extensionID.map { "extension.\($0)" })
+    }
+
+    func invoke(commandID: String) {
+        invoke(commandID: commandID, argument: nil)
     }
 
     func showToast(_ message: String, style: Toast.Style = .success) {
@@ -21,27 +37,76 @@ extension ExtensionHost {
     }
 }
 
+/// Platform-wide shared services injected into every extension and settings page.
+final class ServiceContainer {
+    let defaults: UserDefaults
+    let secretStore: any SecretStore
+    let ai: AIService
+    let hotKeys: HotKeyManager
+    let commands: CommandStore
+    let capabilities: CapabilityRegistry
+
+    init(
+        defaults: UserDefaults = .standard,
+        secretStore: any SecretStore = KeychainSecretStore.shared,
+        ai: AIService? = nil,
+        hotKeys: HotKeyManager = HotKeyManager(),
+        commands: CommandStore? = nil,
+        capabilities: CapabilityRegistry = CapabilityRegistry()
+    ) {
+        self.defaults = defaults
+        self.secretStore = secretStore
+        self.ai = ai ?? AIService(defaults: defaults, secretStore: secretStore)
+        self.hotKeys = hotKeys
+        self.commands = commands ?? CommandStore(defaults: defaults)
+        self.capabilities = capabilities
+    }
+
+    func storage(for extensionID: String) -> ExtensionStorage {
+        ExtensionStorage(extensionID: extensionID, defaults: defaults, secretStore: secretStore)
+    }
+}
+
 /// Per-extension handle given in `activate(context:)`.
 final class ExtensionContext {
     let extensionID: String
     let storage: ExtensionStorage
+    let services: ServiceContainer
+    let capabilities: ExtensionCapabilityRegistrar
     private(set) weak var host: (any ExtensionHost)?
 
-    init(extensionID: String, host: any ExtensionHost) {
+    init(extensionID: String, services: ServiceContainer, host: any ExtensionHost) {
         self.extensionID = extensionID
-        self.storage = ExtensionStorage(extensionID: extensionID)
+        self.storage = services.storage(for: extensionID)
+        self.services = services
+        self.capabilities = ExtensionCapabilityRegistrar(extensionID: extensionID, registry: services.capabilities)
         self.host = host
     }
 }
 
+/// Passed to `ANYExtension.makeSettingsView(context:)`, available even while an extension is disabled.
+struct SettingsContext {
+    let extensionID: String
+    let storage: ExtensionStorage
+    let services: ServiceContainer
+    weak var host: (any ExtensionHost)?
+}
+
 /// Namespaced persistence for an extension: small values in UserDefaults, secrets in the
-/// keychain, larger data as files.
+/// configured `SecretStore`, larger data as files.
 struct ExtensionStorage {
     let extensionID: String
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
+    private let secretStore: any SecretStore
 
-    init(extensionID: String) {
+    init(
+        extensionID: String,
+        defaults: UserDefaults = .standard,
+        secretStore: any SecretStore = KeychainSecretStore.shared
+    ) {
         self.extensionID = extensionID
+        self.defaults = defaults
+        self.secretStore = secretStore
     }
 
     var dataDirectory: URL {
@@ -67,12 +132,12 @@ struct ExtensionStorage {
     }
 
     func secret(forKey key: String) -> String? {
-        Keychain.string(forAccount: namespaced(key))
+        secretStore.string(forAccount: namespaced(key))
     }
 
     /// Stores a secret such as an API key; nil or empty removes it.
     func setSecret(_ value: String?, forKey key: String) {
-        Keychain.set(value, forAccount: namespaced(key))
+        secretStore.set(value, forAccount: namespaced(key))
     }
 
     private func namespaced(_ key: String) -> String {

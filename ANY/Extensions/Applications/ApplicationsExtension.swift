@@ -21,6 +21,9 @@ final class ApplicationsExtension: ANYExtension {
     private static let reindexInterval: TimeInterval = 60
 
     func activate(context: ExtensionContext) {
+        context.capabilities.register(searchProvider: SearchProvider(id: "apps", mode: .fast) { [weak self] _ in
+            self?.items ?? []
+        })
         reindex()
     }
 
@@ -34,10 +37,6 @@ final class ApplicationsExtension: ANYExtension {
     func launcherWillAppear() {
         if let lastIndexed, Date.now.timeIntervalSince(lastIndexed) < Self.reindexInterval { return }
         reindex()
-    }
-
-    func results(for query: SearchQuery) async -> [ResultItem] {
-        items
     }
 
     func reindex() {
@@ -54,7 +53,7 @@ final class ApplicationsExtension: ANYExtension {
         }
     }
 
-    func makeSettingsView() -> AnyView? {
+    func makeSettingsView(context: SettingsContext) -> AnyView? {
         AnyView(ApplicationsSettingsView(ext: self))
     }
 

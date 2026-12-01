@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Settings inside the launcher, as two columns: app-level pages and every extension on the
-/// left, iOS-style, with the selected page's form on the right.
+/// Settings inside the launcher, as two columns: app-level pages (General, AI, About) and every
+/// extension on the left, iOS-style, with the selected page's form on the right.
 final class SettingsDataSource: ListDataSource {
     let title = "设置"
     let icon = ItemIcon.symbol("gearshape.fill")
@@ -41,10 +41,12 @@ final class SettingsDataSource: ListDataSource {
         switch item.id {
         case "general":
             return AnyView(GeneralSettingsView(settings: settings))
+        case "ai":
+            return AnyView(AISettingsView(ai: registry.services.ai))
         case "about":
             return AnyView(ScrollView { AboutView().padding(Theme.Metrics.contentInset).frame(maxWidth: .infinity, alignment: .leading) })
         default:
-            let id = item.id.dropFirst(Self.extensionPrefix.count)
+            let id = String(item.id.dropFirst(Self.extensionPrefix.count))
             guard let ext = registry.extensions.first(where: { $0.manifest.id == id }) else { return nil }
             return AnyView(ExtensionSettingsPage(ext: ext, registry: registry))
         }
@@ -56,7 +58,14 @@ final class SettingsDataSource: ListDataSource {
                 id: "general",
                 title: "通用",
                 icon: .symbol("gearshape.fill"),
-                keywords: ["general", "hotkey", "快捷键", "登录", "selection", "划词", "辅助功能"],
+                keywords: ["general", "hotkey", "快捷键", "登录", "selection", "划词", "辅助功能", "pop to root"],
+                actions: []
+            ),
+            ResultItem(
+                id: "ai",
+                title: "AI",
+                icon: .symbol("sparkles"),
+                keywords: ["ai", "llm", "model", "openai", "anthropic", "claude", "api key", "模型"],
                 actions: []
             ),
             ResultItem(

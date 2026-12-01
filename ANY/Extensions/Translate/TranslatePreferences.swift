@@ -3,133 +3,99 @@ import Observation
 
 @Observable
 final class TranslatePreferences {
+    let deepLAPIKeyPref: SecretPreference
+    let googleAPIKeyPref: SecretPreference
+    let sourceLanguagePref: Preference<TranslationLanguage?>
+    let targetLanguagePref: Preference<TranslationLanguage?>
+    let primaryLanguagePref: Preference<TranslationLanguage>
+    let secondaryLanguagePref: Preference<TranslationLanguage>
+    let usesSearchPrefixPref: Preference<Bool>
+    let recordsHistoryPref: Preference<Bool>
+
     /// DeepL only translates when this is set. Kept in the keychain.
     var deepLAPIKey: String {
-        didSet { storage.setSecret(deepLAPIKey.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Keys.deepLAPIKey) }
+        get { deepLAPIKeyPref.value }
+        set { deepLAPIKeyPref.value = newValue }
     }
 
     /// Optional; without it Google's free endpoint is used. Kept in the keychain.
     var googleAPIKey: String {
-        didSet { storage.setSecret(googleAPIKey.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Keys.googleAPIKey) }
+        get { googleAPIKeyPref.value }
+        set { googleAPIKeyPref.value = newValue }
     }
 
     /// Nil detects the language of the text.
     var sourceLanguage: TranslationLanguage? {
-        didSet {
-            storage.set(sourceLanguage, forKey: Keys.sourceLanguage)
+        get { sourceLanguagePref.value }
+        set {
+            sourceLanguagePref.value = newValue
             invalidateResolvedTarget()
         }
     }
 
     /// Nil picks between the primary and secondary languages.
     var targetLanguage: TranslationLanguage? {
-        didSet {
-            storage.set(targetLanguage, forKey: Keys.targetLanguage)
+        get { targetLanguagePref.value }
+        set {
+            targetLanguagePref.value = newValue
             invalidateResolvedTarget()
         }
     }
 
-    var aiAPI: LanguageModelAPI {
-        didSet { storage.set(aiAPI, forKey: Keys.aiAPI) }
-    }
-
-    var aiBaseURL: String {
-        didSet { storage.set(aiBaseURL, forKey: Keys.aiBaseURL) }
-    }
-
-    /// Kept in the keychain.
-    var aiAPIKey: String {
-        didSet { storage.setSecret(aiAPIKey.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Keys.aiAPIKey) }
-    }
-
-    var aiModel: String {
-        didSet { storage.set(aiModel, forKey: Keys.aiModel) }
-    }
-
     var primaryLanguage: TranslationLanguage {
-        didSet {
-            storage.set(primaryLanguage, forKey: Keys.primaryLanguage)
+        get { primaryLanguagePref.value }
+        set {
+            primaryLanguagePref.value = newValue
             invalidateResolvedTarget()
         }
     }
 
     /// Used instead of the primary language when the text is already in it.
     var secondaryLanguage: TranslationLanguage {
-        didSet {
-            storage.set(secondaryLanguage, forKey: Keys.secondaryLanguage)
+        get { secondaryLanguagePref.value }
+        set {
+            secondaryLanguagePref.value = newValue
             invalidateResolvedTarget()
         }
     }
 
     /// Translate straight from the main search with a prefix such as "tr hello".
     var usesSearchPrefix: Bool {
-        didSet { storage.set(usesSearchPrefix, forKey: Keys.usesSearchPrefix) }
+        get { usesSearchPrefixPref.value }
+        set { usesSearchPrefixPref.value = newValue }
     }
 
     var recordsHistory: Bool {
-        didSet { storage.set(recordsHistory, forKey: Keys.recordsHistory) }
+        get { recordsHistoryPref.value }
+        set { recordsHistoryPref.value = newValue }
     }
 
     /// The target an automatic translation actually used for `resolvedQuery`.
     private(set) var resolvedQuery = ""
     private(set) var resolvedTarget: TranslationLanguage?
 
-    @ObservationIgnored private let storage: ExtensionStorage
-
-    private enum Keys {
-        static let deepLAPIKey = "deepLAPIKey"
-        static let googleAPIKey = "googleAPIKey"
-        static let aiAPI = "aiAPI"
-        static let aiBaseURL = "aiBaseURL"
-        static let aiAPIKey = "aiAPIKey"
-        static let aiModel = "aiModel"
-        static let sourceLanguage = "sourceLanguage"
-        static let targetLanguage = "targetLanguage"
-        static let primaryLanguage = "primaryLanguage"
-        static let secondaryLanguage = "secondaryLanguage"
-        static let usesSearchPrefix = "usesSearchPrefix"
-        static let recordsHistory = "recordsHistory"
-    }
-
     init(storage: ExtensionStorage) {
-        self.storage = storage
-        deepLAPIKey = storage.secret(forKey: Keys.deepLAPIKey) ?? ""
-        googleAPIKey = storage.secret(forKey: Keys.googleAPIKey) ?? ""
-        aiAPI = storage.value(LanguageModelAPI.self, forKey: Keys.aiAPI) ?? .chatCompletions
-        aiBaseURL = storage.value(String.self, forKey: Keys.aiBaseURL) ?? ""
-        aiAPIKey = storage.secret(forKey: Keys.aiAPIKey) ?? ""
-        aiModel = storage.value(String.self, forKey: Keys.aiModel) ?? ""
-        sourceLanguage = storage.value(TranslationLanguage.self, forKey: Keys.sourceLanguage)
-        targetLanguage = storage.value(TranslationLanguage.self, forKey: Keys.targetLanguage)
-        primaryLanguage = storage.value(TranslationLanguage.self, forKey: Keys.primaryLanguage) ?? .chinese
-        secondaryLanguage = storage.value(TranslationLanguage.self, forKey: Keys.secondaryLanguage) ?? .english
-        usesSearchPrefix = storage.value(Bool.self, forKey: Keys.usesSearchPrefix) ?? true
-        recordsHistory = storage.value(Bool.self, forKey: Keys.recordsHistory) ?? true
+        deepLAPIKeyPref = storage.secretPreference("deepLAPIKey")
+        googleAPIKeyPref = storage.secretPreference("googleAPIKey")
+        sourceLanguagePref = storage.preference("sourceLanguage", default: nil)
+        targetLanguagePref = storage.preference("targetLanguage", default: nil)
+        primaryLanguagePref = storage.preference("primaryLanguage", default: .chinese)
+        secondaryLanguagePref = storage.preference("secondaryLanguage", default: .english)
+        usesSearchPrefixPref = storage.preference("usesSearchPrefix", default: true)
+        recordsHistoryPref = storage.preference("recordsHistory", default: true)
     }
 
     func apiKey(for service: TranslationService) -> String {
-        let key = switch service {
-        case .deepL: deepLAPIKey
-        case .google: googleAPIKey
-        case .ai: aiAPIKey
+        switch service {
+        case .deepL: deepLAPIKeyPref.trimmed
+        case .google: googleAPIKeyPref.trimmed
+        case .ai: ""
         }
-        return key.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// The services that answer through `TranslationClient`: Google always, DeepL once it has an API key.
     var availableServices: [TranslationService] {
         [TranslationService.deepL, .google].filter { !$0.requiresAPIKey || !apiKey(for: $0).isEmpty }
-    }
-
-    /// Nil until a key and a model are filled in.
-    var aiConfiguration: LanguageModelConfiguration? {
-        let configuration = LanguageModelConfiguration(
-            api: aiAPI,
-            baseURL: aiBaseURL,
-            apiKey: apiKey(for: .ai),
-            model: aiModel.trimmingCharacters(in: .whitespacesAndNewlines)
-        )
-        return configuration.isComplete ? configuration : nil
     }
 
     /// Both sides are still automatic, so a detected source may move the target.

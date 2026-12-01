@@ -24,26 +24,33 @@ final class WebSearchExtension: ANYExtension {
         Engine(id: "github", name: "GitHub", urlTemplate: "https://github.com/search?q=%@", symbol: "chevron.left.forwardslash.chevron.right"),
     ]
 
-    private(set) var disabledEngineIDs: Set<String> {
-        didSet { storage.set(disabledEngineIDs, forKey: Keys.disabledEngineIDs) }
+    let disabledEngineIDsPref: Preference<Set<String>>
+    let opensURLsDirectlyPref: Preference<Bool>
+
+    var disabledEngineIDs: Set<String> {
+        get { disabledEngineIDsPref.value }
+        set { disabledEngineIDsPref.value = newValue }
     }
 
     var opensURLsDirectly: Bool {
-        didSet { storage.set(opensURLsDirectly, forKey: Keys.opensURLsDirectly) }
-    }
-
-    @ObservationIgnored private let storage = ExtensionStorage(extensionID: "web-search")
-
-    private enum Keys {
-        static let disabledEngineIDs = "disabledEngineIDs"
-        static let opensURLsDirectly = "opensURLsDirectly"
+        get { opensURLsDirectlyPref.value }
+        set { opensURLsDirectlyPref.value = newValue }
     }
 
     private static let queryAllowed = CharacterSet.urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&+=?#"))
 
-    init() {
-        disabledEngineIDs = storage.value(Set<String>.self, forKey: Keys.disabledEngineIDs) ?? []
-        opensURLsDirectly = storage.value(Bool.self, forKey: Keys.opensURLsDirectly) ?? true
+    init(storage: ExtensionStorage = ExtensionStorage(extensionID: "web-search")) {
+        disabledEngineIDsPref = storage.preference("disabledEngineIDs", default: [])
+        opensURLsDirectlyPref = storage.preference("opensURLsDirectly", default: true)
+    }
+
+    func activate(context: ExtensionContext) {
+        context.capabilities.register(instantProvider: InstantAnswerProvider(id: "url", mode: .fast) { [weak self] query in
+            self?.urlItems(for: query) ?? []
+        })
+        context.capabilities.register(fallbackProvider: FallbackProvider(id: "engines") { [weak self] query in
+            self?.fallbackItems(for: query) ?? []
+        })
     }
 
     func isEngineEnabled(_ id: String) -> Bool {
@@ -58,13 +65,10 @@ final class WebSearchExtension: ANYExtension {
         }
     }
 
-    func results(for query: SearchQuery) async -> [ResultItem] {
-        guard !query.isEmpty else { return [] }
-        let text = query.text
-        var items: [ResultItem] = []
-
-        if opensURLsDirectly, let url = Self.detectURL(in: text) {
-            items.append(ResultItem(
+    private func urlItems(for query: SearchQuery) -> [ResultItem] {
+        guard !query.isEmpty, opensURLsDirectly, let url = Self.detectURL(in: query.text) else { return [] }
+        return [
+            ResultItem(
                 id: "open-url",
                 title: "打开 \(url.absoluteString)",
                 icon: .symbol("safari.fill"),
@@ -73,10 +77,15 @@ final class WebSearchExtension: ANYExtension {
                     .open(url, title: "在浏览器中打开", systemImage: "safari"),
                     .copy(url.absoluteString, title: "复制网址"),
                 ]
-            ))
-        }
+            ),
+        ]
+    }
 
-        guard let encoded = text.addingPercentEncoding(withAllowedCharacters: Self.queryAllowed) else { return items }
+    private func fallbackItems(for query: SearchQuery) -> [ResultItem] {
+        guard !query.isEmpty else { return [] }
+        let text = query.text
+        guard let encoded = text.addingPercentEncoding(withAllowedCharacters: Self.queryAllowed) else { return [] }
+        var items: [ResultItem] = []
         for engine in engines where isEngineEnabled(engine.id) {
             guard let url = URL(string: engine.urlTemplate.replacingOccurrences(of: "%@", with: encoded)) else { continue }
             items.append(ResultItem(
@@ -94,7 +103,7 @@ final class WebSearchExtension: ANYExtension {
         return items
     }
 
-    func makeSettingsView() -> AnyView? {
+    func makeSettingsView(context: SettingsContext) -> AnyView? {
         AnyView(WebSearchSettingsView(ext: self))
     }
 

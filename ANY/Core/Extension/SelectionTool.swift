@@ -1,13 +1,30 @@
 import SwiftUI
 
-/// Something ANY can do with text selected in any app, offered by an extension through
-/// `ANYExtension.selectionTools()`. The selection popup shows one tool at a time, with a
-/// switcher in its header when several are available.
+/// Something ANY can do with text selected in any app, registered by an extension via
+/// `context.capabilities.register(selectionTool:)`. The selection popup shows matching tools,
+/// ordered by `relevance`, with a switcher in its header when several apply.
 struct SelectionTool: Identifiable {
     let id: String
     let title: String
     let symbol: String
+    /// How well this tool fits the selected text: `0` hides it, `0.5` is a general-purpose tool
+    /// (such as translation), and `> 0.5` indicates a specific match (math, JSON, URL, color).
+    let relevance: @MainActor (TextSelection) -> Double
     let makeSession: @MainActor (SelectionContext) -> any SelectionSession
+
+    init(
+        id: String,
+        title: String,
+        symbol: String,
+        relevance: @escaping @MainActor (TextSelection) -> Double = { _ in 0.5 },
+        makeSession: @escaping @MainActor (SelectionContext) -> any SelectionSession
+    ) {
+        self.id = id
+        self.title = title
+        self.symbol = symbol
+        self.relevance = relevance
+        self.makeSession = makeSession
+    }
 }
 
 struct SelectionContext {

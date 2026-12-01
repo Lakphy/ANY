@@ -17,11 +17,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let coordinator = AppCoordinator()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Skip registering global hotkeys and clipboard polling when launched as a unit-test host.
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         coordinator.start()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         coordinator.stop()
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            coordinator.handleURL(url)
+        }
     }
 }
 
@@ -34,6 +42,22 @@ private struct MenuBarContent: View {
             Task { coordinator.showLauncher() }
         }
         .keyboardShortcut(coordinator.settings.hotKey.keyboardShortcut)
+
+        let contributedItems = coordinator.services.capabilities.menuBarItems
+        if !contributedItems.isEmpty {
+            Divider()
+            ForEach(contributedItems) { entry in
+                Button {
+                    Task { entry.item.action(coordinator) }
+                } label: {
+                    if let symbol = entry.item.systemImage {
+                        Label(entry.item.title, systemImage: symbol)
+                    } else {
+                        Text(entry.item.title)
+                    }
+                }
+            }
+        }
 
         Divider()
 

@@ -1,8 +1,28 @@
 import Foundation
 import Security
 
+/// Abstraction over secret persistence so tests can inject an in-memory store without touching
+/// the user's login Keychain.
+nonisolated protocol SecretStore: Sendable {
+    func string(forAccount account: String) -> String?
+    func set(_ value: String?, forAccount account: String)
+}
+
+/// Default `SecretStore` backed by the macOS login Keychain.
+nonisolated struct KeychainSecretStore: SecretStore {
+    static let shared = KeychainSecretStore()
+
+    func string(forAccount account: String) -> String? {
+        Keychain.string(forAccount: account)
+    }
+
+    func set(_ value: String?, forAccount account: String) {
+        Keychain.set(value, forAccount: account)
+    }
+}
+
 /// Generic-password items in the login keychain, used for secrets such as API keys.
-enum Keychain {
+nonisolated enum Keychain {
     private static let service = Bundle.main.bundleIdentifier ?? "com.lakphy.any"
 
     static func string(forAccount account: String) -> String? {

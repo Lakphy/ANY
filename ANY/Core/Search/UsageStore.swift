@@ -8,11 +8,12 @@ final class UsageStore {
     }
 
     private var records: [String: Record]
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
     private static let key = "usage.records"
     private static let maxRecords = 500
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         if let data = defaults.data(forKey: Self.key),
            let decoded = try? JSONDecoder().decode([String: Record].self, from: data) {
             records = decoded

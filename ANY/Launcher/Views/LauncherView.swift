@@ -4,30 +4,31 @@ import SwiftUI
 enum LauncherLayout {
     /// Nine rows.
     static let listHeight: CGFloat = Theme.Metrics.rowHeight * 9
+    static let footerHeight: CGFloat = 34
     /// Transparent margin so the glass edge and its shadow aren't clipped by the window.
     static let margin: CGFloat = Theme.Space.xxxl
     /// Bottom-right corner, measured into the glass, that grabs the resize handle.
     static let resizeCornerReach: CGFloat = 44
 
     static var panelSize: CGSize {
-        CGSize(width: Theme.Metrics.panelWidth, height: Theme.Metrics.searchBarHeight + 1 + listHeight)
+        CGSize(width: Theme.Metrics.panelWidth, height: Theme.Metrics.searchBarHeight + 1 + listHeight + 1 + footerHeight)
     }
 
     static var windowSize: CGSize {
         CGSize(width: panelSize.width + margin * 2, height: panelSize.height + margin * 2)
     }
 
-    /// Smallest pinned panel that still fits the search bar and a few rows.
+    /// Smallest pinned panel that still fits the search bar, a few rows, and the footer.
     static var minimumWindowSize: CGSize {
         let panel = CGSize(
             width: 440,
-            height: Theme.Metrics.searchBarHeight + 1 + Theme.Metrics.rowHeight * 4
+            height: Theme.Metrics.searchBarHeight + 1 + Theme.Metrics.rowHeight * 4 + 1 + footerHeight
         )
         return CGSize(width: panel.width + margin * 2, height: panel.height + margin * 2)
     }
 }
 
-/// One glass surface, Spotlight-style: search field, hairline, content.
+/// One glass surface, Spotlight-style: search field, hairline, content, hairline, action bar.
 /// Everything inside the panel is plain content; the panel itself is the only glass.
 struct LauncherView: View {
     @Bindable var model: LauncherViewModel
@@ -75,6 +76,11 @@ struct LauncherView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
+
+            Divider()
+                .padding(.horizontal, Theme.Metrics.contentInset)
+
+            LauncherFooter(model: model)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .containerShape(shape)
@@ -123,6 +129,10 @@ struct LauncherView: View {
             } else {
                 ResultListView(model: model, emptyText: source.emptyText)
             }
+        case .grid(let source):
+            GridPageView(model: model, source: source)
+        case .form(let source):
+            FormPageView(source: source)
         case .detail(let detail) where detail.wrapsInScrollView:
             ScrollView {
                 detail.content
@@ -132,7 +142,91 @@ struct LauncherView: View {
             .scrollEdgeEffectStyle(.soft, for: .vertical)
         case .detail(let detail):
             detail.content
+        case .custom(let custom):
+            custom.content
         }
+    }
+}
+
+/// Subtle action bar at the bottom of the launcher: shows async loading state on the left,
+/// and clickable primary action / ⌘K actions menu hints on the right.
+private struct LauncherFooter: View {
+    let model: LauncherViewModel
+
+    private var actions: [ItemAction] { model.currentActions }
+    private var isInteractiveCard: Bool { model.selectedItem?.isInteractive == true }
+
+    var body: some View {
+        HStack(spacing: Theme.Space.xs) {
+            if model.isLoading {
+                HStack(spacing: Theme.Space.xs) {
+                    ProgressView()
+                        .controlSize(.mini)
+                    Text("加载中…")
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(.tertiary)
+                }
+                .transition(.opacity)
+            } else if model.canGoBack {
+                Text(model.pageTitle)
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: Theme.Space.s)
+
+            if model.pendingConfirmation == nil {
+                if let primary = actions.first, !isInteractiveCard {
+                    let keyText = LauncherViewModel.shortcut(for: primary, at: 0, isFormPage: model.isFormPage)?.displayText ?? "↩"
+                    FooterHintButton(title: primary.title, keys: keyText) {
+                        model.performAction(at: 0)
+                    }
+                }
+                if !actions.isEmpty {
+                    FooterHintButton(title: "操作", keys: "⌘K") {
+                        model.showActionMenu()
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, Theme.Metrics.contentInset)
+        .frame(height: LauncherLayout.footerHeight)
+        .animation(Motion.selection, value: model.isLoading)
+    }
+}
+
+private struct FooterHintButton: View {
+    let title: String
+    let keys: String
+    let action: () -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Theme.Space.xs + Theme.Space.xxs) {
+                Text(title)
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(isHovering ? .primary : .secondary)
+                    .lineLimit(1)
+                Text(keys)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, Theme.Space.xs)
+                    .frame(minWidth: 18, minHeight: 16)
+                    .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Theme.Space.xs, style: .continuous))
+            }
+            .padding(.leading, Theme.Space.s)
+            .padding(.trailing, Theme.Space.xs)
+            .frame(height: 22)
+            .background(.fill.quaternary.opacity(isHovering ? 1 : 0), in: .capsule)
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .onHover { isHovering = $0 }
+        .animation(Motion.hoverSelection, value: isHovering)
     }
 }
 
@@ -225,19 +319,19 @@ private struct SearchField: View {
             .transaction { $0.animation = nil }
             .frame(width: Theme.Metrics.leadingGlyphWidth, height: Theme.Metrics.leadingGlyphWidth)
 
-            if case .detail = model.current.page {
-                Text(model.pageTitle)
-                    .font(Theme.Typography.title)
-                    .lineLimit(1)
-                    .transition(.opacity)
-                Spacer()
-            } else {
+            if model.current.page.isSearchable {
                 SearchTextField(
                     text: $model.query,
                     placeholder: model.searchPlaceholder,
                     font: Theme.Typography.titleNSFont,
                     focusRequest: model.focusRequest
                 )
+            } else {
+                Text(model.pageTitle)
+                    .font(Theme.Typography.title)
+                    .lineLimit(1)
+                    .transition(.opacity)
+                Spacer()
             }
         }
     }

@@ -31,6 +31,10 @@ targets:
         NSAppleEventsUsageDescription: ANY 需要控制 Finder 与系统事件，以执行清空废纸篓、切换外观等系统命令。
         NSHumanReadableCopyright: Copyright © 2026 lakphy. All rights reserved.
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        CFBundleURLTypes:
+          - CFBundleURLName: com.lakphy.any
+            CFBundleURLSchemes:
+              - any
     entitlements:
       path: ANY/Resources/ANY.entitlements
       properties:
@@ -50,3 +54,35 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         COMBINE_HIDPI_IMAGES: YES
+  ANYTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: ANYTests
+    dependencies:
+      - target: ANY
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lakphy.any.tests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: Apple Development
+        DEVELOPMENT_TEAM: Z262GH82B2
+schemes:
+  ANY:
+    build:
+      targets:
+        ANY: all
+        ANYTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - ANYTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release

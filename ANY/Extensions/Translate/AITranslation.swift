@@ -256,7 +256,7 @@ struct AITranslationCard: View {
                 VStack(alignment: .leading, spacing: Theme.Space.xs) {
                     Text(message)
                         .font(Theme.Typography.lead)
-                    Text(isConfigurationProblem ? "请在「设置 → 翻译」中检查 AI 配置，或按 ⌘K 前往" : "按 ⌘R 重试")
+                    Text(isConfigurationProblem ? "请在「设置 → AI」中检查模型配置，或按 ⌘K 前往" : "按 ⌘R 重试")
                         .font(Theme.Typography.caption)
                         .foregroundStyle(.tertiary)
                 }

@@ -170,8 +170,14 @@ final class SelectionPopupController: NSObject, NSWindowDelegate {
         guard let selection = model.selection else { return }
         let context = ActionContext(query: selection.text, host: popupHost)
         Task {
-            if case .dismiss = await action.handler(context) {
+            switch await action.handler(context) {
+            case .dismiss:
                 close()
+            case .push(let page):
+                close()
+                host?.open(page)
+            case .keepOpen, .refresh, .pop, .setQuery:
+                break
             }
         }
     }
@@ -337,14 +343,24 @@ private final class SelectionPopupHost: ExtensionHost {
         popup?.close()
     }
 
-    func open(_ source: any ListDataSource) {
+    func open(_ page: LauncherPage) {
         popup?.close()
-        base?.open(source)
+        base?.open(page)
     }
 
-    func openSettings(extensionID: String?) {
+    func open(_ source: any ListDataSource, selecting itemID: String?) {
         popup?.close()
-        base?.openSettings(extensionID: extensionID)
+        base?.open(source, selecting: itemID)
+    }
+
+    func openSettings(pageID: String?) {
+        popup?.close()
+        base?.openSettings(pageID: pageID)
+    }
+
+    func invoke(commandID: String, argument: String?) {
+        popup?.close()
+        base?.invoke(commandID: commandID, argument: argument)
     }
 
     func showToast(_ toast: Toast) {

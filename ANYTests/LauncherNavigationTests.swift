@@ -1,0 +1,195 @@
+import Foundation
+import SwiftUI
+import Testing
+@testable import ANY
+
+@MainActor
+private final class StreamingListDataSource: ListDataSource {
+    let title = "Stream"
+    let icon = ItemIcon.symbol("list.bullet")
+    let searchPlaceholder = "Search…"
+
+    var snapshots: [ListSnapshot] = []
+    var emissionDelay: Duration = .zero
+
+    func sectionStream(for query: SearchQuery) -> AsyncStream<ListSnapshot> {
+        let emissions = snapshots
+        let delay = emissionDelay
+        return AsyncStream { continuation in
+            let task = Task {
+                for (index, snapshot) in emissions.enumerated() {
+                    if index > 0 && delay > .zero {
+                        try? await Task.sleep(for: delay)
+                    }
+                    guard !Task.isCancelled else { break }
+                    continuation.yield(snapshot)
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+}
+
+@MainActor
+private final class MockGridDataSource: GridDataSource {
+    let title = "Emoji"
+    let icon = ItemIcon.symbol("face.smiling")
+    let searchPlaceholder = "搜索表情…"
+    let columns = 3
+
+    let items: [ResultItem]
+
+    init(count: Int) {
+        self.items = (0..<count).map { index in
+            ResultItem(id: "cell-\(index)", title: "Cell \(index)", icon: .emoji("✨"), actions: [])
+        }
+    }
+
+    func sections(for query: SearchQuery) async -> [ResultSection] {
+        [ResultSection(id: "grid", title: nil, items: items)]
+    }
+}
+
+@MainActor
+private final class MockFormDataSource: FormDataSource {
+    let title = "新建笔记"
+    let icon = ItemIcon.symbol("square.and.pencil")
+    let submitTitle = "保存"
+    var submitCount = 0
+
+    func makeContent() -> AnyView {
+        AnyView(EmptyView())
+    }
+
+    func submit(context: ActionContext) async -> ActionOutcome {
+        submitCount += 1
+        return .pop
+    }
+}
+
+@MainActor
+struct LauncherNavigationTests {
+    @Test("Grid page vertical navigation steps by column count and horizontal navigation steps by one")
+    func gridTwoDimensionalNavigation() async {
+        let usage = UsageStore(defaults: makeIsolatedDefaults())
+        let root = StreamingListDataSource()
+        let model = LauncherViewModel(root: root, usage: usage)
+        let grid = MockGridDataSource(count: 7)
+
+        await model.open(.grid(grid), animated: false)
+        #expect(model.current.selectedID == "cell-0")
+
+        model.moveSelection(by: 1)
+        #expect(model.current.selectedID == "cell-1")
+
+        model.moveSelectionVertically(by: 1)
+        #expect(model.current.selectedID == "cell-4")
+
+        model.moveSelectionVertically(by: -1)
+        #expect(model.current.selectedID == "cell-1")
+    }
+
+    @Test("Action shortcuts stay consistent: index 1 is always secondary on lists, index 0 is secondary on forms")
+    func actionShortcutContract() {
+        let copyAction = ItemAction.copy("hello") // has explicit ⇧⌘C shortcut
+        #expect(LauncherViewModel.shortcut(for: copyAction, at: 0, isFormPage: false) == .primary)
+        #expect(LauncherViewModel.shortcut(for: copyAction, at: 1, isFormPage: false) == .secondary)
+        #expect(LauncherViewModel.shortcut(for: copyAction, at: 2, isFormPage: false) == copyAction.shortcut)
+
+        let submitAction = ItemAction("保存", shortcut: .secondary) { _ in .pop }
+        #expect(LauncherViewModel.shortcut(for: submitAction, at: 0, isFormPage: true) == .secondary)
+    }
+
+    @Test("Form page exposes submit as primary action and pops on submit")
+    func formPageSubmitFlow() async {
+        let usage = UsageStore(defaults: makeIsolatedDefaults())
+        let root = StreamingListDataSource()
+        let host = SpyExtensionHost()
+        let model = LauncherViewModel(root: root, usage: usage)
+        model.host = host
+
+        let form = MockFormDataSource()
+        await model.open(.form(form), animated: false)
+        #expect(model.isFormPage)
+        #expect(model.canGoBack)
+        #expect(model.currentActions.first?.title == "保存")
+
+        model.performPrimary()
+        try? await Task.sleep(for: .milliseconds(30))
+
+        #expect(form.submitCount == 1)
+        #expect(!model.canGoBack)
+    }
+
+    @Test("Streaming updates keep the user's manual selection instead of jumping back to row 0")
+    func streamingPreservesManualSelection() async {
+        let usage = UsageStore(defaults: makeIsolatedDefaults())
+        let root = StreamingListDataSource()
+        root.emissionDelay = .milliseconds(50)
+        let rowA = ResultItem(id: "a", title: "A", icon: .symbol("a.circle"), actions: [])
+        let rowB = ResultItem(id: "b", title: "B", icon: .symbol("b.circle"), actions: [])
+        let rowNew = ResultItem(id: "new", title: "New Top", icon: .symbol("sparkles"), actions: [])
+
+        root.snapshots = [
+            ListSnapshot(sections: [ResultSection(id: "r", title: nil, items: [rowA, rowB])], isLoading: true),
+            ListSnapshot(sections: [ResultSection(id: "r", title: nil, items: [rowNew, rowA, rowB])], isLoading: false),
+        ]
+
+        let model = LauncherViewModel(root: root, usage: usage)
+        model.prepareForPresentation(resetToRoot: true)
+
+        // Wait for first emission, then manually select row B before second emission arrives.
+        try? await Task.sleep(for: .milliseconds(15))
+        #expect(model.current.selectedID == "a")
+        model.moveSelection(by: 1)
+        #expect(model.current.selectedID == "b")
+
+        // Wait for second streaming emission.
+        try? await Task.sleep(for: .milliseconds(80))
+        #expect(model.isLoading == false)
+        #expect(model.items.map(\.id) == ["new", "a", "b"])
+        #expect(model.current.selectedID == "b")
+    }
+
+    @Test("Destructive actions require confirmation before executing and Pop-to-Root preserves state when requested")
+    func confirmationAndPopToRoot() async {
+        let usage = UsageStore(defaults: makeIsolatedDefaults())
+        let root = StreamingListDataSource()
+        let host = SpyExtensionHost()
+        let model = LauncherViewModel(root: root, usage: usage)
+        model.host = host
+
+        var ran = false
+        let destructive = ItemAction(
+            "清空",
+            style: .destructive,
+            confirmation: .init(title: "确认清空？", message: nil, confirmTitle: "清空")
+        ) { _ in
+            ran = true
+            return .dismiss
+        }
+
+        model.perform(destructive)
+        #expect(model.pendingConfirmation != nil)
+        #expect(!ran)
+
+        model.cancelPending()
+        #expect(model.pendingConfirmation == nil)
+        #expect(!ran)
+
+        model.perform(destructive)
+        model.confirmPending()
+        try? await Task.sleep(for: .milliseconds(30))
+        #expect(ran)
+        #expect(host.hideLauncherCount == 1)
+
+        // Pop-to-Root preservation vs reset
+        await model.open(.detail(DetailPage(title: "Detail", icon: .symbol("doc")) { EmptyView() }), animated: false)
+        #expect(model.canGoBack)
+        model.prepareForPresentation(resetToRoot: false)
+        #expect(model.canGoBack)
+        model.prepareForPresentation(resetToRoot: true)
+        #expect(!model.canGoBack)
+    }
+}

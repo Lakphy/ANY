@@ -1,12 +1,14 @@
 import Foundation
 
-/// The root page: aggregates results from every enabled extension and ranks them.
+/// The root page: aggregates capabilities from `CapabilityRegistry` concurrently and streams
+/// snapshots so fast local results render on the first frame while async providers fill in.
 final class SearchEngine: ListDataSource {
     let title = "ANY"
     let icon = ItemIcon.symbol("sparkle.magnifyingglass")
     let searchPlaceholder = "搜索应用、命令，或输入算式…"
 
-    private let registry: ExtensionRegistry
+    private let capabilities: CapabilityRegistry
+    private let commands: CommandStore
     private let usage: UsageStore
     private let matcher = FuzzyMatcher()
 
@@ -16,45 +18,281 @@ final class SearchEngine: ListDataSource {
     /// follow the results when the query already matches an app or command by title prefix.
     static let strongInstantScore: Double = 100
     private static let strongMatchScore: Double = 0.8
+    /// Exact match on a user-assigned or default command alias outranks coincidental title prefixes.
+    private static let exactAliasBonus: Double = 50
 
-    init(registry: ExtensionRegistry, usage: UsageStore) {
-        self.registry = registry
+    init(capabilities: CapabilityRegistry, commands: CommandStore, usage: UsageStore) {
+        self.capabilities = capabilities
+        self.commands = commands
         self.usage = usage
     }
 
     func sections(for query: SearchQuery) async -> [ResultSection] {
-        var candidates: [ResultItem] = []
-        for ext in registry.enabledExtensions {
-            let namespace = ext.manifest.id
-            for var item in await ext.results(for: query) {
-                item.id = "\(namespace)/\(item.id)"
-                candidates.append(item)
+        var latest: [ResultSection] = []
+        for await snapshot in sectionStream(for: query) {
+            latest = snapshot.sections
+        }
+        return latest
+    }
+
+    func sectionStream(for query: SearchQuery) -> AsyncStream<ListSnapshot> {
+        AsyncStream { continuation in
+            let task = Task {
+                if query.isEmpty {
+                    let sections = await emptyStateSections()
+                    if !Task.isCancelled {
+                        continuation.yield(ListSnapshot(sections: sections, isLoading: false))
+                    }
+                    continuation.finish()
+                    return
+                }
+
+                await streamQuery(query, to: continuation)
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    // MARK: - Empty state
+
+    private func emptyStateSections() async -> [ResultSection] {
+        let commandItems = registeredCommandItems().map(\.item)
+        var allByID: [String: ResultItem] = Dictionary(
+            commandItems.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+
+        // Include fast search providers so recently used apps appear in "最近使用".
+        let emptyQuery = SearchQuery(raw: "")
+        for entry in capabilities.searchProviders where entry.provider.mode == .fast {
+            guard entry.provider.canHandle?(emptyQuery) ?? true else { continue }
+            for item in await entry.provider.items(emptyQuery) {
+                let namespaced = namespacing(item, with: entry.extensionID)
+                if allByID[namespaced.id] == nil {
+                    allByID[namespaced.id] = namespaced
+                }
             }
         }
-        return query.isEmpty ? emptyStateSections(candidates) : rankedSections(candidates, query: query)
-    }
 
-    private func emptyStateSections(_ candidates: [ResultItem]) -> [ResultSection] {
-        let byID = Dictionary(candidates.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let recents = usage.recentIDs(limit: Self.recentLimit).compactMap { byID[$0] }
-        let recentIDs = Set(recents.map(\.id))
-
-        let commands = candidates.filter {
-            if case .command = $0.kind { return !recentIDs.contains($0.id) }
-            return false
+        // Extension-contributed root sections / widgets (ordered by priority).
+        var customSections: [ResultSection] = []
+        for entry in capabilities.rootSectionProviders {
+            if let section = await entry.provider.section(), !section.items.isEmpty {
+                let items = section.items.map { namespacing($0, with: entry.extensionID) }
+                customSections.append(ResultSection(id: "\(entry.qualifiedID)/\(section.id)", title: section.title, items: items))
+            }
         }
 
-        return [
+        let recents = usage.recentIDs(limit: Self.recentLimit).compactMap { allByID[$0] }
+        let recentIDs = Set(recents.map(\.id))
+        let remainingCommands = commandItems.filter { !recentIDs.contains($0.id) }
+
+        return (customSections + [
             ResultSection(id: "recent", title: "最近使用", items: recents),
-            ResultSection(id: "commands", title: "命令", items: commands),
-        ].filter { !$0.items.isEmpty }
+            ResultSection(id: "commands", title: "命令", items: remainingCommands),
+        ]).filter { !$0.items.isEmpty }
     }
 
-    private func rankedSections(_ candidates: [ResultItem], query: SearchQuery) -> [ResultSection] {
+    // MARK: - Active query (fast phase + concurrent async phase)
+
+    private func streamQuery(_ query: SearchQuery, to continuation: AsyncStream<ListSnapshot>.Continuation) async {
+        let commandEntries = registeredCommandItems()
+        let exactAliasCommandIDs = Set(
+            commandEntries
+                .filter { entry in entry.aliases.contains { $0.caseInsensitiveCompare(query.text) == .orderedSame } }
+                .map(\.item.id)
+        )
+
+        var fastCandidates: [ResultItem] = commandEntries.map(\.item)
+
+        // Inline command argument invocation via alias prefix (e.g. "<alias> <arg>").
+        fastCandidates.append(contentsOf: aliasArgumentMatches(for: query))
+
+        // Fast search providers (e.g. indexed applications).
+        for entry in capabilities.searchProviders where entry.provider.mode == .fast {
+            guard entry.provider.canHandle?(query) ?? true else { continue }
+            let items = await entry.provider.items(query)
+            fastCandidates.append(contentsOf: items.map { namespacing($0, with: entry.extensionID) })
+        }
+
+        // Fast instant providers (e.g. calculator, URL detector, clipboard match).
+        for entry in capabilities.instantProviders where entry.provider.mode == .fast {
+            guard entry.provider.canHandle?(query) ?? true else { continue }
+            for await items in entry.provider.stream(query) {
+                fastCandidates.append(contentsOf: items.map { namespacing($0, with: entry.extensionID) })
+                break
+            }
+        }
+
+        // Fallbacks (e.g. search engines, translate fallback).
+        for entry in capabilities.fallbackProviders {
+            let items = entry.provider.items(query)
+            fastCandidates.append(contentsOf: items.map { namespacing($0, with: entry.extensionID) })
+        }
+
+        guard !Task.isCancelled else { return }
+
+        // Only schedule async providers whose `canHandle` guard matches this query.
+        let asyncSearch = capabilities.searchProviders.filter {
+            $0.provider.mode == .async && ($0.provider.canHandle?(query) ?? true)
+        }
+        let asyncInstant = capabilities.instantProviders.filter {
+            $0.provider.mode == .async && ($0.provider.canHandle?(query) ?? true)
+        }
+        let hasAsyncWork = !asyncSearch.isEmpty || !asyncInstant.isEmpty
+
+        var latestSections = await rank(fastCandidates, query: query, exactAliasIDs: exactAliasCommandIDs)
+        guard !Task.isCancelled else { return }
+        continuation.yield(ListSnapshot(sections: latestSections, isLoading: hasAsyncWork))
+
+        guard hasAsyncWork else { return }
+
+        // Run all matching async providers concurrently, merging and yielding only when items change.
+        var asyncSlices: [String: [ResultItem]] = [:]
+
+        await withTaskGroup(of: Void.self) { group in
+            let (updateStream, updateContinuation) = AsyncStream<(String, [ResultItem])>.makeStream()
+
+            for entry in asyncSearch {
+                group.addTask {
+                    let items = await entry.provider.items(query)
+                    guard !Task.isCancelled else { return }
+                    let namespaced = await MainActor.run {
+                        items.map { self.namespacing($0, with: entry.extensionID) }
+                    }
+                    updateContinuation.yield(("search:\(entry.qualifiedID)", namespaced))
+                }
+            }
+
+            for entry in asyncInstant {
+                group.addTask {
+                    let stream = await MainActor.run { entry.provider.stream(query) }
+                    for await items in stream {
+                        guard !Task.isCancelled else { break }
+                        let namespaced = await MainActor.run {
+                            items.map { self.namespacing($0, with: entry.extensionID) }
+                        }
+                        updateContinuation.yield(("instant:\(entry.qualifiedID)", namespaced))
+                    }
+                }
+            }
+
+            let merger = Task {
+                for await (sliceID, items) in updateStream {
+                    guard !Task.isCancelled else { break }
+                    let previousWasEmpty = asyncSlices[sliceID]?.isEmpty ?? true
+                    if items.isEmpty && previousWasEmpty { continue }
+                    asyncSlices[sliceID] = items
+                    let combined = fastCandidates + asyncSlices.values.flatMap { $0 }
+                    latestSections = await rank(combined, query: query, exactAliasIDs: exactAliasCommandIDs)
+                    guard !Task.isCancelled else { break }
+                    continuation.yield(ListSnapshot(sections: latestSections, isLoading: true))
+                }
+            }
+
+            await group.waitForAll()
+            updateContinuation.finish()
+            await merger.value
+        }
+
+        guard !Task.isCancelled else { return }
+        continuation.yield(ListSnapshot(sections: latestSections, isLoading: false))
+    }
+
+    // MARK: - Commands & Aliases
+
+    private func registeredCommandItems() -> [(item: ResultItem, aliases: [String])] {
+        capabilities.commands.compactMap { registered in
+            let descriptor = registered.descriptor
+            guard commands.isEnabled(registered.qualifiedID, canBeDisabled: descriptor.canBeDisabled) else {
+                return nil
+            }
+            let aliases = commands.allAliases(for: registered.qualifiedID, descriptor: descriptor)
+            let hotKey = commands.hotKey(for: registered.qualifiedID)
+            let primaryAlias = commands.alias(for: registered.qualifiedID, default: descriptor.defaultAlias)
+
+            var accessoryParts: [String] = []
+            if !primaryAlias.isEmpty { accessoryParts.append(primaryAlias) }
+            if let hotKey { accessoryParts.append(hotKey.displayText) }
+            let accessory = accessoryParts.isEmpty ? nil : accessoryParts.joined(separator: "  ")
+
+            let action = ItemAction(
+                descriptor.actionTitle ?? descriptor.title,
+                id: registered.qualifiedID,
+                systemImage: descriptor.actionSymbol ?? "play.fill",
+                style: descriptor.isDestructive ? .destructive : .regular,
+                confirmation: descriptor.confirmation
+            ) { context in
+                await descriptor.run(CommandInvocation(argument: nil, query: context.query, host: context.host))
+            }
+
+            let item = ResultItem(
+                id: registered.qualifiedID,
+                title: descriptor.title,
+                subtitle: descriptor.subtitle,
+                icon: descriptor.icon,
+                accessory: accessory,
+                keywords: descriptor.keywords + aliases,
+                kind: .command,
+                actions: [action]
+            )
+            return (item, aliases)
+        }
+    }
+
+    /// Matches `<alias> <argument>` for commands that accept an inline argument, offering a direct
+    /// high-ranking entry to run the command with that argument.
+    private func aliasArgumentMatches(for query: SearchQuery) -> [ResultItem] {
+        let trimmedLeading = query.raw.drop { $0.isWhitespace }
+        guard let spaceIndex = trimmedLeading.firstIndex(where: \.isWhitespace) else { return [] }
+        let prefix = String(trimmedLeading[..<spaceIndex]).lowercased()
+        let argument = trimmedLeading[spaceIndex...].trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !prefix.isEmpty, !argument.isEmpty else { return [] }
+
+        var matches: [ResultItem] = []
+        for registered in capabilities.commands {
+            let descriptor = registered.descriptor
+            guard descriptor.argument != nil,
+                  commands.isEnabled(registered.qualifiedID, canBeDisabled: descriptor.canBeDisabled)
+            else { continue }
+
+            let aliases = commands.allAliases(for: registered.qualifiedID, descriptor: descriptor)
+            guard aliases.contains(where: { $0.lowercased() == prefix }) else { continue }
+
+            let action = ItemAction(
+                descriptor.actionTitle ?? descriptor.title,
+                id: "\(registered.qualifiedID).arg",
+                systemImage: descriptor.actionSymbol ?? "arrow.right.circle",
+                style: descriptor.isDestructive ? .destructive : .regular,
+                confirmation: descriptor.confirmation
+            ) { context in
+                await descriptor.run(CommandInvocation(argument: argument, query: context.query, host: context.host))
+            }
+
+            matches.append(ResultItem(
+                id: "\(registered.qualifiedID)#arg",
+                title: "\(descriptor.title)：\(argument)",
+                subtitle: descriptor.subtitle ?? "按 ↩ 运行",
+                icon: descriptor.icon,
+                accessory: prefix,
+                kind: .instant(score: Self.strongInstantScore - 1),
+                actions: [action]
+            ))
+        }
+        return matches
+    }
+
+    // MARK: - Ranking (fuzzy scoring off MainActor)
+
+    private func rank(
+        _ candidates: [ResultItem],
+        query: SearchQuery,
+        exactAliasIDs: Set<String>
+    ) async -> [ResultSection] {
         var instant: [(item: ResultItem, score: Double)] = []
-        var matched: [(item: ResultItem, score: Double)] = []
+        var searchable: [ResultItem] = []
         var fallbacks: [ResultItem] = []
-        var hasStrongMatch = false
 
         for item in candidates {
             switch item.kind {
@@ -63,10 +301,28 @@ final class SearchEngine: ListDataSource {
             case .fallback:
                 fallbacks.append(item)
             case .application, .command:
-                if let match = matcher.score(query: query.text, item: item) {
-                    matched.append((item, match * 100 + usage.boost(for: item.id)))
-                    hasStrongMatch = hasStrongMatch || match >= Self.strongMatchScore
-                }
+                searchable.append(item)
+            }
+        }
+
+        // Snapshot Sendable fields and run fuzzy + pinyin scoring off the main actor.
+        let inputs = searchable.map { FuzzyMatcher.Candidate(title: $0.title, keywords: $0.keywords) }
+        let queryText = query.text
+        let matcher = self.matcher
+        let scores: [Double?] = await Task.detached(priority: .userInitiated) {
+            inputs.map { matcher.score(query: queryText, candidate: $0) }
+        }.value
+
+        var matched: [(item: ResultItem, score: Double)] = []
+        var hasStrongMatch = false
+
+        for (item, match) in zip(searchable, scores) {
+            let isExactAlias = exactAliasIDs.contains(item.id)
+            guard let baseMatch = match ?? (isExactAlias ? 1.0 : nil) else { continue }
+            let aliasBonus = isExactAlias ? Self.exactAliasBonus : 0
+            matched.append((item, baseMatch * 100 + aliasBonus + usage.boost(for: item.id)))
+            if baseMatch >= Self.strongMatchScore || isExactAlias {
+                hasStrongMatch = true
             }
         }
 
@@ -83,5 +339,12 @@ final class SearchEngine: ListDataSource {
             ResultSection(id: "instant-trailing", title: nil, items: trailing.map(\.item)),
             ResultSection(id: "fallback", title: "使用 “\(query.text)” 进行…", items: fallbacks),
         ].filter { !$0.items.isEmpty }
+    }
+
+    private func namespacing(_ item: ResultItem, with extensionID: String) -> ResultItem {
+        if item.id.hasPrefix("\(extensionID)/") { return item }
+        var copy = item
+        copy.id = "\(extensionID)/\(item.id)"
+        return copy
     }
 }

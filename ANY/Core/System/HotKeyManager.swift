@@ -1,41 +1,79 @@
 import Carbon.HIToolbox
 
-/// Registers a system-wide hotkey via Carbon, which doesn't require Accessibility permission.
+/// Registers any number of system-wide hotkeys via Carbon, which doesn't require Accessibility permission.
+/// Each registration is addressed by a stable string `id` (e.g. `"launcher.toggle"` or a command ID).
 final class HotKeyManager {
-    private let onPress: () -> Void
-    private var hotKeyRef: EventHotKeyRef?
-    private var handlerRef: EventHandlerRef?
-
-    init(onPress: @escaping () -> Void) {
-        self.onPress = onPress
+    private struct Registration {
+        let numericID: UInt32
+        let hotKey: HotKey
+        let ref: EventHotKeyRef
+        let handler: () -> Void
     }
 
+    private static let signature = OSType(0x414E_5920) // 'ANY '
+
+    private var registrations: [String: Registration] = [:]
+    private var idByNumericID: [UInt32: String] = [:]
+    private var nextNumericID: UInt32 = 1
+    private var handlerRef: EventHandlerRef?
+
+    init() {}
+
+    isolated deinit {
+        unregisterAll()
+        if let handlerRef {
+            RemoveEventHandler(handlerRef)
+        }
+    }
+
+    /// Registers or replaces the global hotkey for `id`. Returns false when macOS rejects it (typically already taken).
     @discardableResult
-    func register(_ hotKey: HotKey) -> Bool {
-        unregister()
+    func register(id: String, hotKey: HotKey, handler: @escaping () -> Void) -> Bool {
+        unregister(id: id)
         installHandlerIfNeeded()
 
-        let id = EventHotKeyID(signature: OSType(0x414E_5920), id: 1) // 'ANY '
+        let numericID = nextNumericID
+        nextNumericID &+= 1
+        if nextNumericID == 0 { nextNumericID = 1 }
+
+        let eventHotKeyID = EventHotKeyID(signature: Self.signature, id: numericID)
+        var ref: EventHotKeyRef?
         let status = RegisterEventHotKey(
             hotKey.keyCode,
             hotKey.carbonModifiers,
-            id,
+            eventHotKeyID,
             GetApplicationEventTarget(),
             0,
-            &hotKeyRef
+            &ref
         )
-        return status == noErr
+        guard status == noErr, let ref else { return false }
+
+        registrations[id] = Registration(numericID: numericID, hotKey: hotKey, ref: ref, handler: handler)
+        idByNumericID[numericID] = id
+        return true
     }
 
-    func unregister() {
-        if let hotKeyRef {
-            UnregisterEventHotKey(hotKeyRef)
+    func unregister(id: String) {
+        guard let existing = registrations.removeValue(forKey: id) else { return }
+        idByNumericID.removeValue(forKey: existing.numericID)
+        UnregisterEventHotKey(existing.ref)
+    }
+
+    func unregisterAll() {
+        for registration in registrations.values {
+            UnregisterEventHotKey(registration.ref)
         }
-        hotKeyRef = nil
+        registrations.removeAll()
+        idByNumericID.removeAll()
     }
 
-    fileprivate func handlePress() {
-        onPress()
+    func registeredHotKey(for id: String) -> HotKey? {
+        registrations[id]?.hotKey
+    }
+
+    fileprivate func handlePress(numericID: UInt32) {
+        guard let id = idByNumericID[numericID], let registration = registrations[id] else { return }
+        registration.handler()
     }
 
     private func installHandlerIfNeeded() {
@@ -57,10 +95,23 @@ private nonisolated func hotKeyEventHandler(
     _ event: EventRef?,
     _ userData: UnsafeMutableRawPointer?
 ) -> OSStatus {
-    guard let userData else { return OSStatus(eventNotHandledErr) }
+    guard let userData, let event else { return OSStatus(eventNotHandledErr) }
+    var hotKeyID = EventHotKeyID()
+    let status = GetEventParameter(
+        event,
+        EventParamName(kEventParamDirectObject),
+        EventParamType(typeEventHotKeyID),
+        nil,
+        MemoryLayout<EventHotKeyID>.size,
+        nil,
+        &hotKeyID
+    )
+    guard status == noErr else { return status }
+
     let manager = Unmanaged<HotKeyManager>.fromOpaque(userData).takeUnretainedValue()
+    let numericID = hotKeyID.id
     MainActor.assumeIsolated {
-        manager.handlePress()
+        manager.handlePress(numericID: numericID)
     }
     return noErr
 }

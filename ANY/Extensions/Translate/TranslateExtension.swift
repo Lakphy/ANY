@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Translates text with every available service at once, one card each, from its own page or with
 /// a prefix in the main search ("tr hello", "翻译 你好"). Google needs no key; DeepL joins once
-/// it has one.
+/// it has one; AI joins once the platform AI service is configured.
 @Observable
 final class TranslateExtension: ANYExtension {
     let manifest = ExtensionManifest(
@@ -13,11 +13,11 @@ final class TranslateExtension: ANYExtension {
         icon: .symbol("translate")
     )
 
-    let preferences = TranslatePreferences(storage: ExtensionStorage(extensionID: "translate"))
+    let preferences: TranslatePreferences
 
-    static let searchPrefixes = ["tr ", "fy ", "翻译 "]
     /// Typing pauses this long before a request is sent.
     private static let debounce = Duration.milliseconds(350)
+    private static let openCommandID = "open"
 
     private(set) var history: TranslationHistory?
 
@@ -25,10 +25,77 @@ final class TranslateExtension: ANYExtension {
     @ObservationIgnored private var aiSessions: [String: AITranslationSession] = [:]
     @ObservationIgnored private var aiSessionOrder: [String] = []
     @ObservationIgnored private weak var host: (any ExtensionHost)?
+    @ObservationIgnored private weak var services: ServiceContainer?
+
+    var aiConfiguration: LanguageModelConfiguration? {
+        services?.ai.configuration
+    }
+
+    init(storage: ExtensionStorage = ExtensionStorage(extensionID: "translate")) {
+        self.preferences = TranslatePreferences(storage: storage)
+    }
 
     func activate(context: ExtensionContext) {
         host = context.host
+        services = context.services
         history = TranslationHistory(fileURL: context.storage.dataDirectory.appending(path: "history.json"))
+
+        let command = CommandDescriptor(
+            id: Self.openCommandID,
+            title: "翻译",
+            icon: manifest.icon,
+            keywords: ["translate", "fanyi", "deepl", "google"],
+            defaultAlias: "tr",
+            extraAliases: ["fy", "翻译"],
+            argument: CommandArgument(placeholder: "输入要翻译的文本…"),
+            actionTitle: "打开翻译",
+            actionSymbol: "translate"
+        ) { [weak self] invocation in
+            guard let self else { return .keepOpen }
+            return .push(.list(TranslateDataSource(ext: self, initialQuery: invocation.argument ?? "")))
+        }
+        context.capabilities.register(command: command)
+
+        // Guarded by `canHandle` so non-prefix queries never schedule an async task or flash a spinner.
+        context.capabilities.register(instantProvider: InstantAnswerProvider(
+            id: "prefix",
+            mode: .async,
+            canHandle: { [weak self] query in
+                guard let self, self.preferences.usesSearchPrefix else { return false }
+                return self.textAfterPrefix(in: query.raw) != nil
+            },
+            items: { [weak self] query in
+                guard let self, self.preferences.usesSearchPrefix, let text = self.textAfterPrefix(in: query.raw) else {
+                    return []
+                }
+                return await self.translationItems(for: text) ?? []
+            }
+        ))
+
+        context.capabilities.register(fallbackProvider: FallbackProvider(id: "translate") { [weak self] query in
+            guard let self, !query.isEmpty else { return [] }
+            if self.preferences.usesSearchPrefix, self.textAfterPrefix(in: query.raw) != nil {
+                return []
+            }
+            return [self.fallbackItem(for: query.text)]
+        })
+
+        context.capabilities.register(selectionTool: SelectionTool(
+            id: manifest.id,
+            title: "翻译",
+            symbol: "translate",
+            relevance: { _ in 0.5 }
+        ) { selectionContext in
+            TranslationSelectionSession(ext: self, context: selectionContext)
+        })
+
+        context.capabilities.register(urlRoute: URLRouteHandler(id: "open", pathPrefix: "") { [weak self] url, host in
+            guard let self else { return false }
+            let queryItems = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+            let text = queryItems?.first(where: { $0.name == "text" || $0.name == "q" })?.value ?? ""
+            host.open(TranslateDataSource(ext: self, initialQuery: text))
+            return true
+        })
     }
 
     func deactivate() {
@@ -37,43 +104,11 @@ final class TranslateExtension: ANYExtension {
         aiSessions = [:]
         aiSessionOrder = []
         history = nil
+        services = nil
     }
 
-    func results(for query: SearchQuery) async -> [ResultItem] {
-        var items = [
-            ResultItem(
-                id: "open",
-                title: "翻译",
-                icon: manifest.icon,
-                keywords: ["translate", "fanyi", "deepl", "google"],
-                actions: [
-                    ItemAction("打开翻译", systemImage: "translate") { [weak self] _ in
-                        guard let self else { return .keepOpen }
-                        return .push(.list(TranslateDataSource(ext: self)))
-                    },
-                ]
-            ),
-        ]
-        if preferences.usesSearchPrefix, let text = Self.textAfterPrefix(in: query.raw) {
-            if let translations = await translationItems(for: text) {
-                items += translations
-            }
-        } else if !query.isEmpty {
-            items.append(fallbackItem(for: query.text))
-        }
-        return items
-    }
-
-    func makeSettingsView() -> AnyView? {
-        AnyView(TranslateSettingsView(ext: self))
-    }
-
-    func selectionTools() -> [SelectionTool] {
-        [
-            SelectionTool(id: manifest.id, title: "翻译", symbol: "translate") { context in
-                TranslationSelectionSession(ext: self, context: context)
-            },
-        ]
+    func makeSettingsView(context: SettingsContext) -> AnyView? {
+        AnyView(TranslateSettingsView(ext: self, context: context))
     }
 
     /// Offered among the "使用 … 进行" options, so anything the search doesn't recognize can be translated.
@@ -93,9 +128,21 @@ final class TranslateExtension: ANYExtension {
         )
     }
 
-    private static func textAfterPrefix(in raw: String) -> String? {
+    /// Active prefix triggers come from the registered command's aliases (including user customization).
+    private func activePrefixes() -> [String] {
+        let qualifiedID = "\(manifest.id)/\(Self.openCommandID)"
+        guard let services, let registered = services.capabilities.command(qualifiedID: qualifiedID) else {
+            return ["tr ", "fy ", "翻译 "]
+        }
+        return services.commands
+            .allAliases(for: qualifiedID, descriptor: registered.descriptor)
+            .map { "\($0.lowercased()) " }
+    }
+
+    private func textAfterPrefix(in raw: String) -> String? {
         let trimmedLeading = raw.drop { $0.isWhitespace }
-        guard let prefix = searchPrefixes.first(where: { trimmedLeading.lowercased().hasPrefix($0) }) else { return nil }
+        let lower = trimmedLeading.lowercased()
+        guard let prefix = activePrefixes().first(where: { lower.hasPrefix($0) }) else { return nil }
         let text = trimmedLeading.dropFirst(prefix.count).trimmingCharacters(in: .whitespacesAndNewlines)
         return text.isEmpty ? nil : text
     }
@@ -140,7 +187,7 @@ final class TranslateExtension: ANYExtension {
             case nil: return nil
             }
         }
-        if let configuration = preferences.aiConfiguration {
+        if let configuration = aiConfiguration {
             let session = aiSession(for: text, from: source, to: target, configuration: configuration)
             items.append(aiItem(for: session, rank: outcomes.count))
         }
@@ -197,7 +244,7 @@ final class TranslateExtension: ANYExtension {
     }
 
     private func aiItem(for session: AITranslationSession, rank: Int) -> ResultItem {
-        let copyResult = ItemAction("复制译文", systemImage: "doc.on.doc") { [manifest] context in
+        let copyResult = ItemAction("复制译文", systemImage: "doc.on.doc") { context in
             switch session.phase {
             case .done, .fallback:
                 guard let text = session.resultText else { return .keepOpen }
@@ -205,7 +252,7 @@ final class TranslateExtension: ANYExtension {
                 context.host.showToast(Toast(message: "已复制到剪贴板", style: .success))
                 return .dismiss
             case .failed(_, true):
-                context.host.openSettings(extensionID: manifest.id)
+                context.host.openSettings(pageID: "ai")
                 return .keepOpen
             case .failed, .cancelled:
                 session.start()
@@ -226,8 +273,8 @@ final class TranslateExtension: ANYExtension {
             session.start()
             return .keepOpen
         }
-        let openSettings = ItemAction("前往翻译设置", systemImage: "gearshape") { [manifest] context in
-            context.host.openSettings(extensionID: manifest.id)
+        let openAISettings = ItemAction("前往 AI 设置", systemImage: "sparkles") { context in
+            context.host.openSettings(pageID: "ai")
             return .keepOpen
         }
         let copySource = ItemAction("复制 TSX 源码", systemImage: "chevron.left.forwardslash.chevron.right") { context in
@@ -242,7 +289,7 @@ final class TranslateExtension: ANYExtension {
             subtitle: session.text,
             icon: .symbol("sparkles"),
             kind: .instant(score: Self.score(rank: rank)),
-            actions: [copyResult, paste, regenerate, copySource, openSettings],
+            actions: [copyResult, paste, regenerate, copySource, openAISettings],
             card: AnyView(AITranslationCard(session: session)),
             isInteractive: true
         )
@@ -323,7 +370,7 @@ final class TranslateExtension: ANYExtension {
     func restore(_ entry: TranslationHistoryEntry) {
         for translation in entry.translations {
             if translation.service == .ai {
-                guard let configuration = preferences.aiConfiguration,
+                guard let configuration = aiConfiguration,
                       translation.target == preferences.target(for: entry.text)
                 else { continue }
                 _ = aiSession(for: entry.text, from: preferences.sourceLanguage, to: translation.target, configuration: configuration, restoring: translation)
@@ -344,17 +391,7 @@ final class TranslateExtension: ANYExtension {
     }
 
     func test(_ service: TranslationService) async throws -> Translation {
-        guard service == .ai else {
-            return try await TranslationClient.translate("Hello, world", to: preferences.primaryLanguage, using: service, apiKey: preferences.apiKey(for: service))
-        }
-        guard let configuration = preferences.aiConfiguration else { throw LanguageModelError.invalidEndpoint }
-        let reply = try await LanguageModelClient.complete(
-            configuration,
-            system: "Translate the user's text into \(preferences.primaryLanguage.name). Reply with the translation only.",
-            messages: [LanguageModelMessage(role: .user, content: "Hello, world")],
-            maxTokens: 32
-        )
-        return Translation(text: reply.trimmingCharacters(in: .whitespacesAndNewlines), source: .english, target: preferences.primaryLanguage, service: .ai)
+        try await TranslationClient.translate("Hello, world", to: preferences.primaryLanguage, using: service, apiKey: preferences.apiKey(for: service))
     }
 
     /// Cards share the strong instant score, offset slightly so they keep the service order.
@@ -609,9 +646,11 @@ private struct TranslationErrorCard: View {
 
 private struct TranslateSettingsView: View {
     let ext: TranslateExtension
+    let context: SettingsContext
 
     var body: some View {
         @Bindable var preferences = ext.preferences
+        let ai = context.services.ai
 
         Section {
             SecureField("API Key", text: $preferences.deepLAPIKey, prompt: Text("未设置"))
@@ -632,24 +671,25 @@ private struct TranslateSettingsView: View {
         }
 
         Section {
-            Picker("接口协议", selection: $preferences.aiAPI) {
-                ForEach(LanguageModelAPI.allCases) { api in
-                    Text("\(api.name)（\(api.vendor)）").tag(api)
+            LabeledContent("模型服务") {
+                HStack(spacing: Theme.Space.s) {
+                    if let config = ai.configuration {
+                        Text(config.model)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    } else {
+                        Text("未配置")
+                            .foregroundStyle(.tertiary)
+                    }
+                    Button("前往 AI 设置…") {
+                        context.host?.openSettings(pageID: "ai")
+                    }
                 }
             }
-            TextField("Base URL", text: $preferences.aiBaseURL, prompt: Text(preferences.aiAPI.defaultBaseURL))
-            SecureField("API Key", text: $preferences.aiAPIKey, prompt: Text("未设置"))
-            TextField("模型", text: $preferences.aiModel, prompt: Text("模型名称"))
-            ConnectionTestRow(
-                ext: ext,
-                service: .ai,
-                isAvailable: preferences.aiConfiguration != nil,
-                configurationKey: "\(preferences.aiAPI.rawValue)|\(preferences.aiBaseURL)|\(preferences.aiAPIKey)|\(preferences.aiModel)"
-            )
         } header: {
             Text("AI 翻译")
         } footer: {
-            Text("填写 API Key 和模型后，AI 会与其它服务同时翻译，并用词条、例句、表格等组件排版结果。Base URL 留空使用官方地址，可以填到 /v1，也可以填完整的接口地址。")
+            Text("AI 翻译使用 ANY 的全局模型配置。在「设置 → AI」配置模型后，AI 会与其它服务同时翻译，并用词条、例句、表格等组件排版结果。")
                 .foregroundStyle(.secondary)
         }
 
@@ -685,7 +725,7 @@ private struct TranslateSettingsView: View {
         Section {
             Toggle("在主搜索中使用前缀翻译", isOn: $preferences.usesSearchPrefix)
         } footer: {
-            Text("所有可用的服务会同时翻译，各自显示一张结果卡片。在搜索框输入「tr 」「fy 」或「翻译 」后接文本即可直接翻译。API Key 保存在钥匙串中。")
+            Text("在主搜索框输入命令别名（默认「tr 」「fy 」或「翻译 」）后接文本即可直接异步展示翻译卡片，不阻塞其它搜索结果。")
                 .foregroundStyle(.secondary)
         }
     }

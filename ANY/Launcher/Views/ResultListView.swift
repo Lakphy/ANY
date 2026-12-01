@@ -112,7 +112,7 @@ private struct RowBehavior: ViewModifier {
                 if !isSidebar, case .active = phase { model.hoverSelect(item.id) }
             }
             .contextMenu {
-                ForEach(Array(item.actions.enumerated()), id: \.element.id) { index, action in
+                ForEach(Array(item.actions.enumerated()), id: \.offset) { index, action in
                     Button {
                         model.select(item.id)
                         model.performAction(at: index)
