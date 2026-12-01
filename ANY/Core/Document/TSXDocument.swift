@@ -54,6 +54,7 @@ final class TSXDocument {
         text = nil
         selection = ""
         isRevealed = false
+        webView.horizontalScrollRegions = []
         webView.loadHTMLString(Self.html(for: source), baseURL: nil)
 
         timeoutTask = Task { [weak self] in
@@ -70,10 +71,13 @@ final class TSXDocument {
         case "ready":
             text = message["text"] as? String
             updateHeight(message["height"])
+            updateScrollRegions(message["scrollRegions"])
             state = .ready
             finish(.success(text))
         case "height":
             updateHeight(message["height"])
+        case "scrollRegions":
+            if state == .ready { updateScrollRegions(message["regions"]) }
         case "error":
             fail(stage: message["stage"] as? String ?? "run", message: message["message"] as? String ?? "未知错误")
         case "copy":
@@ -114,6 +118,13 @@ final class TSXDocument {
     private func updateHeight(_ value: Any?) {
         guard let value = value as? Double, value > 0 else { return }
         height = CGFloat(value)
+    }
+
+    private func updateScrollRegions(_ value: Any?) {
+        webView.horizontalScrollRegions = (value as? [[Double]] ?? []).compactMap { rect in
+            guard rect.count == 4, rect.allSatisfy(\.isFinite), rect[2] > 0, rect[3] > 0 else { return nil }
+            return CGRect(x: rect[0], y: rect[1], width: rect[2], height: rect[3])
+        }
     }
 
     private func makeWebView() -> TSXDocumentWebView {
@@ -195,12 +206,61 @@ enum TSXDocumentError: Error, Equatable {
     case superseded
 }
 
-/// Doesn't take keyboard focus from the launcher, and hands scrolling to the list it sits in.
+/// Keeps keyboard focus in the launcher and lets the enclosing list handle vertical scrolling.
 final class TSXDocumentWebView: WKWebView {
+    /// Rectangles in the web viewport, with the origin at its top left.
+    var horizontalScrollRegions: [CGRect] = []
+    private var scrollsHorizontally: Bool?
+    private var pendingScrollBegin: NSEvent?
+
     override var acceptsFirstResponder: Bool { false }
 
     override func scrollWheel(with event: NSEvent) {
-        nextResponder?.scrollWheel(with: event)
+        if event.phase.isEmpty, event.momentumPhase.isEmpty {
+            forwardScroll(event, horizontally: wantsHorizontalScroll(event))
+            return
+        }
+
+        if event.phase.contains(.mayBegin) || event.phase.contains(.began) {
+            scrollsHorizontally = nil
+            pendingScrollBegin = nil
+        }
+
+        let hasDelta = event.scrollingDeltaX != 0 || event.scrollingDeltaY != 0
+        if event.phase.contains(.began), !hasDelta {
+            // Some devices report a zero-delta begin. Give it to the eventual scroll target.
+            pendingScrollBegin = event
+            return
+        }
+        if pendingScrollBegin != nil, event.phase.contains(.changed), !hasDelta { return }
+        if scrollsHorizontally == nil, hasDelta, event.momentumPhase.isEmpty {
+            scrollsHorizontally = wantsHorizontalScroll(event, at: pendingScrollBegin)
+        }
+
+        let horizontally = scrollsHorizontally ?? false
+        if let begin = pendingScrollBegin {
+            pendingScrollBegin = nil
+            forwardScroll(begin, horizontally: horizontally)
+        }
+        forwardScroll(event, horizontally: horizontally)
+    }
+
+    private func wantsHorizontalScroll(_ event: NSEvent, at begin: NSEvent? = nil) -> Bool {
+        let x = abs(event.scrollingDeltaX)
+        let y = abs(event.scrollingDeltaY)
+        guard x > 1.5 * y || (event.modifierFlags.contains(.shift) && y > 0) else { return false }
+
+        let point = convert((begin ?? event).locationInWindow, from: nil)
+        let viewportPoint = CGPoint(x: point.x - bounds.minX, y: isFlipped ? point.y - bounds.minY : bounds.maxY - point.y)
+        return horizontalScrollRegions.contains { $0.contains(viewportPoint) }
+    }
+
+    private func forwardScroll(_ event: NSEvent, horizontally: Bool) {
+        if horizontally {
+            super.scrollWheel(with: event)
+        } else {
+            nextResponder?.scrollWheel(with: event)
+        }
     }
 }
 

@@ -533,11 +533,14 @@ export function EntityCard({ title, subtitle, glyph, summary, facts, children }:
 /// Side-by-side options with their points and a verdict; mark the best with `recommended`.
 export function Compare({ items }: { items: Array<{ title: string; subtitle?: Inline; badge?: string; points?: Inline[]; verdict?: Inline; recommended?: boolean }> }) {
   return (
-    <div class="k-compare" style={columnsStyle(Math.min(Math.max(items.length, 1), 3))}>
+    <div class="k-compare" style={{ "--compare-columns": Math.min(Math.max(items.length, 1), 3) }}>
       {items.map((item, i) => (
         <div key={i} class={classes("k-surface k-choice", item.recommended && "recommended")}>
           <div class="k-choice-head">
-            <span class="k-choice-title">{item.title}{item.badge && <Badge tone={item.recommended ? "danger" : "neutral"}>{item.badge}</Badge>}</span>
+            <div class="k-choice-title">
+              <span>{item.title}</span>
+              {item.badge && <Badge tone={item.recommended ? "danger" : "neutral"}>{item.badge}</Badge>}
+            </div>
             {item.subtitle != null && <span class="k-choice-subtitle">{inline(item.subtitle)}</span>}
           </div>
           {item.points && item.points.length > 0 && <ul class="k-choice-points">{item.points.map((p, j) => <li key={j}><span>{inline(p)}</span></li>)}</ul>}

@@ -1,7 +1,7 @@
 import { h, render as mount } from "preact";
 import { transform } from "sucrase";
 import { Boundary, kit } from "./kit";
-import { post } from "./bridge";
+import { post, type ScrollRegion } from "./bridge";
 import { styles } from "./styles";
 
 /// Module names a document may import from. "react" is accepted because models reach for it
@@ -62,6 +62,18 @@ function compile(source: string) {
 }
 
 let lastHeight = 0;
+let lastScrollRegions = "";
+
+function measureScrollRegions(root: HTMLElement): ScrollRegion[] {
+  const regions: ScrollRegion[] = [];
+  for (const element of root.querySelectorAll<HTMLElement>(".k-pre, .k-table-wrap")) {
+    if (!element.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true })) continue;
+    if (element.clientWidth === 0 || element.scrollWidth <= element.clientWidth) continue;
+    const { x, y, width, height } = element.getBoundingClientRect();
+    if (width > 0 && height > 0) regions.push([x, y, width, height]);
+  }
+  return regions;
+}
 
 /// Includes the root's padding: the host extends the view by the same amount.
 function measure(): number {
@@ -83,7 +95,9 @@ function render(source: string) {
     // frames don't run while the view is off screen.
     mount(h(Boundary, null, h(component as never, null)), root);
     lastHeight = measure();
-    post({ t: "ready", text, height: lastHeight });
+    const scrollRegions = measureScrollRegions(root);
+    lastScrollRegions = JSON.stringify(scrollRegions);
+    post({ t: "ready", text, height: lastHeight, scrollRegions });
   } catch (error) {
     const stage = error instanceof StageError ? error.stage : "run";
     post({ t: "error", stage, message: error instanceof Error ? error.message : String(error) });
@@ -95,7 +109,33 @@ function boot() {
   style.textContent = styles;
   document.head.appendChild(style);
 
-  new ResizeObserver(reportHeight).observe(document.getElementById("root")!);
+  const root = document.getElementById("root")!;
+  let scrollRegionsScheduled = false;
+  const scheduleScrollRegions = () => {
+    if (scrollRegionsScheduled) return;
+    scrollRegionsScheduled = true;
+    // The host can resize the page before its first visible animation frame.
+    window.setTimeout(() => {
+      scrollRegionsScheduled = false;
+      const regions = measureScrollRegions(root);
+      const signature = JSON.stringify(regions);
+      if (signature === lastScrollRegions) return;
+      lastScrollRegions = signature;
+      post({ t: "scrollRegions", regions });
+    }, 0);
+  };
+  new ResizeObserver(() => {
+    reportHeight();
+    scheduleScrollRegions();
+  }).observe(root);
+  new MutationObserver(scheduleScrollRegions).observe(root, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ["open", "hidden", "class", "style"],
+  });
+  root.addEventListener("animationend", scheduleScrollRegions);
   window.addEventListener("error", (event) => post({ t: "error", stage: "run", message: event.message }));
   window.addEventListener("unhandledrejection", (event) => post({ t: "error", stage: "run", message: String(event.reason) }));
   document.addEventListener("click", (event) => {
