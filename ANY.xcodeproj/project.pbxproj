@@ -8,6 +8,14 @@
 
 /* Begin PBXBuildFile section */
 		00BDB2DF3BC4B8160E9FE163 /* CurrencyExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE1714B754E907A91D6A8DC7 /* CurrencyExtension.swift */; };
+		A10000000000000000000021 /* CityExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* CityExtension.swift */; };
+		A10000000000000000000022 /* CityFacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* CityFacts.swift */; };
+		A10000000000000000000023 /* CityOverview.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* CityOverview.swift */; };
+		A10000000000000000000024 /* CityOverviewCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* CityOverviewCard.swift */; };
+		A10000000000000000000025 /* CityWeather.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000016 /* CityWeather.swift */; };
+		A10000000000000000000026 /* city-profiles.tsv in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* city-profiles.tsv */; };
+		A10000000000000000000027 /* country-facts.tsv in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000018 /* country-facts.tsv */; };
+		A10000000000000000000028 /* CityOverviewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000019 /* CityOverviewTests.swift */; };
 		05E5596849224B8986537ACC /* ApplicationIndexer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CD2AB4079D71E99848F23A4 /* ApplicationIndexer.swift */; };
 		0CB4480BBC85EC32EE19C243 /* ClipboardExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22A57EC82AE209D296BAD79F /* ClipboardExtension.swift */; };
 		0D024B966E2EEA92E91F7DF8 /* ItemIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38E514639488256AAB09686B /* ItemIconView.swift */; };
@@ -237,6 +245,14 @@
 		3FE216ACD2C00D5BE48D8779 /* Permissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Permissions.swift; sourceTree = "<group>"; };
 		431D0AC3C8129F82D368FFEE /* FunctionPlotCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FunctionPlotCard.swift; sourceTree = "<group>"; };
 		4706567F7C6E104147B68C9C /* WorldClockExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldClockExtension.swift; sourceTree = "<group>"; };
+		A10000000000000000000012 /* CityExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CityExtension.swift; sourceTree = "<group>"; };
+		A10000000000000000000013 /* CityFacts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CityFacts.swift; sourceTree = "<group>"; };
+		A10000000000000000000014 /* CityOverview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CityOverview.swift; sourceTree = "<group>"; };
+		A10000000000000000000015 /* CityOverviewCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CityOverviewCard.swift; sourceTree = "<group>"; };
+		A10000000000000000000016 /* CityWeather.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CityWeather.swift; sourceTree = "<group>"; };
+		A10000000000000000000017 /* city-profiles.tsv */ = {isa = PBXFileReference; path = "city-profiles.tsv"; sourceTree = "<group>"; };
+		A10000000000000000000018 /* country-facts.tsv */ = {isa = PBXFileReference; path = "country-facts.tsv"; sourceTree = "<group>"; };
+		A10000000000000000000019 /* CityOverviewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CityOverviewTests.swift; sourceTree = "<group>"; };
 		47CEFCC15ABDABEFE185F012 /* TranslatePreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslatePreferences.swift; sourceTree = "<group>"; };
 		4DE7F77045F9192D9F68867F /* FormPageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormPageView.swift; sourceTree = "<group>"; };
 		58F0C57BE5302D7D4411FEEC /* LanguageModelClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageModelClient.swift; sourceTree = "<group>"; };
@@ -416,6 +432,7 @@
 				D32446DAEA97AAA69505933E /* Translate */,
 				B2A45F2388ECC4DF89204AE1 /* WebSearch */,
 				914CCD2EF36649A9281721D4 /* WorldClock */,
+				A10000000000000000000011 /* City */,
 			);
 			path = Extensions;
 			sourceTree = "<group>";
@@ -537,6 +554,7 @@
 				C4E0B11E0A11000000000005 /* EmojiTests.swift */,
 				F10000000000000000000015 /* WeatherTests.swift */,
 				F10000000000000000000017 /* FlightTests.swift */,
+				A10000000000000000000019 /* CityOverviewTests.swift */,
 			);
 			path = ANYTests;
 			sourceTree = "<group>";
@@ -586,6 +604,18 @@
 			);
 			sourceTree = "<group>";
 		};
+		A10000000000000000000011 /* City */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000012 /* CityExtension.swift */,
+				A10000000000000000000013 /* CityFacts.swift */,
+				A10000000000000000000014 /* CityOverview.swift */,
+				A10000000000000000000015 /* CityOverviewCard.swift */,
+				A10000000000000000000016 /* CityWeather.swift */,
+			);
+			path = City;
+			sourceTree = "<group>";
+		};
 		914CCD2EF36649A9281721D4 /* WorldClock */ = {
 			isa = PBXGroup;
 			children = (
@@ -625,6 +655,8 @@
 				3B48AC51A354109C3B561E30 /* Info.plist */,
 				7F823CCC4D35713E085CD0E5 /* world-clock-cities.tsv */,
 				C4E0B11E0A11000000000004 /* emoji-catalog.tsv */,
+				A10000000000000000000017 /* city-profiles.tsv */,
+				A10000000000000000000018 /* country-facts.tsv */,
 				631872D750FE3333F119E276 /* DocumentRuntime */,
 			);
 			path = Resources;
@@ -915,6 +947,8 @@
 				6F2AC3F77A26A85167CBEBDF /* runtime.js in Resources */,
 				8F4DADB634A051AB12FCDD11 /* world-clock-cities.tsv in Resources */,
 				C4E0B11E0A11000000000014 /* emoji-catalog.tsv in Resources */,
+				A10000000000000000000026 /* city-profiles.tsv in Resources */,
+				A10000000000000000000027 /* country-facts.tsv in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1026,6 +1060,11 @@
 				B8C9B3E640C8575B7B6BFD89 /* UsageStore.swift in Sources */,
 				EDECCF725401EA655F2B94DD /* WebSearchExtension.swift in Sources */,
 				A04F2C93749D66892ABF74EA /* WorldClockCatalog.swift in Sources */,
+				A10000000000000000000021 /* CityExtension.swift in Sources */,
+				A10000000000000000000022 /* CityFacts.swift in Sources */,
+				A10000000000000000000023 /* CityOverview.swift in Sources */,
+				A10000000000000000000024 /* CityOverviewCard.swift in Sources */,
+				A10000000000000000000025 /* CityWeather.swift in Sources */,
 				80BBE2B8E128F02FE7B5BE02 /* WorldClockExtension.swift in Sources */,
 				CDDC435B51544532014B737F /* WorldClockOffset.swift in Sources */,
 				C4E0B11E0A11000000000011 /* EmojiCatalog.swift in Sources */,
@@ -1065,6 +1104,7 @@
 				C4E0B11E0A11000000000015 /* EmojiTests.swift in Sources */,
 				F10000000000000000000016 /* WeatherTests.swift in Sources */,
 				F10000000000000000000018 /* FlightTests.swift in Sources */,
+				A10000000000000000000028 /* CityOverviewTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

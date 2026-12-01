@@ -17,8 +17,14 @@ final class WorldClockExtension: ANYExtension {
             .push(.list(WorldClockDataSource(initialQuery: invocation.argument ?? "")))
         })
 
+        let capabilities = context.services.capabilities
         context.capabilities.register(instantProvider: InstantAnswerProvider(id: "time", mode: .fast) { query in
-            let places = await catalog.value.matches(query.text, browsing: false)
+            let value = await catalog.value
+            // When the city overview is active it owns bare city names. Offsets, abbreviations,
+            // IANA ids, and the tz page keep this clock. Disabling that extension restores these cards.
+            let cityOverviewIsActive = capabilities.instantProviders.contains { $0.qualifiedID == CityExtension.overviewProviderID }
+            if cityOverviewIsActive, value.cityMatches(named: query.text) != nil { return [] }
+            let places = value.matches(query.text, browsing: false)
             return places.enumerated().map { index, place in
                 ResultItem(
                     id: place.id, title: place.name, subtitle: place.detail, icon: self.manifest.icon,

@@ -11,6 +11,7 @@ enum BuiltinExtensions {
             FanControlExtension(),
             CalculatorExtension(),
             WorldClockExtension(),
+            CityExtension(),
             CurrencyExtension(),
             WeatherExtension(),
             FlightExtension(),
