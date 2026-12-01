@@ -103,9 +103,42 @@ final class TranslationSelectionSession: SelectionSession {
 
     // MARK: - Results
 
-    /// Cards in display order: the quick services, then AI.
+    /// Cards in display order: the quick services, then AI. A failure stays on screen,
+    /// but only after every card that is still translating or already has a result,
+    /// so a rate-limit error never sits above a finished translation.
     var rows: [TranslationService] {
-        entries.map(\.service) + (aiSession == nil ? [] : [.ai])
+        let services = entries.map(\.service) + (aiSession == nil ? [] : [.ai])
+        return Self.displayOrder(of: services) { isFailedResult($0) }
+    }
+
+    /// Puts failed provider cards after the others. Order within each group follows `services`.
+    static func displayOrder(
+        of services: [TranslationService],
+        isFailure: (TranslationService) -> Bool
+    ) -> [TranslationService] {
+        services.filter { !isFailure($0) } + services.filter(isFailure)
+    }
+
+    static func isDisplayedFailure(_ outcome: Outcome) -> Bool {
+        switch outcome {
+        case .failure: true
+        case .loading, .success: false
+        }
+    }
+
+    static func isDisplayedFailure(_ phase: AITranslationSession.Phase) -> Bool {
+        switch phase {
+        case .failed, .cancelled: true
+        case .waiting, .generating, .repairing, .done, .fallback: false
+        }
+    }
+
+    private func isFailedResult(_ service: TranslationService) -> Bool {
+        if service == .ai, let phase = aiSession?.phase {
+            return Self.isDisplayedFailure(phase)
+        }
+        guard let outcome = outcome(for: service) else { return false }
+        return Self.isDisplayedFailure(outcome)
     }
 
     /// The chosen language, or the one detected from the first answer, or on device until one arrives.
