@@ -30,6 +30,7 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
     private let chrome: LauncherChrome
     private var keyMonitor: Any?
     private var resignObserver: NSObjectProtocol?
+    private var hideTask: Task<Void, Never>?
     private var isHiding = false
     private var lastHiddenAt: Date?
 
@@ -159,6 +160,8 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
     private func present() {
         guard !isVisible else { return }
         let wasHiding = isHiding
+        hideTask?.cancel()
+        hideTask = nil
         isHiding = false
         panel.ignoresMouseEvents = false
 
@@ -174,24 +177,35 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
         animateScale(from: wasHiding ? Motion.dismissScale : Motion.presentScale, to: 1, spring: true)
     }
 
-    func hide() {
-        guard isVisible else { return }
+    func hide(animated: Bool = true) {
+        guard panel.isVisible, !isHiding || !animated else { return }
         isHiding = true
         lastHiddenAt = .now
         removeKeyMonitor()
         panel.ignoresMouseEvents = true
+        hideTask?.cancel()
+        guard animated else {
+            finishHiding()
+            return
+        }
         animateScale(from: 1, to: Motion.dismissScale, spring: false)
-        Task {
+        hideTask = Task {
+            guard !Task.isCancelled else { return }
             await NSAnimationContext.runAnimationGroup { context in
                 context.duration = Motion.dismissDuration
                 context.timingFunction = CAMediaTimingFunction(name: .easeIn)
                 panel.animator().alphaValue = 0
             }
-            guard isHiding else { return }
-            isHiding = false
-            panel.orderOut(nil)
-            ScaleAnimation.reset(hostingView)
+            guard !Task.isCancelled else { return }
+            finishHiding()
         }
+    }
+
+    private func finishHiding() {
+        panel.orderOut(nil)
+        ScaleAnimation.reset(hostingView)
+        isHiding = false
+        hideTask = nil
     }
 
     private func animateScale(from: CGFloat, to: CGFloat, spring: Bool) {

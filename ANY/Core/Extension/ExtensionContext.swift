@@ -3,7 +3,7 @@ import Foundation
 /// App-level capabilities exposed to extensions and actions.
 protocol ExtensionHost: AnyObject {
     func showLauncher()
-    func hideLauncher()
+    func hideLauncher(animated: Bool)
     /// Shows the launcher on `page`.
     func open(_ page: LauncherPage)
     /// Shows the launcher on `source`, optionally selecting one row.
@@ -16,6 +16,10 @@ protocol ExtensionHost: AnyObject {
 }
 
 extension ExtensionHost {
+    func hideLauncher() {
+        hideLauncher(animated: true)
+    }
+
     func open(_ source: any ListDataSource) {
         open(source, selecting: nil)
     }

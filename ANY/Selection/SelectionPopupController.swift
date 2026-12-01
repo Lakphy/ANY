@@ -339,8 +339,8 @@ private final class SelectionPopupHost: ExtensionHost {
         base?.showLauncher()
     }
 
-    func hideLauncher() {
-        popup?.close()
+    func hideLauncher(animated: Bool) {
+        popup?.close(animated: animated)
     }
 
     func open(_ page: LauncherPage) {

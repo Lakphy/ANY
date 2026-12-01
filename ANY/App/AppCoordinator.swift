@@ -92,8 +92,8 @@ extension AppCoordinator: ExtensionHost {
         launcher.show()
     }
 
-    func hideLauncher() {
-        launcher.hide()
+    func hideLauncher(animated: Bool) {
+        launcher.hide(animated: animated)
     }
 
     func open(_ page: LauncherPage) {
