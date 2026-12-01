@@ -52,9 +52,16 @@ nonisolated struct CityOverview: Equatable, Sendable {
             name: best.name,
             englishName: best.englishName,
             country: best.countryName,
-            continent: CityFacts.continent(for: best.countryCode) ?? "",
+            continent: CityFacts.continent(
+                latitude: best.latitude, longitude: best.longitude, countryCode: best.countryCode
+            ) ?? "",
             populationText: best.population.flatMap(CityFacts.populationText),
-            fact: CityFacts.fact(id: id, isCapital: best.isCapital, countryCode: best.countryCode),
+            fact: CityFacts.fact(
+                id: id, isCapital: best.isCapital,
+                language: CityFacts.language(
+                    latitude: best.latitude, longitude: best.longitude, countryCode: best.countryCode
+                )
+            ),
             ambiguity: CityFacts.ambiguity(others.map { ($0.englishName, $0.countryName) }),
             zone: best.zone,
             latitude: best.latitude,

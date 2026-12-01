@@ -118,6 +118,94 @@ struct CityOverviewTests {
         #expect(catalog.cities.allSatisfy { $0.population != nil && $0.latitude != nil && $0.longitude != nil })
     }
 
+    @Test("Capitals with population 0 keep coordinates, the capital flag, and a weather fix")
+    func zeroPopulationCapitals() async throws {
+        let catalog = await WorldClockCatalog.shared.value
+        let plymouth = try #require(catalog.cities.first { $0.geonamesID == "3578069" })
+        #expect(plymouth.name == "普利茅斯")
+        #expect(plymouth.countryCode == "MS")
+        #expect(plymouth.isCapital)
+        #expect(plymouth.population == 0)
+        #expect(near(plymouth.latitude, 16.70555))
+        #expect(near(plymouth.longitude, -62.21292))
+        let plymouthCard = CityOverview.make(best: plymouth, others: [])
+        #expect(plymouthCard.fact == "首都")
+        #expect(plymouthCard.populationText == nil)
+        #expect(plymouthCard.continent == "北美洲")
+        #expect(near(plymouthCard.latitude, 16.70555))
+
+        let ngerulmud = try #require(catalog.cities.first { $0.geonamesID == "8063361" })
+        #expect(ngerulmud.englishName == "Ngerulmud")
+        #expect(ngerulmud.countryCode == "PW")
+        #expect(ngerulmud.isCapital)
+        #expect(ngerulmud.population == 0)
+        #expect(near(ngerulmud.latitude, 7.50077))
+        #expect(near(ngerulmud.longitude, 134.6238))
+        let palau = CityOverview.make(best: ngerulmud, others: [])
+        #expect(palau.fact == "首都")
+        #expect(palau.populationText == nil)
+        #expect(palau.continent == "大洋洲")
+        #expect(near(palau.latitude, 7.50077))
+        #expect(near(palau.longitude, 134.6238))
+    }
+
+    @Test("Continent and language come from the city")
+    func cityLocale() async throws {
+        let catalog = await WorldClockCatalog.shared.value
+
+        let montreal = try #require(catalog.cityMatches(named: "蒙特利尔")?.best)
+        let montrealCard = CityOverview.make(best: montreal, others: [])
+        #expect(montrealCard.fact == "主要语言：法语")
+        #expect(montrealCard.continent == "北美洲")
+        #expect(CityFacts.language(latitude: 45.50884, longitude: -73.58781, countryCode: "CA") == "法语")
+
+        for name in ["魁北克市", "拉瓦勒", "加蒂诺"] {
+            let city = try #require(catalog.cityMatches(named: name)?.best)
+            #expect(CityOverview.make(best: city, others: []).fact == "主要语言：法语", "\(name) speaks French")
+        }
+        let calgary = try #require(catalog.cityMatches(named: "卡尔加里")?.best)
+        #expect(CityOverview.make(best: calgary, others: []).fact == "主要语言：英语")
+        let ottawa = try #require(catalog.cityMatches(named: "渥太华")?.best)
+        #expect(ottawa.isCapital)
+        #expect(CityOverview.make(best: ottawa, others: []).fact == "首都")
+        #expect(CityOverview.make(best: ottawa, others: []).continent == "北美洲")
+
+        let vladivostok = try #require(catalog.cityMatches(named: "海参崴")?.best)
+        #expect(vladivostok.zone.identifier == "Asia/Vladivostok")
+        let vladivostokCard = CityOverview.make(best: vladivostok, others: [])
+        #expect(vladivostokCard.continent == "亚洲")
+        #expect(vladivostokCard.identityLine == "Vladivostok · 俄罗斯 · 亚洲")
+        #expect(vladivostokCard.fact == "主要语言：俄语")
+
+        for name in ["新西伯利亚", "伊尔库茨克", "伯力", "叶卡捷琳堡"] {
+            let city = try #require(catalog.cityMatches(named: name)?.best)
+            #expect(CityOverview.make(best: city, others: []).continent == "亚洲", "\(name) is in Asia")
+        }
+        let moscow = try #require(catalog.cityMatches(named: "莫斯科")?.best)
+        #expect(CityOverview.make(best: moscow, others: []).continent == "欧洲")
+        // Perm is on Asia/Yekaterinburg, west of 60°E, and the card keeps it in Europe.
+        let perm = try #require(catalog.cityMatches(named: "彼尔姆")?.best)
+        #expect(perm.zone.identifier == "Asia/Yekaterinburg")
+        #expect((perm.longitude ?? 0) < 60)
+        #expect(CityOverview.make(best: perm, others: []).continent == "欧洲")
+
+        let russians = catalog.cities.filter { $0.countryCode == "RU" }
+        let eastOfTheUrals = russians.filter { ($0.longitude ?? 0) > 60 }
+        #expect(eastOfTheUrals.count == 19)
+        #expect(eastOfTheUrals.allSatisfy { CityOverview.make(best: $0, others: []).continent == "亚洲" })
+        let westOfTheUrals = russians.filter { ($0.longitude ?? 0) <= 60 }
+        #expect(westOfTheUrals.allSatisfy { CityOverview.make(best: $0, others: []).continent == "欧洲" })
+
+        let istanbul = try #require(catalog.cityMatches(named: "伊斯坦布尔")?.best)
+        #expect(istanbul.zone.identifier == "Europe/Istanbul")
+        #expect(CityOverview.make(best: istanbul, others: []).continent == "欧洲")
+        let ankara = try #require(catalog.cityMatches(named: "安卡拉")?.best)
+        #expect(ankara.isCapital)
+        #expect(CityOverview.make(best: ankara, others: []).continent == "亚洲")
+        let izmir = try #require(catalog.cityMatches(named: "伊兹密尔")?.best)
+        #expect(CityOverview.make(best: izmir, others: []).continent == "亚洲")
+    }
+
     @Test("Open-Meteo fixtures decode the current reading and reject a body without it")
     func weatherFixtures() throws {
         let current = try CityWeather.decode(fixture("open-meteo-current.json"))

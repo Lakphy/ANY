@@ -194,7 +194,9 @@ nonisolated struct WorldClockCatalog: Sendable {
         for line in text.split(whereSeparator: \.isNewline) {
             guard !line.hasPrefix("#") else { continue }
             let fields = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
-            guard fields.count >= 5, let population = Int(fields[1]), population > 0,
+            // A capital GeoNames does not size still has coordinates. Population 0 is kept so the
+            // card can omit the population line without dropping the capital flag or the weather fix.
+            guard fields.count >= 5, let population = Int(fields[1]), population >= 0,
                   let latitude = Double(fields[2]), let longitude = Double(fields[3]) else { continue }
             profiles[fields[0]] = CityProfile(
                 population: population, latitude: latitude, longitude: longitude, isCapital: fields[4] == "1"

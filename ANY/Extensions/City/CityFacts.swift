@@ -11,16 +11,45 @@ nonisolated enum CityFacts {
 
     static var countryCodes: Set<String> { Set(countries.keys) }
 
-    static func continent(for countryCode: String) -> String? {
-        countries[countryCode]?.continent
+    /// Continent of this city, from where it sits. The country label is only the baseline:
+    /// east of the Urals is Asia, and the European side of the Bosphorus is Europe.
+    static func continent(latitude: Double?, longitude: Double?, countryCode: String) -> String? {
+        guard var continent = countries[countryCode]?.continent else { return nil }
+        if let longitude, continent == "欧洲", longitude > 60 {
+            continent = "亚洲"
+        }
+        if let latitude, let longitude, isEuropeanSideOfTheBosphorus(latitude, longitude) {
+            continent = "欧洲"
+        }
+        return continent
     }
 
-    /// One distinctive fact: a known landmark, otherwise the capital role, otherwise the main language.
-    static func fact(id: String, isCapital: Bool, countryCode: String) -> String? {
+    /// Primary language of this city. A city in its own language area uses that; other cities
+    /// use the language recorded for their country, which is the language of the city there.
+    static func language(latitude: Double?, longitude: Double?, countryCode: String) -> String? {
+        if let latitude, let longitude, isQuebec(latitude, longitude) {
+            return "法语"
+        }
+        return countries[countryCode]?.language
+    }
+
+    /// One distinctive fact: a known landmark, otherwise the capital role, otherwise the city's language.
+    static func fact(id: String, isCapital: Bool, language: String?) -> String? {
         if let landmark = landmarks[id] { return landmark }
         if isCapital { return "首都" }
-        if let language = countries[countryCode]?.language { return "主要语言：\(language)" }
+        if let language, !language.isEmpty { return "主要语言：\(language)" }
         return nil
+    }
+
+    /// Turkish Thrace and Istanbul's European districts lie west of the Bosphorus (about 29°E)
+    /// and north of the Marmara. Anatolia, including İzmir, stays outside this box.
+    private static func isEuropeanSideOfTheBosphorus(_ latitude: Double, _ longitude: Double) -> Bool {
+        latitude >= 40.90 && latitude <= 42.20 && longitude >= 26 && longitude <= 29
+    }
+
+    /// Quebec's catalog cities sit north of the Ottawa River. Ottawa is just south of 45.45°N.
+    private static func isQuebec(_ latitude: Double, _ longitude: Double) -> Bool {
+        latitude >= 45.45 && latitude <= 52 && longitude >= -80 && longitude <= -57
     }
 
     static func populationText(_ population: Int) -> String? {

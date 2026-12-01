@@ -1,6 +1,7 @@
 """Rebuild the bundled catalog from GeoNames cities15000.zip and alternateNamesV2.zip.
 
 Also rewrites city-profiles.tsv (population, coordinates, and capital flag) beside the catalog.
+Population may be 0. Those rows still carry coordinates and the capital flag.
 
 Download both archives from https://download.geonames.org/export/dump/ and pass
 their paths in that order. Requires Python 3 and ICU's uconv on PATH.
