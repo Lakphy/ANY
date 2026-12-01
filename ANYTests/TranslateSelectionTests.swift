@@ -45,4 +45,41 @@ struct TranslateSelectionTests {
         let stillLoading = TranslationSelectionSession.displayOrder(of: [.google, .ai]) { _ in false }
         #expect(stillLoading == [.google, .ai])
     }
+
+    @Test("The default highlight stays on the first translation when a failure sorts to the end")
+    func defaultSelectionStaysOnFirstTranslation() {
+        let services = makeIsolatedServices()
+        let ext = TranslateExtension(storage: services.storage(for: "translate"))
+        let configuration = LanguageModelConfiguration(api: .chatCompletions, baseURL: "", apiKey: "sk-test", model: "gpt-4o")
+        let ai = AITranslationSession(text: "春节", source: .french, target: .chinese, configuration: configuration)
+        ai.restore(Translation(text: "春节", source: .french, target: .chinese, service: .ai))
+
+        let session = TranslationSelectionSession(
+            ext: ext,
+            host: SpyExtensionHost(),
+            text: "春节",
+            entries: [TranslationSelectionSession.Entry(service: .google, outcome: .loading)],
+            aiSession: ai
+        )
+        #expect(session.rows == [.google, .ai])
+        #expect(session.selected == .google)
+
+        // 法语 → 简体中文: Google is rate-limited after AI already translated 春节.
+        session.receive(
+            .failure(TranslationError.rejected(.google, status: 429, message: nil, usedAPIKey: false)),
+            for: .google
+        )
+
+        #expect(session.rows == [.ai, .google])
+        #expect(session.selected == .ai)
+        guard case .failure(let message, needsConfiguration: false) = session.outcome(for: .google) else {
+            Issue.record("Google's rate-limit error should stay visible")
+            return
+        }
+        #expect(message == "免费接口请求过于频繁，稍后再试或填写 API Key")
+
+        // The error is the next card down, so the user does not have to arrow up past it.
+        #expect(session.moveSelection(by: 1))
+        #expect(session.selected == .google)
+    }
 }

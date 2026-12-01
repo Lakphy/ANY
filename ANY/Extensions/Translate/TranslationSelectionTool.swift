@@ -24,7 +24,27 @@ final class TranslationSelectionSession: SelectionSession {
     private(set) var sourceOverride: TranslationLanguage?
     private(set) var entries: [Entry] = []
     private(set) var aiSession: AITranslationSession?
-    var selected: TranslationService?
+    /// The card the highlight is pinned to. A failure that sorts downward does not keep the
+    /// default highlight; that stays on the first translation until the pointer or arrow keys choose.
+    private var chosenService: TranslationService?
+    @ObservationIgnored private var userMovedSelection = false
+    var selected: TranslationService? {
+        get {
+            if userMovedSelection, let chosenService, rows.contains(chosenService) {
+                return chosenService
+            }
+            if let chosenService, rows.contains(chosenService), !isFailedResult(chosenService) {
+                return chosenService
+            }
+            return rows.first { result(for: $0) != nil }
+                ?? rows.first { !isFailedResult($0) }
+                ?? rows.first
+        }
+        set {
+            userMovedSelection = true
+            chosenService = newValue
+        }
+    }
     private(set) var copied: TranslationService?
 
     @ObservationIgnored private let ext: TranslateExtension
@@ -42,6 +62,25 @@ final class TranslationSelectionSession: SelectionSession {
         self.text = context.selection.text
         self.target = ext.preferences.automaticTarget(for: context.selection.text)
         start()
+    }
+
+    /// Presents provider cards without sending requests. The highlight starts on the first card,
+    /// the same default a new popup uses before a failure sorts downward.
+    init(
+        ext: TranslateExtension,
+        host: any ExtensionHost,
+        text: String,
+        entries: [Entry],
+        aiSession: AITranslationSession?
+    ) {
+        self.ext = ext
+        self.host = host
+        self.text = text
+        self.entries = entries
+        self.aiSession = aiSession
+        self.target = ext.preferences.automaticTarget(for: text)
+        let services = entries.map(\.service) + (aiSession == nil ? [] : [TranslationService.ai])
+        chosenService = services.first
     }
 
     // MARK: - SelectionSession
@@ -238,8 +277,9 @@ final class TranslationSelectionSession: SelectionSession {
         aiSession = ext.aiConfiguration.map {
             ext.aiSession(for: text, from: source, to: target, configuration: $0)
         }
-        if selected == nil || !rows.contains(selected!) {
-            selected = rows.first
+        if chosenService.map({ rows.contains($0) }) != true {
+            userMovedSelection = false
+            chosenService = rows.first
         }
 
         let ext = ext
@@ -262,7 +302,7 @@ final class TranslationSelectionSession: SelectionSession {
         }
     }
 
-    private func receive(_ result: Result<Translation, any Error>, for service: TranslationService) {
+    func receive(_ result: Result<Translation, any Error>, for service: TranslationService) {
         guard let index = entries.firstIndex(where: { $0.service == service }) else { return }
         let outcome: Outcome
         switch result {
