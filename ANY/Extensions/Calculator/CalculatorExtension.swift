@@ -8,7 +8,7 @@ final class CalculatorExtension: ANYExtension {
     let manifest = ExtensionManifest(
         id: "calculator",
         title: "计算器",
-        subtitle: "在搜索框中直接计算数学表达式",
+        subtitle: "在搜索框中计算，并换算单位、日期、百分比和复利",
         icon: .symbol("plus.forwardslash.minus")
     )
 
@@ -16,6 +16,7 @@ final class CalculatorExtension: ANYExtension {
 
     let maximumFractionDigitsPref: Preference<Int>
     let usesGroupingSeparatorPref: Preference<Bool>
+    let pixelsPerRemPref: Preference<Int>
 
     var maximumFractionDigits: Int {
         get { maximumFractionDigitsPref.value }
@@ -27,9 +28,16 @@ final class CalculatorExtension: ANYExtension {
         set { usesGroupingSeparatorPref.value = newValue }
     }
 
+    /// Pixels in 1 rem or 1 em. Matches the Raycast calculator default of 16.
+    var pixelsPerRem: Int {
+        get { pixelsPerRemPref.value }
+        set { pixelsPerRemPref.value = newValue }
+    }
+
     init(storage: ExtensionStorage = ExtensionStorage(extensionID: "calculator")) {
         maximumFractionDigitsPref = storage.preference("maximumFractionDigits", default: 10)
         usesGroupingSeparatorPref = storage.preference("usesGroupingSeparator", default: true)
+        pixelsPerRemPref = storage.preference("pixelsPerRem", default: 16)
     }
 
     func activate(context: ExtensionContext) {
@@ -42,6 +50,11 @@ final class CalculatorExtension: ANYExtension {
             symbol: "plus.forwardslash.minus",
             relevance: { selection in
                 let text = selection.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                let probe = NaturalContext(
+                    now: Date(), timeZone: .current, maximumFractionDigits: 10,
+                    usesGroupingSeparator: false, pixelsPerRem: 16
+                )
+                if let score = NaturalCalculator.selectionScore(for: text, context: probe) { return score }
                 guard ExpressionEvaluator.looksLikeExpression(text),
                       let value = try? ExpressionEvaluator.evaluate(text),
                       value.isFinite
@@ -58,6 +71,9 @@ final class CalculatorExtension: ANYExtension {
         let expression = query.text
         if let function = ExpressionEvaluator.functionOfX(expression) {
             return [plotItem(for: function)]
+        }
+        if let natural = naturalAnswer(for: expression) {
+            return [naturalItem(natural, expression: expression)]
         }
         guard ExpressionEvaluator.looksLikeExpression(expression),
               let value = try? ExpressionEvaluator.evaluate(expression),
@@ -82,6 +98,40 @@ final class CalculatorExtension: ANYExtension {
                 card: AnyView(CalculationCard(expression: expression, result: display))
             ),
         ]
+    }
+
+    private func naturalContext() -> NaturalContext {
+        NaturalContext(
+            now: Date(),
+            timeZone: .current,
+            maximumFractionDigits: maximumFractionDigits,
+            usesGroupingSeparator: usesGroupingSeparator,
+            pixelsPerRem: Double(max(pixelsPerRem, 1))
+        )
+    }
+
+    fileprivate func naturalAnswer(for expression: String) -> NaturalAnswer? {
+        NaturalCalculator.evaluate(expression, context: naturalContext())
+    }
+
+    private func naturalItem(_ answer: NaturalAnswer, expression: String) -> ResultItem {
+        var actions = [
+            ItemAction.copy(answer.copyText, title: "复制结果", shortcut: nil),
+            ItemAction.copy("\(expression) = \(answer.copyText)", title: "复制算式"),
+            ItemAction("用结果继续计算", systemImage: "arrow.turn.down.right") { _ in .setQuery(answer.copyText) },
+        ]
+        if let swap = answer.swapQuery {
+            actions.append(ItemAction("对调单位", systemImage: "arrow.left.arrow.right") { _ in .setQuery(swap) })
+        }
+        return ResultItem(
+            id: "result",
+            title: answer.title,
+            subtitle: "= \(expression)",
+            icon: manifest.icon,
+            kind: .instant(score: 1000),
+            actions: actions,
+            card: AnyView(CalculationCard(expression: expression, result: answer.title))
+        )
     }
 
     private func plotItem(for function: String) -> ResultItem {
@@ -131,7 +181,12 @@ private final class CalculatorSelectionSession: SelectionSession {
     init(ext: CalculatorExtension?, context: SelectionContext) {
         let expr = context.selection.text.trimmingCharacters(in: .whitespacesAndNewlines)
         self.expression = expr
-        if let value = try? ExpressionEvaluator.evaluate(expr), value.isFinite {
+        if let natural = ext?.naturalAnswer(for: expr) ?? NaturalCalculator.evaluate(expr, context: NaturalContext(
+            now: Date(), timeZone: .current, maximumFractionDigits: 10, usesGroupingSeparator: false, pixelsPerRem: 16
+        )) {
+            self.display = natural.title
+            self.raw = natural.copyText
+        } else if let value = try? ExpressionEvaluator.evaluate(expr), value.isFinite {
             self.display = ext?.format(value, forDisplay: true) ?? String(value)
             self.raw = ext?.format(value, forDisplay: false) ?? String(value)
         } else {
@@ -179,11 +234,14 @@ private struct CalculatorSettingsView: View {
                 }
             }
             Toggle("显示千位分隔符", isOn: $ext.usesGroupingSeparator)
+            Stepper(value: $ext.pixelsPerRem, in: 1...128) {
+                Text("1 rem = \(ext.pixelsPerRem) px")
+            }
             LabeledContent("示例", value: ext.format(1_234_567.891_234_5, forDisplay: true))
         } header: {
             Text("结果格式")
         } footer: {
-            Text("支持 + − × ÷ ^ %、括号，以及 sqrt、sin、cos、log、ln、π 等。复制结果时始终不带分隔符。")
+            Text("支持四则、函数和函数图像，以及单位换算、日期与时长、百分比、小费、税和复利。复制结果时不带千分位。")
                 .foregroundStyle(.secondary)
         }
     }

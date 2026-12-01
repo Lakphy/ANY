@@ -116,6 +116,9 @@
 		C4E7A1B2D3F6478091AB0012 /* SystemHardware.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E7A1B2D3F6478091AB0002 /* SystemHardware.swift */; };
 		C4E7A1B2D3F6478091AB0013 /* SystemControlsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E7A1B2D3F6478091AB0003 /* SystemControlsTests.swift */; };
 		D95D62D23CFF571FCD7BB7F5 /* SystemActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4DBBDFD3C85830A2F376D71 /* SystemActions.swift */; };
+		C4E1A001B2C3D4E5F6071822 /* NaturalCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E1A001B2C3D4E5F6071821 /* NaturalCalculator.swift */; };
+		C4E1A001B2C3D4E5F6071824 /* CalculatorQuantities.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E1A001B2C3D4E5F6071823 /* CalculatorQuantities.swift */; };
+		C4E1A001B2C3D4E5F6071826 /* CalculatorNaturalLanguageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E1A001B2C3D4E5F6071825 /* CalculatorNaturalLanguageTests.swift */; };
 		DB72B12C7D9C1A1AE0665015 /* CalculatorExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77980EB80E3EF8AC2DB4BA28 /* CalculatorExtension.swift */; };
 		DDE918BC9B4C508D4DB50441 /* BuiltinExtensionsContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94D6DD6DE3C8451645F57729 /* BuiltinExtensionsContractTests.swift */; };
 		E3816C579F3FF7F73D5DD680 /* LanguageModelClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58F0C57BE5302D7D4411FEEC /* LanguageModelClient.swift */; };
@@ -250,6 +253,9 @@
 		7241FB69DAE7D375889DC0DC /* SearchEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchEngine.swift; sourceTree = "<group>"; };
 		771C3F2D01A1AA68E19435D8 /* Capability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Capability.swift; sourceTree = "<group>"; };
 		77980EB80E3EF8AC2DB4BA28 /* CalculatorExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorExtension.swift; sourceTree = "<group>"; };
+		C4E1A001B2C3D4E5F6071821 /* NaturalCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NaturalCalculator.swift; sourceTree = "<group>"; };
+		C4E1A001B2C3D4E5F6071823 /* CalculatorQuantities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorQuantities.swift; sourceTree = "<group>"; };
+		C4E1A001B2C3D4E5F6071825 /* CalculatorNaturalLanguageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorNaturalLanguageTests.swift; sourceTree = "<group>"; };
 		78BE5E5414400A3CC48E5418 /* WorldClockTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldClockTests.swift; sourceTree = "<group>"; };
 		C4E0B11E0A11000000000001 /* EmojiCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiCatalog.swift; sourceTree = "<group>"; };
 		C4E0B11E0A11000000000002 /* EmojiLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiLibrary.swift; sourceTree = "<group>"; };
@@ -515,6 +521,7 @@
 			children = (
 				94D6DD6DE3C8451645F57729 /* BuiltinExtensionsContractTests.swift */,
 				B7E1A91C4D2F4A0E8C6B11A7 /* ClipboardTests.swift */,
+				C4E1A001B2C3D4E5F6071825 /* CalculatorNaturalLanguageTests.swift */,
 				B0FD5D9B1202B6363EE9A344 /* CapabilityAndLifecycleTests.swift */,
 				C4E7A1B2D3F6478091AB0003 /* SystemControlsTests.swift */,
 				A2CC2970DD5A02481D0B0100 /* CurrencyTests.swift */,
@@ -547,8 +554,10 @@
 			isa = PBXGroup;
 			children = (
 				77980EB80E3EF8AC2DB4BA28 /* CalculatorExtension.swift */,
+				C4E1A001B2C3D4E5F6071823 /* CalculatorQuantities.swift */,
 				BBA30728E4F2155A8A345514 /* ExpressionEvaluator.swift */,
 				431D0AC3C8129F82D368FFEE /* FunctionPlotCard.swift */,
+				C4E1A001B2C3D4E5F6071821 /* NaturalCalculator.swift */,
 			);
 			path = Calculator;
 			sourceTree = "<group>";
@@ -929,6 +938,8 @@
 				0D349D9DE859DBBEBBDDE1B9 /* ApplicationsExtension.swift in Sources */,
 				2BCD3CD24377802FB097C56B /* BuiltinExtensions.swift in Sources */,
 				DB72B12C7D9C1A1AE0665015 /* CalculatorExtension.swift in Sources */,
+				C4E1A001B2C3D4E5F6071824 /* CalculatorQuantities.swift in Sources */,
+				C4E1A001B2C3D4E5F6071822 /* NaturalCalculator.swift in Sources */,
 				16BF4B0AB5C52BDD1C1BF51D /* Capability.swift in Sources */,
 				75197AAC0A4E7D408BC6BCCA /* CapabilityRegistry.swift in Sources */,
 				A88D7D8FD5D537C7562DA48B /* CardHeader.swift in Sources */,
@@ -1039,6 +1050,7 @@
 				DDE918BC9B4C508D4DB50441 /* BuiltinExtensionsContractTests.swift in Sources */,
 				B7E1A91C4D2F4A0E8C6B11A8 /* ClipboardTests.swift in Sources */,
 				C4E7A1B2D3F6478091AB0013 /* SystemControlsTests.swift in Sources */,
+				C4E1A001B2C3D4E5F6071826 /* CalculatorNaturalLanguageTests.swift in Sources */,
 				B9BA2C6EC14A90F488EC222D /* CapabilityAndLifecycleTests.swift in Sources */,
 				9A84D4BF897DEF8DEDD1AB80 /* CurrencyTests.swift in Sources */,
 				C030FC807161B73E78232B2E /* ColorPickerTests.swift in Sources */,
