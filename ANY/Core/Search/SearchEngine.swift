@@ -203,19 +203,11 @@ final class SearchEngine: ListDataSource {
     // MARK: - Commands & Aliases
 
     private func registeredCommandItems() -> [(item: ResultItem, aliases: [String])] {
-        capabilities.commands.compactMap { registered in
+        capabilities.commands.map { registered in
             let descriptor = registered.descriptor
-            guard commands.isEnabled(registered.qualifiedID, canBeDisabled: descriptor.canBeDisabled) else {
-                return nil
-            }
             let aliases = commands.allAliases(for: registered.qualifiedID, descriptor: descriptor)
-            let hotKey = commands.hotKey(for: registered.qualifiedID)
             let primaryAlias = commands.alias(for: registered.qualifiedID, default: descriptor.defaultAlias)
-
-            var accessoryParts: [String] = []
-            if !primaryAlias.isEmpty { accessoryParts.append(primaryAlias) }
-            if let hotKey { accessoryParts.append(hotKey.displayText) }
-            let accessory = accessoryParts.isEmpty ? nil : accessoryParts.joined(separator: "  ")
+            let accessory = primaryAlias.isEmpty ? nil : primaryAlias
 
             let action = ItemAction(
                 descriptor.actionTitle ?? descriptor.title,
@@ -253,9 +245,7 @@ final class SearchEngine: ListDataSource {
         var matches: [ResultItem] = []
         for registered in capabilities.commands {
             let descriptor = registered.descriptor
-            guard descriptor.argument != nil,
-                  commands.isEnabled(registered.qualifiedID, canBeDisabled: descriptor.canBeDisabled)
-            else { continue }
+            guard descriptor.argument != nil else { continue }
 
             let aliases = commands.allAliases(for: registered.qualifiedID, descriptor: descriptor)
             guard aliases.contains(where: { $0.lowercased() == prefix }) else { continue }

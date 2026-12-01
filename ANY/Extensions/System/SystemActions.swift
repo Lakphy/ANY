@@ -24,25 +24,29 @@ enum SystemActions {
         NSWorkspace.shared.open(URL(filePath: "/System/Library/CoreServices/ScreenSaverEngine.app"))
     }
 
-    static func toggleDarkMode() throws {
-        try runAppleScript("""
+    static func toggleDarkMode() async throws {
+        try await runAppleScript(target: "com.apple.systemevents", """
         tell application "System Events" to tell appearance preferences to set dark mode to not dark mode
         """)
     }
 
-    static func emptyTrash() throws {
-        try runAppleScript(#"tell application "Finder" to empty trash"#)
+    static func emptyTrash() async throws {
+        try await runAppleScript(target: "com.apple.finder", #"tell application "Finder" to empty trash"#)
     }
 
-    static func restart() throws {
-        try runAppleScript(#"tell application "System Events" to restart"#)
+    static func restart() async throws {
+        try await runAppleScript(target: "com.apple.systemevents", #"tell application "System Events" to restart"#)
     }
 
-    static func shutDown() throws {
-        try runAppleScript(#"tell application "System Events" to shut down"#)
+    static func shutDown() async throws {
+        try await runAppleScript(target: "com.apple.systemevents", #"tell application "System Events" to shut down"#)
     }
 
-    private static func runAppleScript(_ source: String) throws {
+    private static func runAppleScript(target: String, _ source: String) async throws {
+        try await Permissions.startTarget(target)
+        guard Permissions.automation(target) == noErr else {
+            throw AppleScriptError(message: "请在 ANY 设置的「权限」中配置自动化。")
+        }
         var errorInfo: NSDictionary?
         NSAppleScript(source: source)?.executeAndReturnError(&errorInfo)
         if let errorInfo {

@@ -5,6 +5,7 @@ enum BuiltinExtensions {
             ApplicationsExtension(),
             ClipboardExtension(),
             SystemExtension(),
+            FanControlExtension(),
             CalculatorExtension(),
             TranslateExtension(),
             WebSearchExtension(),

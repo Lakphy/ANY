@@ -13,7 +13,6 @@ final class AppCoordinator {
     private lazy var selection = SelectionController(settings: settings, capabilities: services.capabilities, host: self)
 
     private static let launcherHotKeyID = "launcher.toggle"
-    private static let commandHotKeyPrefix = "command."
 
     init() {
         self.registry = ExtensionRegistry(services: services)
@@ -21,12 +20,26 @@ final class AppCoordinator {
     }
 
     func start() {
-        registry.onCapabilitiesChanged = { [weak self] in self?.syncCommandHotKeys() }
-        services.commands.onHotKeyChange = { [weak self] commandID, hotKey in
-            self?.updateCommandHotKey(commandID: commandID, hotKey: hotKey, notifyOnFailure: true)
-        }
         registry.activateEnabled(host: self)
         registerLauncherHotKey()
+        Task {
+            let system = registry.isEnabled("system")
+            let fans = registry.isEnabled("fan-control")
+            let clipboard = registry.isEnabled("clipboard")
+            var missingAutomation = false
+            if system {
+                for id in Permissions.targets {
+                    try? await Permissions.startTarget(id)
+                    if await Task.detached(operation: { Permissions.automation(id) }).value != noErr { missingAutomation = true }
+                }
+            }
+            if missingAutomation || !SelectionReader.hasAccess(prompt: false)
+                || (fans && Permissions.fan.status != .enabled)
+                || (clipboard && NSPasteboard.general.accessBehavior != .alwaysAllow) {
+                openSettings(pageID: "permissions")
+                await Permissions.beginInitialSetup(fans: fans, system: system, clipboard: clipboard)
+            }
+        }
         settings.onHotKeyChange = { [weak self] in self?.registerLauncherHotKey() }
     }
 
@@ -38,7 +51,7 @@ final class AppCoordinator {
 
     @discardableResult
     func handleURL(_ url: URL) -> Bool {
-        services.capabilities.route(url: url, host: self, commands: services.commands)
+        services.capabilities.route(url: url, host: self)
     }
 
     private func registerLauncherHotKey() {
@@ -46,45 +59,6 @@ final class AppCoordinator {
         if !services.hotKeys.register(id: Self.launcherHotKeyID, hotKey: hotKey, handler: { [weak self] in
             self?.handleHotKey()
         }) {
-            toasts.show(Toast(message: "快捷键 \(hotKey.displayText) 注册失败，可能已被占用", style: .warning))
-        }
-    }
-
-    private func syncCommandHotKeys() {
-        // Re-sync all registered command hotkeys; drop any belonging to disabled extensions or commands.
-        let activeCommandIDs = Set(services.capabilities.commands.compactMap { entry -> String? in
-            services.commands.isEnabled(entry.qualifiedID, canBeDisabled: entry.descriptor.canBeDisabled)
-                ? entry.qualifiedID
-                : nil
-        })
-
-        for (commandID, hotKey) in services.commands.hotKeys {
-            if activeCommandIDs.contains(commandID) {
-                updateCommandHotKey(commandID: commandID, hotKey: hotKey, notifyOnFailure: false)
-            } else {
-                services.hotKeys.unregister(id: Self.commandHotKeyPrefix + commandID)
-            }
-        }
-    }
-
-    private func updateCommandHotKey(commandID: String, hotKey: HotKey?, notifyOnFailure: Bool) {
-        let registrationID = Self.commandHotKeyPrefix + commandID
-        guard let hotKey,
-              let registered = services.capabilities.command(qualifiedID: commandID),
-              services.commands.isEnabled(commandID, canBeDisabled: registered.descriptor.canBeDisabled)
-        else {
-            services.hotKeys.unregister(id: registrationID)
-            return
-        }
-
-        if services.hotKeys.registeredHotKey(for: registrationID) == hotKey {
-            return
-        }
-
-        let ok = services.hotKeys.register(id: registrationID, hotKey: hotKey) { [weak self] in
-            self?.invoke(commandID: commandID, argument: nil)
-        }
-        if !ok && notifyOnFailure {
             toasts.show(Toast(message: "快捷键 \(hotKey.displayText) 注册失败，可能已被占用", style: .warning))
         }
     }
@@ -135,9 +109,7 @@ extension AppCoordinator: ExtensionHost {
     }
 
     func invoke(commandID: String, argument: String?) {
-        guard let registered = services.capabilities.command(qualifiedID: commandID),
-              services.commands.isEnabled(commandID, canBeDisabled: registered.descriptor.canBeDisabled)
-        else { return }
+        guard let registered = services.capabilities.command(qualifiedID: commandID) else { return }
 
         let descriptor = registered.descriptor
 

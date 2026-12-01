@@ -17,7 +17,7 @@ final class SystemExtension: ANYExtension {
                 SystemActions.sleep()
             },
             command("toggle-appearance", "切换深色模式", symbol: "circle.lefthalf.filled", keywords: ["dark mode", "appearance", "theme"]) {
-                try SystemActions.toggleDarkMode()
+                try await SystemActions.toggleDarkMode()
             },
             command("screen-saver", "启动屏幕保护程序", symbol: "sparkles.tv.fill", keywords: ["screen saver"]) {
                 SystemActions.startScreenSaver()
@@ -26,19 +26,19 @@ final class SystemExtension: ANYExtension {
                 "empty-trash", "清空废纸篓", symbol: "trash.fill", keywords: ["empty trash"],
                 confirmation: .init(title: "清空废纸篓？", message: "废纸篓中的项目将被永久删除，此操作无法撤销。", confirmTitle: "清空")
             ) {
-                try SystemActions.emptyTrash()
+                try await SystemActions.emptyTrash()
             },
             command(
                 "restart", "重新启动", symbol: "arrow.clockwise.circle.fill", keywords: ["restart", "reboot"],
                 confirmation: .init(title: "确定要重新启动吗？", message: nil, confirmTitle: "重新启动")
             ) {
-                try SystemActions.restart()
+                try await SystemActions.restart()
             },
             command(
                 "shut-down", "关机", symbol: "power.circle.fill", keywords: ["shut down", "power off"],
                 confirmation: .init(title: "确定要关机吗？", message: nil, confirmTitle: "关机")
             ) {
-                try SystemActions.shutDown()
+                try await SystemActions.shutDown()
             },
         ])
     }
@@ -49,7 +49,7 @@ final class SystemExtension: ANYExtension {
         symbol: String,
         keywords: [String],
         confirmation: ItemAction.Confirmation? = nil,
-        run: @escaping () throws -> Void
+        run: @escaping () async throws -> Void
     ) -> CommandDescriptor {
         CommandDescriptor(
             id: id,
@@ -63,7 +63,7 @@ final class SystemExtension: ANYExtension {
             actionSymbol: "play.fill"
         ) { invocation in
             do {
-                try run()
+                try await run()
             } catch {
                 invocation.host.showToast("执行失败：\(error.localizedDescription)", style: .failure)
             }

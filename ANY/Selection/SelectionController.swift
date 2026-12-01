@@ -9,9 +9,6 @@ final class SelectionController {
     private let capabilities: CapabilityRegistry
     private let popup = SelectionPopupController()
     private var readTask: Task<Void, Never>?
-    /// The system's permission prompt is shown once per launch, the first time it's needed.
-    private var hasPromptedForAccess = false
-
     private static let maxLength = 5000
     private static let log = Logger(subsystem: "com.lakphy.any", category: "selection")
 
@@ -31,8 +28,7 @@ final class SelectionController {
     func handleHotKey(otherwise: @escaping () -> Void) {
         let hasRegisteredTools = !capabilities.selectionTools.isEmpty
         let wantsSelection = settings.hotKeyUsesSelection && hasRegisteredTools
-        let hasAccess = SelectionReader.hasAccess(prompt: wantsSelection && !hasPromptedForAccess)
-        if wantsSelection && !hasAccess { hasPromptedForAccess = true }
+        let hasAccess = SelectionReader.hasAccess(prompt: false)
         guard wantsSelection, hasAccess else {
             Self.log.info("launcher: enabled=\(self.settings.hotKeyUsesSelection) tools=\(self.capabilities.selectionTools.count) accessibility=\(hasAccess)")
             popup.close()

@@ -18,7 +18,7 @@ extension ItemAction {
         ItemAction("粘贴到当前应用", systemImage: "doc.on.clipboard") { context in
             Pasteboard.copy(text)
             context.host.hideLauncher()
-            if Pasteboard.canSimulatePaste(prompt: true) {
+            if Pasteboard.canSimulatePaste(prompt: false) {
                 await Pasteboard.simulatePaste()
             } else {
                 context.host.showToast("已复制。授予辅助功能权限后可直接粘贴", style: .info)

@@ -19,6 +19,7 @@ struct BuiltinExtensionsContractTests {
 
         #expect(services.capabilities.command(qualifiedID: "any/settings") != nil)
         #expect(services.capabilities.command(qualifiedID: "system/lock-screen") != nil)
+        #expect(services.capabilities.command(qualifiedID: "fan-control/open") != nil)
         #expect(services.capabilities.command(qualifiedID: "clipboard/history") != nil)
         #expect(services.capabilities.command(qualifiedID: "translate/open") != nil)
 
@@ -94,7 +95,7 @@ struct BuiltinExtensionsContractTests {
 
         // Deep link `any://extensions/translate?text=hello` opens TranslateDataSource with initialQuery
         let url = URL(string: "any://extensions/translate?text=hello")!
-        #expect(services.capabilities.route(url: url, host: host, commands: services.commands))
+        #expect(services.capabilities.route(url: url, host: host))
         #expect(host.openedSources.count == 1)
         #expect(host.openedSources[0].source.initialQuery == "hello")
 

@@ -256,11 +256,6 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
 
     /// Returns true when the event was consumed by the launcher.
     private func handle(_ event: NSEvent) -> Bool {
-        // While a hotkey recorder in Settings is active, let it capture the keystroke directly.
-        if HotKeyRecorderState.isRecording {
-            return false
-        }
-
         // Let the input method handle keys while composing (e.g. Pinyin candidates).
         if let editor = panel.firstResponder as? NSTextView, editor.hasMarkedText() {
             return false

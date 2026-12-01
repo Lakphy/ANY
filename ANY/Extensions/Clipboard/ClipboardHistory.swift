@@ -73,6 +73,7 @@ final class ClipboardHistory {
         lastChangeCount = pasteboard.changeCount
         guard lastChangeCount != Pasteboard.restoredChangeCount else { return }
 
+        guard pasteboard.accessBehavior != .ask, pasteboard.accessBehavior != .alwaysDeny else { return }
         let types = Set(pasteboard.types ?? [])
         if preferences.ignoresSensitiveContent && !types.isDisjoint(with: Self.ignoredTypes) { return }
         guard let text = pasteboard.string(forType: .string),

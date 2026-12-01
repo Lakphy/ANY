@@ -1,0 +1,193 @@
+import Foundation
+
+nonisolated struct FanReading: Identifiable, Equatable, Sendable {
+    let id: Int
+    let actual: Double?
+    let target: Double?
+    let minimum: Int?
+    let maximum: Int?
+    let mode: Int?
+
+    var limits: ClosedRange<Int>? {
+        guard let minimum, let maximum, minimum > 0, maximum >= minimum else { return nil }
+        return minimum...maximum
+    }
+
+    var canSetSpeed: Bool { limits != nil && target != nil && [0, 1, 3].contains(mode) }
+    var isManual: Bool { mode == 1 }
+}
+
+nonisolated enum FanControlError: LocalizedError {
+    case unsupported, outOfRange, busy, alreadyManual, interrupted, temperature, reclaimed, restoreFailed
+
+    var errorDescription: String? {
+        switch self {
+        case .unsupported: "这台 Mac 或所选风扇未提供可用的调速接口。"
+        case .outOfRange: "目标转速超出了该风扇的可设范围。"
+        case .busy: "另一个风扇调速操作正在进行，请稍后再试。"
+        case .alreadyManual: "检测到手动风扇控制。请先恢复系统自动控制。"
+        case .interrupted: "手动调速已结束。"
+        case .temperature: "系统温度压力较高，风扇已交由 macOS 控制。"
+        case .reclaimed: "未能维持目标转速，风扇已交由 macOS 控制。"
+        case .restoreFailed: "未能确认已恢复系统自动控制，请再次尝试恢复。"
+        }
+    }
+}
+
+nonisolated protocol FanSMC {
+    func key(_ name: String) throws -> AppleSMC.Key
+    func optionalKey(_ name: String) throws -> AppleSMC.Key?
+    func read(_ key: AppleSMC.Key) throws -> Double
+    func write(_ value: Int, to key: AppleSMC.Key) throws
+}
+
+extension AppleSMC: FanSMC {}
+
+nonisolated struct FanHardware {
+    static let sessionDuration: Duration = .seconds(300)
+
+    private let smc: any FanSMC
+
+    init(smc: any FanSMC) { self.smc = smc }
+    init() throws { self.init(smc: try AppleSMC()) }
+
+    func readings() throws -> [FanReading] {
+        try fanIndices().map { index in
+            let mode = try? modeKey(index)
+            let target = try? smc.key(fanKey(index, "Tg"))
+            return FanReading(
+                id: index,
+                actual: try? smc.read(smc.key(fanKey(index, "Ac"))),
+                target: target.flatMap { try? smc.read($0) },
+                minimum: rpmLimit(try? smc.read(smc.key(fanKey(index, "Mn"))), rounding: .up),
+                maximum: rpmLimit(try? smc.read(smc.key(fanKey(index, "Mx"))), rounding: .down),
+                mode: mode.flatMap { try? Int(exactly: smc.read($0)) }
+            )
+        }
+    }
+
+    func runManual(fan index: Int, rpm: Int, checkSession: () throws -> Void) throws {
+        let fans = try readings()
+        guard let fan = fans.first(where: { $0.id == index }), fan.canSetSpeed, let limits = fan.limits,
+              let mode = try modeKey(index) else { throw FanControlError.unsupported }
+        guard limits.contains(rpm) else { throw FanControlError.outOfRange }
+
+        let target = try smc.key(fanKey(index, "Tg"))
+        // Verify the wire formats before enabling manual mode.
+        _ = try AppleSMC.encode(rpm, key: target)
+        _ = try AppleSMC.encode(0, key: mode)
+        let diagnostic = try smc.optionalKey("Ftst")
+        guard !fans.contains(where: { $0.mode == 1 || $0.mode == 2 }),
+              try (diagnostic.map(smc.read) ?? 0) == 0 else {
+            throw FanControlError.alreadyManual
+        }
+        try checkSession()
+
+        var manualEnabled = false
+        var diagnosticEnabled = false
+        let result = Result {
+            do {
+                try smc.write(1, to: mode)
+                manualEnabled = true
+            } catch SMCError.firmware(_, 0x82) where diagnostic != nil {
+                // Some firmware waits for thermalmonitord to yield after Ftst changes.
+                if let diagnostic {
+                    try smc.write(1, to: diagnostic)
+                    diagnosticEnabled = true
+                }
+                try retryModeWrite(mode, checkSession: checkSession)
+                manualEnabled = true
+            }
+            try smc.write(rpm, to: target)
+            try waitForTarget(rpm, mode: mode, target: target, checkSession: checkSession)
+
+            let clock = ContinuousClock()
+            let end = clock.now + Self.sessionDuration
+            while clock.now < end {
+                Thread.sleep(forTimeInterval: 0.4)
+                try checkSession()
+                guard try targetMatches(rpm, mode: mode, target: target) else { throw FanControlError.reclaimed }
+            }
+        }
+
+        if manualEnabled || diagnosticEnabled {
+            try returnToSystem(modes: manualEnabled ? [mode] : [], diagnostic: diagnosticEnabled ? diagnostic : nil)
+        }
+        try result.get()
+    }
+
+    func restoreAutomatic() throws {
+        let modes = try fanIndices().compactMap(modeKey)
+        guard !modes.isEmpty else { throw FanControlError.unsupported }
+        try returnToSystem(modes: modes, diagnostic: smc.optionalKey("Ftst"))
+    }
+
+    func isAutomatic(fan index: Int) throws -> Bool {
+        guard let mode = try modeKey(index), isAutomatic(mode) else { return false }
+        return try (smc.optionalKey("Ftst").map(smc.read) ?? 0) == 0
+    }
+
+    private func returnToSystem(modes: [AppleSMC.Key], diagnostic: AppleSMC.Key?) throws {
+        for _ in 0..<12 {
+            for mode in modes where !isAutomatic(mode) {
+                try? smc.write(0, to: mode)
+            }
+            if let diagnostic, (try? smc.read(diagnostic)) != 0 {
+                try? smc.write(0, to: diagnostic)
+            }
+            let diagnosticReleased = diagnostic.map { (try? smc.read($0)) == 0 } ?? true
+            if modes.allSatisfy(isAutomatic) && diagnosticReleased { return }
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        throw FanControlError.restoreFailed
+    }
+
+    private func isAutomatic(_ mode: AppleSMC.Key) -> Bool {
+        guard let value = try? smc.read(mode) else { return false }
+        return value == 0 || value == 3
+    }
+
+    private func retryModeWrite(_ mode: AppleSMC.Key, checkSession: () throws -> Void) throws {
+        let clock = ContinuousClock()
+        let end = clock.now + .seconds(6)
+        while true {
+            try checkSession()
+            do {
+                return try smc.write(1, to: mode)
+            } catch SMCError.firmware(_, 0x82) where clock.now < end {
+                Thread.sleep(forTimeInterval: 0.25)
+            }
+        }
+    }
+
+    private func waitForTarget(_ rpm: Int, mode: AppleSMC.Key, target: AppleSMC.Key, checkSession: () throws -> Void) throws {
+        for _ in 0..<12 {
+            try checkSession()
+            if try targetMatches(rpm, mode: mode, target: target) { return }
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        throw FanControlError.reclaimed
+    }
+
+    private func targetMatches(_ rpm: Int, mode: AppleSMC.Key, target: AppleSMC.Key) throws -> Bool {
+        try smc.read(mode) == 1 && abs(smc.read(target) - Double(rpm)) <= 1
+    }
+
+    private func fanIndices() throws -> Range<Int> {
+        let count = try smc.read(smc.key("FNum"))
+        guard let count = Int(exactly: count), (0...16).contains(count) else { throw SMCError.invalidValue("FNum") }
+        return 0..<count
+    }
+
+    private func modeKey(_ index: Int) throws -> AppleSMC.Key? {
+        try smc.optionalKey(fanKey(index, "Md")) ?? smc.optionalKey(fanKey(index, "md"))
+    }
+
+    private func fanKey(_ index: Int, _ suffix: String) -> String {
+        "F\(String(index, radix: 16, uppercase: true))\(suffix)"
+    }
+
+    private func rpmLimit(_ rpm: Double?, rounding: FloatingPointRoundingRule) -> Int? {
+        rpm.flatMap { Int(exactly: $0.rounded(rounding)) }
+    }
+}

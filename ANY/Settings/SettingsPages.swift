@@ -1,5 +1,3 @@
-import AppKit
-import Carbon.HIToolbox
 import SwiftUI
 
 /// Grouped form that sits directly on the launcher's glass.
@@ -34,13 +32,12 @@ struct GeneralSettingsView: View {
                     }
                 }
             } footer: {
-                Text("在任意位置按下快捷键即可打开 ANY。也可以在各个扩展的设置页面中，为单个命令绑定全局快捷键或别名。")
+                Text("在任意位置按下快捷键即可打开 ANY。")
                     .foregroundStyle(.secondary)
             }
 
             Section {
                 Toggle("有选中文字时在选区旁显示", isOn: $settings.hotKeyUsesSelection)
-                AccessibilityAccessRow()
             } header: {
                 Text("划词")
             } footer: {
@@ -136,7 +133,7 @@ struct AISettingsView: View {
 }
 
 /// System Settings doesn't announce changes to the permission, so it's checked while the row is visible.
-private struct AccessibilityAccessRow: View {
+struct AccessibilityAccessRow: View {
     @State private var isTrusted = SelectionReader.hasAccess(prompt: false)
 
     var body: some View {
@@ -157,8 +154,8 @@ private struct AccessibilityAccessRow: View {
     }
 }
 
-/// Standard page for one extension: enable switch, framework-managed Commands (visibility,
-/// alias, global hotkey), then the extension's own settings sections.
+/// Standard page for one extension: enable switch, framework-managed Command aliases,
+/// then the extension's own settings sections.
 struct ExtensionSettingsPage: View {
     let ext: any ANYExtension
     let registry: ExtensionRegistry
@@ -191,7 +188,7 @@ struct ExtensionSettingsPage: View {
                 } header: {
                     Text("命令")
                 } footer: {
-                    Text("可为每个命令设置开关、快捷别名与全局快捷键。")
+                    Text("在主搜索框中输入别名可快速触发对应命令，留空则不设别名。")
                         .foregroundStyle(.secondary)
                 }
                 .disabled(!isEnabled)
@@ -205,7 +202,7 @@ struct ExtensionSettingsPage: View {
     }
 }
 
-/// Unified row for any registered command: icon, title, inline alias field, global hotkey recorder, and toggle.
+/// Native grouped-form row for any registered command: icon + title on the left, alias field on the right.
 private struct CommandSettingsRow: View {
     let command: CapabilityRegistry.RegisteredCommand
     let store: CommandStore
@@ -213,16 +210,8 @@ private struct CommandSettingsRow: View {
     var body: some View {
         let descriptor = command.descriptor
         let id = command.qualifiedID
-        let enabled = store.isEnabled(id, canBeDisabled: descriptor.canBeDisabled)
 
-        HStack(spacing: Theme.Space.s) {
-            ItemIconView(icon: descriptor.icon, size: Theme.IconSize.small)
-            Text(descriptor.title)
-                .font(Theme.Typography.body)
-                .lineLimit(1)
-
-            Spacer(minLength: Theme.Space.s)
-
+        LabeledContent {
             TextField(
                 "",
                 text: Binding(
@@ -231,128 +220,16 @@ private struct CommandSettingsRow: View {
                 ),
                 prompt: Text("别名")
             )
-            .textFieldStyle(.roundedBorder)
-            .font(Theme.Typography.caption)
-            .frame(width: 64)
-            .disabled(!enabled)
+            .labelsHidden()
+            .multilineTextAlignment(.trailing)
+            .frame(maxWidth: 120)
             .help("在主搜索框中输入此别名快速触发")
-
-            HotKeyRecorderButton(
-                hotKey: Binding(
-                    get: { store.hotKey(for: id) },
-                    set: { store.setHotKey($0, for: id) }
-                )
-            )
-            .disabled(!enabled)
-
-            if descriptor.canBeDisabled {
-                Toggle("", isOn: Binding(
-                    get: { enabled },
-                    set: { store.setEnabled($0, for: id, canBeDisabled: descriptor.canBeDisabled) }
-                ))
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .controlSize(.small)
+        } label: {
+            HStack(spacing: Theme.Space.s) {
+                ItemIconView(icon: descriptor.icon, size: Theme.IconSize.small)
+                Text(descriptor.title)
+                    .lineLimit(1)
             }
-        }
-    }
-}
-
-/// Coordinates with `LauncherWindowController` so keystrokes while recording a hotkey go solely
-/// to the active recorder button instead of triggering launcher navigation.
-enum HotKeyRecorderState {
-    private(set) static var isRecording = false
-
-    static func setRecording(_ recording: Bool) {
-        isRecording = recording
-    }
-}
-
-/// Click-to-record global hotkey button for commands. Press a modifier+key to bind, Esc to cancel,
-/// or ⌫ while recording (or the × button) to clear.
-private struct HotKeyRecorderButton: View {
-    @Binding var hotKey: HotKey?
-
-    @State private var isRecording = false
-    @State private var monitor: Any?
-
-    var body: some View {
-        HStack(spacing: Theme.Space.xxs) {
-            Button {
-                isRecording ? stopRecording() : startRecording()
-            } label: {
-                Text(labelText)
-                    .font(Theme.Typography.caption)
-                    .foregroundStyle(isRecording ? .primary : (hotKey == nil ? .tertiary : .secondary))
-                    .padding(.horizontal, Theme.Space.s)
-                    .frame(minWidth: 72, minHeight: 22)
-                    .background {
-                        let pill = RoundedRectangle(cornerRadius: Theme.Space.xs + 2, style: .continuous)
-                        if isRecording {
-                            pill.fill(.fill.secondary)
-                        } else {
-                            pill.fill(.fill.tertiary)
-                        }
-                    }
-            }
-            .buttonStyle(.plain)
-            .focusable(false)
-            .help(isRecording ? "按下快捷键组合（Esc 取消，⌫ 清除）" : "点击录制全局快捷键")
-
-            if hotKey != nil, !isRecording {
-                Button {
-                    hotKey = nil
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.tertiary)
-                }
-                .buttonStyle(.plain)
-                .focusable(false)
-                .help("清除快捷键")
-            }
-        }
-        .onDisappear { stopRecording() }
-    }
-
-    private var labelText: String {
-        if isRecording { return "按下快捷键…" }
-        return hotKey?.displayText ?? "录制快捷键"
-    }
-
-    private func startRecording() {
-        stopRecording()
-        isRecording = true
-        HotKeyRecorderState.setRecording(true)
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            let code = Int(event.keyCode)
-            let modifiers = event.modifierFlags.intersection(KeyShortcut.relevantModifiers)
-            if code == kVK_Escape && modifiers.isEmpty {
-                stopRecording()
-                return nil
-            }
-            if (code == kVK_Delete || code == kVK_ForwardDelete) && modifiers.isEmpty {
-                hotKey = nil
-                stopRecording()
-                return nil
-            }
-            if let recorded = HotKey(event: event) {
-                hotKey = recorded
-                stopRecording()
-                return nil
-            }
-            return nil
-        }
-    }
-
-    private func stopRecording() {
-        if let monitor {
-            NSEvent.removeMonitor(monitor)
-        }
-        monitor = nil
-        if isRecording {
-            isRecording = false
-            HotKeyRecorderState.setRecording(false)
         }
     }
 }

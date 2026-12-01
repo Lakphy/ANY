@@ -159,7 +159,7 @@ final class CapabilityRegistry {
 
     /// Routes `any://commands/<extID>/<cmdID>` and `any://extensions/<extID>/<path>` URLs.
     @discardableResult
-    func route(url: URL, host: any ExtensionHost, commands: CommandStore? = nil) -> Bool {
+    func route(url: URL, host: any ExtensionHost) -> Bool {
         guard url.scheme?.lowercased() == "any" else { return false }
         let components = url.pathComponents.filter { $0 != "/" }
 
@@ -167,10 +167,7 @@ final class CapabilityRegistry {
         case "commands":
             guard components.count >= 2 else { return false }
             let qualifiedID = "\(components[0])/\(components[1])"
-            guard let registered = command(qualifiedID: qualifiedID) else { return false }
-            if let commands, !commands.isEnabled(qualifiedID, canBeDisabled: registered.descriptor.canBeDisabled) {
-                return false
-            }
+            guard command(qualifiedID: qualifiedID) != nil else { return false }
             let queryItems = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
             let argument = queryItems?.first(where: { $0.name == "text" || $0.name == "q" || $0.name == "arg" })?.value
             host.invoke(commandID: qualifiedID, argument: argument)

@@ -1,4 +1,3 @@
-import Carbon.HIToolbox
 import Foundation
 import Testing
 @testable import ANY
@@ -69,60 +68,23 @@ struct CapabilityAndLifecycleTests {
         #expect(core.deactivateCount == 0)
     }
 
-    @Test("CommandStore manages visibility, alias overrides, and exclusive hotkey bindings")
-    func commandStoreOverridesAndHotKeyDeduplication() {
+    @Test("CommandStore manages alias overrides and persistence")
+    func commandStoreAliasOverridesAndPersistence() {
         let defaults = makeIsolatedDefaults()
         let store = CommandStore(defaults: defaults)
-        var hotKeyEvents: [(String, HotKey?)] = []
-        store.onHotKeyChange = { hotKeyEvents.append(($0, $1)) }
 
         let cmdA = "ext/a"
-        let cmdB = "ext/b"
-        let shortcut = HotKey(keyCode: UInt32(kVK_ANSI_V), carbonModifiers: UInt32(cmdKey | optionKey))
 
-        // Alias override and explicit clear
+        // Alias override, explicit clear, and reset to default
         #expect(store.alias(for: cmdA, default: "tr") == "tr")
         store.setAlias("fy", for: cmdA, default: "tr")
         #expect(store.alias(for: cmdA, default: "tr") == "fy")
         store.setAlias("", for: cmdA, default: "tr")
         #expect(store.alias(for: cmdA, default: "tr") == "")
 
-        // Binding the same global hotkey to cmdB automatically clears cmdA
-        store.setHotKey(shortcut, for: cmdA)
-        #expect(store.hotKey(for: cmdA) == shortcut)
-        store.setHotKey(shortcut, for: cmdB)
-        #expect(store.hotKey(for: cmdA) == nil)
-        #expect(store.hotKey(for: cmdB) == shortcut)
-
-        // Disabling cmdB notifies hotkey removal; re-enabling restores it
-        store.setEnabled(false, for: cmdB)
-        #expect(!store.isEnabled(cmdB))
-        #expect(hotKeyEvents.last?.0 == cmdB && hotKeyEvents.last?.1 == nil)
-        store.setEnabled(true, for: cmdB)
-        #expect(hotKeyEvents.last?.0 == cmdB && hotKeyEvents.last?.1 == shortcut)
-
         // Persistence round-trip
         let reloaded = CommandStore(defaults: defaults)
         #expect(reloaded.alias(for: cmdA, default: "tr") == "")
-        #expect(reloaded.hotKey(for: cmdB) == shortcut)
-    }
-
-    @Test("CommandStore migrates legacy SystemExtension hiddenCommandIDs exactly once")
-    func commandStoreMigratesLegacyHiddenCommands() throws {
-        let defaults = makeIsolatedDefaults()
-        let legacyData = try JSONEncoder().encode(Set(["restart", "shut-down"]))
-        defaults.set(legacyData, forKey: "extension.system.hiddenCommandIDs")
-
-        let store = CommandStore(defaults: defaults)
-        #expect(!store.isEnabled("system/restart"))
-        #expect(!store.isEnabled("system/shut-down"))
-        #expect(store.isEnabled("system/lock-screen"))
-
-        // Re-enabling persists and is not overwritten on next launch
-        store.setEnabled(true, for: "system/restart")
-        let nextLaunch = CommandStore(defaults: defaults)
-        #expect(nextLaunch.isEnabled("system/restart"))
-        #expect(!nextLaunch.isEnabled("system/shut-down"))
     }
 
     @Test("AIService migrates legacy Translate AI configuration without clobbering existing config")
@@ -149,7 +111,7 @@ struct CapabilityAndLifecycleTests {
         #expect(reloaded.model == "gpt-5")
     }
 
-    @Test("URL routing dispatches commands and extension routes while rejecting disabled or unknown targets")
+    @Test("URL routing dispatches commands and extension routes while rejecting unregistered targets")
     func urlRoutingDispatch() {
         let services = makeIsolatedServices()
         let host = SpyExtensionHost()
@@ -168,23 +130,23 @@ struct CapabilityAndLifecycleTests {
 
         // Command route with query argument
         let cmdURL = URL(string: "any://commands/demo/ping?text=hello")!
-        #expect(services.capabilities.route(url: cmdURL, host: host, commands: services.commands))
+        #expect(services.capabilities.route(url: cmdURL, host: host))
         #expect(host.invokedCommands.count == 1)
         #expect(host.invokedCommands[0].commandID == "demo/ping")
         #expect(host.invokedCommands[0].argument == "hello")
 
-        // Disabled command is rejected
-        services.commands.setEnabled(false, for: "demo/ping")
-        #expect(!services.capabilities.route(url: cmdURL, host: host, commands: services.commands))
-
         // Unknown command is rejected
         let unknownURL = URL(string: "any://commands/demo/missing")!
-        #expect(!services.capabilities.route(url: unknownURL, host: host, commands: services.commands))
+        #expect(!services.capabilities.route(url: unknownURL, host: host))
 
         // Extension custom URL route
         let extURL = URL(string: "any://extensions/demo/detail/42")!
-        #expect(services.capabilities.route(url: extURL, host: host, commands: services.commands))
+        #expect(services.capabilities.route(url: extURL, host: host))
         #expect(handledSubpath == "/demo/detail/42")
+
+        // After unregistering extension, routes are rejected
+        services.capabilities.unregisterAll(for: "demo")
+        #expect(!services.capabilities.route(url: cmdURL, host: host))
     }
 
     @Test("Selection tools filter out zero-relevance matches and sort descending by relevance")

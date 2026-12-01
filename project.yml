@@ -20,6 +20,18 @@ targets:
     platform: macOS
     sources:
       - path: ANY
+      - path: FanService/com.lakphy.any.fan-control.plist
+        buildPhase:
+          copyFiles:
+            destination: wrapper
+            subpath: Contents/Library/LaunchDaemons
+    dependencies:
+      - target: ANYFanControl
+        link: false
+        embed: true
+        codeSign: true
+        copy:
+          destination: executables
     info:
       path: ANY/Resources/Info.plist
       properties:
@@ -54,6 +66,23 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         COMBINE_HIDPI_IMAGES: YES
+  ANYFanControl:
+    type: tool
+    platform: macOS
+    sources:
+      - path: ANY/Extensions/FanControl/FanServiceProtocol.swift
+      - path: FanControlHelper
+      - path: ANY/Extensions/FanControl/AppleSMC.swift
+      - path: ANY/Extensions/FanControl/FanHardware.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lakphy.any.fan-control
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: Apple Development
+        DEVELOPMENT_TEAM: Z262GH82B2
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        SKIP_INSTALL: YES
   ANYTests:
     type: bundle.unit-test
     platform: macOS
