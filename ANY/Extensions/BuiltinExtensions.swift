@@ -5,6 +5,7 @@ enum BuiltinExtensions {
             ApplicationsExtension(),
             ClipboardExtension(),
             SystemExtension(),
+            MacInformationExtension(),
             FanControlExtension(),
             CalculatorExtension(),
             TranslateExtension(),
