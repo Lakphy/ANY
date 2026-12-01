@@ -7,6 +7,8 @@ enum ItemIcon {
     /// Finder icon of the file or bundle at the path.
     case file(String)
     case image(NSImage)
+    /// Bitmap file drawn at the view's size. The list does not decode it while the rows are built.
+    case imageFile(URL)
     case emoji(String)
 }
 

@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import SwiftUI
 
 struct ItemIconView: View {
@@ -24,6 +25,8 @@ struct ItemIconView: View {
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .frame(width: size, height: size)
+        case .imageFile(let url):
+            ImageFileIcon(url: url, size: size)
         case .emoji(let emoji):
             Text(emoji)
                 .font(.system(size: size * 0.8))
@@ -58,6 +61,71 @@ private struct FileItemIconView: View {
             if !Task.isCancelled { loadedIcon = image }
         }
     }
+}
+
+/// Draws a bitmap file at `size` points. Decoding happens off the main thread, and only for a
+/// row that is actually shown, at about three times the point size rather than the original pixels.
+private struct ImageFileIcon: View {
+    let url: URL
+    let size: CGFloat
+
+    @State private var image: NSImage?
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(nsImage: image)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fit)
+            } else {
+                Image(systemName: "photo")
+                    .font(.system(size: size * 0.48, weight: .medium))
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .frame(width: size, height: size)
+        .task(id: url) {
+            let maxPixelSize = Int((size * 3).rounded(.up))
+            let loaded = await ImageFileThumbnail.load(url: url, maxPixelSize: maxPixelSize)
+            if !Task.isCancelled { image = loaded }
+        }
+    }
+}
+
+/// Downsamples a bitmap file. Callers pass the pixel size they will display, so a 28pt row never
+/// decodes and caches the original image.
+enum ImageFileThumbnail {
+    private static let cache = NSCache<NSString, NSImage>()
+    private static let queue = DispatchQueue(label: "any.image-thumbnail", qos: .userInitiated)
+
+    static func load(url: URL, maxPixelSize: Int) async -> NSImage? {
+        let pixels = max(maxPixelSize, 1)
+        let key = "\(url.path)#\(pixels)" as NSString
+        if let cached = cache.object(forKey: key) { return cached }
+        let image: NSImage? = await withCheckedContinuation { continuation in
+            queue.async {
+                continuation.resume(returning: downsampledImageFile(at: url, maxPixelSize: pixels))
+            }
+        }
+        if let image { cache.setObject(image, forKey: key) }
+        return image
+    }
+}
+
+/// ImageIO thumbnail, off the main thread. `maxPixelSize` is the longest side the caller will draw.
+private nonisolated func downsampledImageFile(at url: URL, maxPixelSize: Int) -> NSImage? {
+    let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+    guard let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions) else { return nil }
+    let options: [CFString: Any] = [
+        kCGImageSourceCreateThumbnailFromImageAlways: true,
+        kCGImageSourceCreateThumbnailWithTransform: true,
+        kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
+        kCGImageSourceShouldCacheImmediately: true,
+    ]
+    guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+    let size = NSSize(width: cgImage.width, height: cgImage.height)
+    return NSImage(cgImage: cgImage, size: size)
 }
 
 private final class IconCache {

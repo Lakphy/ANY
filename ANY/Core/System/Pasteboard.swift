@@ -7,6 +7,15 @@ enum Pasteboard {
     private(set) static var isBorrowed = false
     /// The change count left by putting borrowed contents back, which clipboard history skips too.
     private(set) static var restoredChangeCount: Int?
+    /// The change count left by this app pasting or copying a clipboard-history entry.
+    /// History skips it so a reduced pasteboard does not replace the stored caption, QR text, or rich text.
+    private(set) static var ownChangeCount: Int?
+
+    /// Records a write this app just made to the general pasteboard. Writes to any other pasteboard are ignored.
+    static func noteOwnWrite(_ pasteboard: NSPasteboard = .general) {
+        guard pasteboard.name == .general else { return }
+        ownChangeCount = pasteboard.changeCount
+    }
 
     static func copy(_ text: String) {
         let pasteboard = NSPasteboard.general
