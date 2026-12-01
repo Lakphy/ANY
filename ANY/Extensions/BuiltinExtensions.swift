@@ -13,6 +13,7 @@ enum BuiltinExtensions {
             CurrencyExtension(),
             TranslateExtension(),
             WebSearchExtension(),
+            EmojiExtension(),
             CoreExtension(),
         ]
     }

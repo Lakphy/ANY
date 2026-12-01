@@ -41,6 +41,7 @@ struct BuiltinExtensionsContractTests {
         #expect(services.capabilities.command(qualifiedID: "color-picker/pick") != nil)
         #expect(services.capabilities.command(qualifiedID: "clipboard/history") != nil)
         #expect(services.capabilities.command(qualifiedID: "translate/open") != nil)
+        #expect(services.capabilities.command(qualifiedID: "emoji/search") != nil)
 
         // Destructive system commands must declare confirmation prompts.
         for destructiveID in ["system/empty-trash", "system/restart", "system/shut-down"] {
