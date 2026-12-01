@@ -6,10 +6,17 @@ final class MacInformationExtension: ANYExtension {
         subtitle: "查看本机硬件、系统与连接状态", icon: .symbol("desktopcomputer")
     )
 
+    /// Two- and three-letter hardware tokens stay on the category page. An exact match on the
+    /// root command would outrank other launcher results.
+    private static let broadRootKeywords: Set<String> = ["ip", "sd", "cpu", "gpu", "ram", "usb", "dns"]
+
     func activate(context: ExtensionContext) {
+        let keywords = ["关于本机", "系统信息", "硬件", "system information"] + MacCategory.allCases.flatMap { category in
+            [category.title] + category.keywords.filter { !Self.broadRootKeywords.contains($0.lowercased()) }
+        }
         context.capabilities.register(command: CommandDescriptor(
             id: "open", title: manifest.title, subtitle: manifest.subtitle, icon: manifest.icon,
-            keywords: ["关于本机", "系统信息", "硬件", "system information"] + MacCategory.allCases.flatMap { [$0.title] + $0.keywords }
+            keywords: keywords
         ) { _ in .push(.list(MacInformationSource())) })
     }
 }

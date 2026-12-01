@@ -100,10 +100,59 @@ nonisolated extension MacInfoReport {
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
         guard service != 0 else { return [:] }
         defer { IOObjectRelease(service) }
+        var record = registryProperties(service)
+        // macOS 27 keeps temperature and milliamp-hour capacities on the pack, not the parent node.
+        if let pack = descendant(service, named: "AppleSmartBatteryPack", depth: 4) {
+            defer { IOObjectRelease(pack) }
+            record["AppleSmartBatteryPack"] = registryProperties(pack)
+        }
+        return record
+    }
+
+    private static func registryProperties(_ entry: io_registry_entry_t) -> ProfileRecord {
         var properties: Unmanaged<CFMutableDictionary>?
-        guard IORegistryEntryCreateCFProperties(service, &properties, kCFAllocatorDefault, 0) == KERN_SUCCESS
+        guard IORegistryEntryCreateCFProperties(entry, &properties, kCFAllocatorDefault, 0) == KERN_SUCCESS
         else { return [:] }
         return properties?.takeRetainedValue() as? ProfileRecord ?? [:]
+    }
+
+    /// Caller owns the returned entry. Searches the service plane a few levels down.
+    private static func descendant(_ root: io_registry_entry_t, named name: String, depth: Int) -> io_registry_entry_t? {
+        guard depth > 0 else { return nil }
+        var iterator: io_iterator_t = 0
+        let status = kIOServicePlane.withCString { plane in
+            IORegistryEntryGetChildIterator(root, plane, &iterator)
+        }
+        guard status == KERN_SUCCESS else { return nil }
+        defer { IOObjectRelease(iterator) }
+        while true {
+            let child = IOIteratorNext(iterator)
+            if child == 0 { return nil }
+            if entryName(child) == name {
+                releaseRest(of: iterator)
+                return child
+            }
+            if let nested = descendant(child, named: name, depth: depth - 1) {
+                IOObjectRelease(child)
+                releaseRest(of: iterator)
+                return nested
+            }
+            IOObjectRelease(child)
+        }
+    }
+
+    private static func releaseRest(of iterator: io_iterator_t) {
+        while true {
+            let extra = IOIteratorNext(iterator)
+            if extra == 0 { return }
+            IOObjectRelease(extra)
+        }
+    }
+
+    private static func entryName(_ entry: io_registry_entry_t) -> String {
+        var name = [CChar](repeating: 0, count: 128)
+        guard IORegistryEntryGetName(entry, &name) == KERN_SUCCESS else { return "" }
+        return String(cString: name)
     }
 
     static func battery(_ report: ProfileReport, registry: ProfileRecord) -> [MacInfoCard] {
@@ -113,13 +162,18 @@ nonisolated extension MacInfoReport {
         let health = battery.record("sppower_battery_health_info")
         let model = battery.record("sppower_battery_model_info")
         let charger = records.first { $0.field("_name") == "sppower_ac_charger_information" } ?? [:]
+        let packData = registry.record("AppleSmartBatteryPack").record("BatteryData")
         let raw = registry.record("BatteryData")
         func capacity(_ key: String) -> String? {
-            (registry.field(key) ?? raw.field(key)).map { "\($0) mAh" }
+            (packData.field(key) ?? raw.field(key) ?? registry.field(key)).map { "\($0) mAh" }
+        }
+        func reading(_ key: String) -> NSNumber? {
+            (packData[key] as? NSNumber) ?? (raw[key] as? NSNumber) ?? (registry[key] as? NSNumber)
         }
         let remaining = registry["TimeRemaining"] as? NSNumber
         let charging = charge.field("sppower_battery_is_charging") ?? registry.field("IsCharging")
         let level = charge.field("sppower_battery_state_of_charge")
+        let current = reading("InstantAmperage") ?? reading("Amperage")
         var cards = [MacInfoCard("电池状态", [
             ("电量", level.map { "\($0)%" }),
             ("电源", (registry["ExternalConnected"] as? Bool).map { $0 ? "外接电源" : "电池供电" }),
@@ -133,8 +187,8 @@ nonisolated extension MacInfoReport {
             ("剩余容量", capacity("AppleRawCurrentCapacity"))
         ]), MacInfoCard("电池读数", [
             ("电压", (registry["Voltage"] as? NSNumber).map { String(format: "%.3f V", $0.doubleValue / 1000) }),
-            ("瞬时电流", (registry["InstantAmperage"] as? NSNumber).map { "\($0.int32Value) mA" }),
-            ("温度", (registry["Temperature"] as? NSNumber).map { String(format: "%.1f °C", $0.doubleValue / 100) }),
+            ("瞬时电流", current.map { "\($0.int32Value) mA" }),
+            ("温度", reading("Temperature").map { String(format: "%.1f °C", $0.doubleValue / 100) }),
             ("设备名称", model.field("sppower_battery_device_name")),
             ("固件版本", model.field("sppower_battery_firmware_version")),
             ("硬件版本", model.field("sppower_battery_hardware_revision"))

@@ -111,22 +111,32 @@ nonisolated extension MacInfoReport {
                 ("DNS 服务器", service.record("DNS").field("ServerAddresses")),
                 ("MAC 地址", ethernet.field("MAC Address")), ("介质", ethernet.field("MediaSubType"))
             ]
-            if type == "AirPort", let interfaceName,
-               let wifi = CWWiFiClient.shared().interface(withName: interfaceName),
-               let channel = wifi.wlanChannel() {
-                let rssi = wifi.rssiValue()
-                let noise = wifi.noiseMeasurement()
-                let transmitRate = wifi.transmitRate()
-                fields += [
-                    ("信道", String(channel.channelNumber)),
-                    ("信号强度", rssi < 0 ? "\(rssi) dBm" : nil),
-                    ("噪声", noise < 0 ? "\(noise) dBm" : nil),
-                    ("发送速率", transmitRate > 0 ? "\(transmitRate.formatted()) Mb/s" : nil)
-                ]
+            if type == "AirPort" {
+                fields += wifiLinkFields(interfaceName: interfaceName)
             }
             cards.append(MacInfoCard(service.field("_name") ?? "网络服务", fields))
         }
         return cards
+    }
+
+    /// Channel and RSSI need location permission. When CoreWLAN cannot read them, keep a row
+    /// instead of omitting the whole link block.
+    static func wifiLinkFields(interfaceName: String?) -> [(String, String?)] {
+        let unavailable = "无法获取"
+        guard let interfaceName,
+              let wifi = CWWiFiClient.shared().interface(withName: interfaceName),
+              let channel = wifi.wlanChannel() else {
+            return [("链路信息", unavailable)]
+        }
+        let rssi = wifi.rssiValue()
+        let noise = wifi.noiseMeasurement()
+        let transmitRate = wifi.transmitRate()
+        return [
+            ("信道", String(channel.channelNumber)),
+            ("信号强度", rssi < 0 ? "\(rssi) dBm" : unavailable),
+            ("噪声", noise < 0 ? "\(noise) dBm" : unavailable),
+            ("发送速率", transmitRate > 0 ? "\(transmitRate.formatted()) Mb/s" : unavailable)
+        ]
     }
 
     static func storage(_ report: ProfileReport) -> [MacInfoCard] {

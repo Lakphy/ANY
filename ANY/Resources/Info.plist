@@ -39,6 +39,8 @@
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>ANY 需要控制 Finder 与系统事件，以执行清空废纸篓、切换外观等系统命令。</string>
+	<key>NSLocationUsageDescription</key>
+	<string>ANY 需要定位权限，以在「Mac 信息」中读取当前 Wi-Fi 的信道与信号强度。</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 lakphy. All rights reserved.</string>
 </dict>

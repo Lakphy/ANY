@@ -26,6 +26,7 @@ extension Dictionary where Key == String, Value == Any {
         switch self[key] {
         case let text as String: text.isEmpty ? nil : text
         case let number as NSNumber: number.stringValue
+        case let int as Int: String(int)
         case let values as [String]: values.isEmpty ? nil : values.joined(separator: "\n")
         default: nil
         }
