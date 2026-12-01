@@ -68,6 +68,11 @@
 		87DE28EB52ACF8356672F8B1 /* LauncherPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C86E4F75D42208189856AD5E /* LauncherPage.swift */; };
 		8BC93FC77396E300C8015B11 /* ActionMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = F749BED1B9412BC4B56CA758 /* ActionMenu.swift */; };
 		8F4DADB634A051AB12FCDD11 /* world-clock-cities.tsv in Resources */ = {isa = PBXBuildFile; fileRef = 7F823CCC4D35713E085CD0E5 /* world-clock-cities.tsv */; };
+		C4E0B11E0A11000000000011 /* EmojiCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E0B11E0A11000000000001 /* EmojiCatalog.swift */; };
+		C4E0B11E0A11000000000012 /* EmojiLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E0B11E0A11000000000002 /* EmojiLibrary.swift */; };
+		C4E0B11E0A11000000000013 /* EmojiExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E0B11E0A11000000000003 /* EmojiExtension.swift */; };
+		C4E0B11E0A11000000000014 /* emoji-catalog.tsv in Resources */ = {isa = PBXBuildFile; fileRef = C4E0B11E0A11000000000004 /* emoji-catalog.tsv */; };
+		C4E0B11E0A11000000000015 /* EmojiTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E0B11E0A11000000000005 /* EmojiTests.swift */; };
 		8FE31FF34EBBE0919B625830 /* SearchEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7241FB69DAE7D375889DC0DC /* SearchEngine.swift */; };
 		93354654F2776F7B5EE5E745 /* MacHardwareReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D9C2DA68F20FF8B6EA241EA /* MacHardwareReport.swift */; };
 		9489CE880C7E3C78D9159C8D /* FanHardware.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18742AAEF0FF0F315C76B58F /* FanHardware.swift */; };
@@ -219,6 +224,11 @@
 		771C3F2D01A1AA68E19435D8 /* Capability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Capability.swift; sourceTree = "<group>"; };
 		77980EB80E3EF8AC2DB4BA28 /* CalculatorExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorExtension.swift; sourceTree = "<group>"; };
 		78BE5E5414400A3CC48E5418 /* WorldClockTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldClockTests.swift; sourceTree = "<group>"; };
+		C4E0B11E0A11000000000001 /* EmojiCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiCatalog.swift; sourceTree = "<group>"; };
+		C4E0B11E0A11000000000002 /* EmojiLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiLibrary.swift; sourceTree = "<group>"; };
+		C4E0B11E0A11000000000003 /* EmojiExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiExtension.swift; sourceTree = "<group>"; };
+		C4E0B11E0A11000000000004 /* emoji-catalog.tsv */ = {isa = PBXFileReference; path = "emoji-catalog.tsv"; sourceTree = "<group>"; };
+		C4E0B11E0A11000000000005 /* EmojiTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiTests.swift; sourceTree = "<group>"; };
 		7B752304F750A2E3491AE479 /* HotKeyManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotKeyManager.swift; sourceTree = "<group>"; };
 		7EB1145C9EFD3E3BD6FED117 /* ClipboardPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardPreferences.swift; sourceTree = "<group>"; };
 		7F823CCC4D35713E085CD0E5 /* world-clock-cities.tsv */ = {isa = PBXFileReference; path = "world-clock-cities.tsv"; sourceTree = "<group>"; };
@@ -319,6 +329,7 @@
 				A03DDC2C8FAB086DEADD0AE0 /* ColorPicker */,
 				69D1B19ECC5164E29B582CF8 /* Core */,
 				C97EE780703A793809A55E01 /* Currency */,
+				C4E0B11E0A11000000000021 /* Emoji */,
 				318F6F9CDEB49B6E5D9365FC /* FanControl */,
 				A9AC323A7097DF876328E1CB /* MacInformation */,
 				E8E984FE35F5C420E6DB453D /* System */,
@@ -438,6 +449,7 @@
 				33EC921E33CA0207623641FC /* SearchEngineArchitectureTests.swift */,
 				C8F3C9662F2A2A9575B58E9F /* TestSupport.swift */,
 				78BE5E5414400A3CC48E5418 /* WorldClockTests.swift */,
+				C4E0B11E0A11000000000005 /* EmojiTests.swift */,
 			);
 			path = ANYTests;
 			sourceTree = "<group>";
@@ -520,6 +532,7 @@
 				F0B63C782360C0951F27A98F /* Assets.xcassets */,
 				3B48AC51A354109C3B561E30 /* Info.plist */,
 				7F823CCC4D35713E085CD0E5 /* world-clock-cities.tsv */,
+				C4E0B11E0A11000000000004 /* emoji-catalog.tsv */,
 				631872D750FE3333F119E276 /* DocumentRuntime */,
 			);
 			path = Resources;
@@ -560,6 +573,16 @@
 				82637BCFD67411FA2DCA876E /* Toast.swift */,
 			);
 			path = Toast;
+			sourceTree = "<group>";
+		};
+		C4E0B11E0A11000000000021 /* Emoji */ = {
+			isa = PBXGroup;
+			children = (
+				C4E0B11E0A11000000000001 /* EmojiCatalog.swift */,
+				C4E0B11E0A11000000000003 /* EmojiExtension.swift */,
+				C4E0B11E0A11000000000002 /* EmojiLibrary.swift */,
+			);
+			path = Emoji;
 			sourceTree = "<group>";
 		};
 		C97EE780703A793809A55E01 /* Currency */ = {
@@ -786,6 +809,7 @@
 				C9BFE766FFC64417B01661FF /* kit-reference.md in Resources */,
 				6F2AC3F77A26A85167CBEBDF /* runtime.js in Resources */,
 				8F4DADB634A051AB12FCDD11 /* world-clock-cities.tsv in Resources */,
+				C4E0B11E0A11000000000014 /* emoji-catalog.tsv in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -888,6 +912,9 @@
 				A04F2C93749D66892ABF74EA /* WorldClockCatalog.swift in Sources */,
 				80BBE2B8E128F02FE7B5BE02 /* WorldClockExtension.swift in Sources */,
 				CDDC435B51544532014B737F /* WorldClockOffset.swift in Sources */,
+				C4E0B11E0A11000000000011 /* EmojiCatalog.swift in Sources */,
+				C4E0B11E0A11000000000013 /* EmojiExtension.swift in Sources */,
+				C4E0B11E0A11000000000012 /* EmojiLibrary.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -905,6 +932,7 @@
 				14CF7E3B859C4BB18D8AF596 /* SearchEngineArchitectureTests.swift in Sources */,
 				F1C1C2B5576BEEECFC0D5791 /* TestSupport.swift in Sources */,
 				E7C17326600BAF5D888221DD /* WorldClockTests.swift in Sources */,
+				C4E0B11E0A11000000000015 /* EmojiTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
