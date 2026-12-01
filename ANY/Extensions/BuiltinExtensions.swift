@@ -7,6 +7,7 @@ enum BuiltinExtensions {
             SystemExtension(),
             FanControlExtension(),
             CalculatorExtension(),
+            WorldClockExtension(),
             TranslateExtension(),
             WebSearchExtension(),
             CoreExtension(),

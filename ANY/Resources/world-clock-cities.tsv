@@ -1,0 +1,2552 @@
+# Adapted from GeoNames (https://www.geonames.org/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+# Capitals and cities with population >= 250000. Names selected and simplified for search.
+# GeoNames ID	country	IANA zone	Chinese name	aliases (pipe-separated)	name
+1796236	CN	Asia/Shanghai	上海	SHA|上海市|中国上海	Shanghai
+1814906	CN	Asia/Shanghai	重庆市	CKG|CQL|重庆	Chongqing
+1815286	CN	Asia/Shanghai	成都	CTU|天府|成都市	Chengdu
+1816670	CN	Asia/Shanghai	北京	BJS|北京市	Beijing
+1809858	CN	Asia/Shanghai	广州市	CAN|广州|廣州	Guangzhou
+1795565	CN	Asia/Shanghai	深圳	SZX|深圳市	Shenzhen
+2314302	CD	Africa/Kinshasa	金夏沙	FIH	Kinshasa
+745044	TR	Europe/Istanbul	伊斯坦布尔	IST|伊斯坦堡	Istanbul
+2332459	NG	Africa/Lagos	拉哥斯	LOS	Lagos
+1566083	VN	Asia/Ho_Chi_Minh	胡志明市	SGN	Ho Chi Minh City
+1792947	CN	Asia/Shanghai	天津	TSN|天津市	Tianjin
+1791247	CN	Asia/Shanghai	武汉	WUH|武汉市	Wuhan
+1172451	PK	Asia/Karachi	拉合尔	LHE|拉合爾	Lahore
+1790630	CN	Asia/Shanghai	西安	SIA|Xi'an	Xi’an
+1275339	IN	Asia/Kolkata	孟买	BOM|孟買	Mumbai
+3448439	BR	America/Sao_Paulo	圣保罗	SAO|Sao Paulo|聖保羅	São Paulo
+3530597	MX	America/Mexico_City	墨西哥城	MEX	Mexico City
+1808926	CN	Asia/Shanghai	杭州	HGH|杭州市	Hangzhou
+1174872	PK	Asia/Karachi	卡拉奇	KHI|Karanchi|Karāchi|喀拉蚩	Karachi
+1273294	IN	Asia/Kolkata	德里	DEL	Delhi
+524901	RU	Europe/Moscow	莫斯科	MOW	Moscow
+1185241	BD	Asia/Dhaka	达卡	DAC|達卡	Dhaka
+1835848	KR	Asia/Seoul	首尔特别市	SEL|Seoul-si|首尔|首爾	Seoul
+2037013	CN	Asia/Shanghai	哈尔滨市	HRB|哈尔滨	Harbin
+1850147	JP	Asia/Tokyo	东京	TYO|東京	Tokyo
+1812545	CN	Asia/Shanghai	东莞	XHO|东莞市	Dongguan
+360630	EG	Africa/Cairo	开罗	CAI|開羅	Cairo
+1808722	CN	Asia/Shanghai	合肥	HFE|合肥市	Hefei
+993800	ZA	Africa/Johannesburg	约翰内斯堡	JNB|Jo'anna	Johannesburg
+1791681	CN	Asia/Shanghai	潍坊	WEF|潍坊市|濰坊	Weifang
+1799962	CN	Asia/Shanghai	南京	NKG|Nanking|南京市	Nanjing
+2034937	CN	Asia/Shanghai	沈阳市	SHE|沈阳	Shenyang
+1811103	CN	Asia/Shanghai	佛山	FUO|佛山市	Foshan
+2643743	GB	Europe/London	伦敦	LON|倫敦	London
+5128581	US	America/New_York	纽约	NYC|New York|紐約|紐約市|纽约市	New York City
+1642911	ID	Asia/Jakarta	雅加达	JKT|巴达威亚|雅加達	Jakarta
+1277333	IN	Asia/Kolkata	班加罗尔	BLR|班加羅爾	Bengaluru
+1805753	CN	Asia/Shanghai	济南市	TNA|济南	Jinan
+1581130	VN	Asia/Bangkok	河内	HAN|河內|河內市|河内市	Hanoi
+1668341	TW	Asia/Taipei	台北市	TPE|臺北市	Taipei
+3936456	PE	America/Lima	利马	LIM|利馬	Lima
+3688689	CO	America/Bogota	波哥大	BOG|Bogota	Bogotá
+1814087	CN	Asia/Shanghai	大连	DLC|大连市	Dalian
+1819729	HK	Asia/Hong_Kong	香港	HKG	Hong Kong
+98182	IQ	Asia/Baghdad	巴格达	BGW|巴格達	Baghdad
+1790842	CN	Asia/Shanghai	吴忠市	吴忠|吴忠镇	Wuzhong
+1797929	CN	Asia/Shanghai	青岛市	TAO|青岛	Qingdao
+112931	IR	Asia/Tehran	德黑兰	THR|德黑蘭	Tehran
+1787093	CN	Asia/Shanghai	烟台	YNT|烟台市|煙臺	Yantai
+1269843	IN	Asia/Kolkata	海得拉巴	HYD	Hyderabad
+3451190	BR	America/Sao_Paulo	里约热内卢	RIO|里約熱內盧	Rio de Janeiro
+1886760	CN	Asia/Shanghai	苏州市	SZV|苏州	Suzhou
+11072148	CN	Asia/Shanghai	浦西		Puxi
+1784658	CN	Asia/Shanghai	郑州市	CGO|郑州	Zhengzhou
+1279233	IN	Asia/Kolkata	艾哈迈达巴德	AMD|亚美达巴德|亞美達巴德|阿美达巴德|阿美達巴德	Ahmedabad
+2293538	CI	Africa/Abidjan	阿比让	ABJ	Abidjan
+1799869	CN	Asia/Shanghai	南宁市	NNG|南宁	Nanning
+1804651	CN	Asia/Shanghai	昆明	KMG|昆明市	Kunming
+1795270	CN	Asia/Shanghai	石家庄	SJW|石家庄市	Shijiazhuang
+2038180	CN	Asia/Shanghai	长春	CGQ|长春市	Changchun
+1798524	CN	Asia/Shanghai	上海浦东	浦东|浦东新区	Pudong
+2147714	AU	Australia/Sydney	悉尼	SYD|Syd|Sydney City	Sydney
+1880252	SG	Asia/Singapore	新加坡	SIN	Singapore
+2158177	AU	Australia/Melbourne	墨尔本	Greater Melbourne|MEL|Melbourne City|墨爾本	Melbourne
+160263	TZ	Africa/Dar_es_Salaam	达累斯萨拉姆	DAR	Dar es Salaam
+498817	RU	Europe/Moscow	圣彼得堡	LED|St Petersburg|St. Petersburg|St.-Petersburg|聖彼得堡	Saint Petersburg
+1793511	CN	Asia/Shanghai	太原	TYN	Taiyuan
+361058	EG	Africa/Cairo	亚历山卓	ALY|亚历山大港|亞歷山卓	Alexandria
+1609350	TH	Asia/Bangkok	曼谷	BKK	Bangkok
+2335204	NG	Africa/Lagos	卡诺	KAN|卡諾	Kano
+3871336	CL	America/Santiago	圣地亚哥	SCL|Santiago de Chile|聖地亞哥	Santiago
+3369157	ZA	Africa/Johannesburg	开普敦	CPT|開普敦	Cape Town
+1168197	PK	Asia/Karachi	白沙瓦	PEW	Peshawar
+1785286	CN	Asia/Shanghai	淄博	淄博市	Zibo
+105343	SA	Asia/Riyadh	吉达	JED	Jeddah
+1264527	IN	Asia/Kolkata	金奈	MAA	Chennai
+1275004	IN	Asia/Kolkata	加尔各答	CCU	Kolkata
+1790645	CN	Asia/Shanghai	厦门市	Amoy|XMN	Xiamen
+1255364	IN	Asia/Kolkata	苏拉特	STV	Surat
+1787227	CN	Asia/Shanghai	扬州市	YTY|扬州	Yangzhou
+1797873	CN	Asia/Shanghai	淮安	HIA|淮安市	Huai'an
+1809461	CN	Asia/Shanghai	贵阳市	KWE|贵阳	Guiyang
+1298824	MM	Asia/Yangon	仰光	RGN	Yangon
+13308620	CN	Asia/Shanghai			Bao'an
+1138958	AF	Asia/Kabul	喀布尔	KBL	Kabul
+184745	KE	Africa/Nairobi	内罗毕	NBO|內羅比|内罗比|奈洛比	Nairobi
+1790923	CN	Asia/Shanghai	无锡市	WUX|无锡	Wuxi
+360995	EG	Africa/Cairo		SPX	Giza
+1804430	CN	Asia/Shanghai	兰州市	LHW|兰州	Lanzhou
+2460596	ML	Africa/Bamako	巴马科	BKO|巴馬科	Bamako
+108410	SA	Asia/Riyadh	利雅德	RUH	Riyadh
+1810821	CN	Asia/Shanghai	福州市	FOC|福州	Fuzhou
+1529102	CN	Asia/Shanghai	乌鲁木齐市	UEruemqi|URC|Urumchi|乌鲁木齐	Ürümqi
+12908892	TW	Asia/Taipei	新北	New Taipei|Xinbei City|新北市	New Taipei City
+12747063	HK	Asia/Hong_Kong	新界	New Territory Hong Kong	New Territories
+1205733	BD	Asia/Dhaka	吉大港市	CGP|Chittagong	Chattogram
+344979	ET	Africa/Addis_Ababa	阿迪斯阿贝巴	ADD|阿迪斯阿貝巴	Addis Ababa
+1785453	CN	Asia/Shanghai	枣庄市		Zaozhuang
+6986104	CN	Asia/Shanghai	中山	HHS|Xiangshan|中山市	Zhongshan
+1795940	CN	Asia/Shanghai	汕头	SWA|汕头市|潮汕	Shantou
+5368361	US	America/Los_Angeles	洛杉矶	L.A.|LAX|洛杉磯	Los Angeles
+1179400	PK	Asia/Karachi		LYP	Faisalabad
+292223	AE	Asia/Dubai	迪拜	DXB|Dubai City|杜拜	Dubai
+1848354	JP	Asia/Tokyo	横滨市	YOK	Yokohama
+1799397	CN	Asia/Shanghai	宁波市	NGB|宁波	Ningbo
+1912214	CN	Asia/Shanghai	南海		Nanhai
+2553604	MA	Africa/Casablanca	卡萨布兰卡	CMN	Casablanca
+2339354	NG	Africa/Lagos	伊巴丹	IBA	Ibadan
+1798425	CN	Asia/Shanghai	浦阳街道	Pujiang|浦阳	Puyang
+323786	TR	Europe/Istanbul	安卡拉	ANK	Ankara
+1794903	CN	Asia/Shanghai	十堰	WDS|十堰市	Shiyan
+2036892	CN	Asia/Shanghai	呼和浩特	HET|呼和浩特市|呼市	Hohhot
+2950159	DE	Europe/Berlin	柏林	BER	Berlin
+1793346	CN	Asia/Shanghai	唐山	TVS|唐山市	Tangshan
+1166993	PK	Asia/Karachi	拉瓦尔品第	RWP	Rawalpindi
+13512505	CN	Asia/Shanghai	吕梁市	Lueliang	Lüliang
+1007311	ZA	Africa/Johannesburg	德班	DUR	Durban
+2038632	CN	Asia/Shanghai	鞍山市	AOG	Anshan
+1815456	CN	Asia/Shanghai	常州	CZX|常州市	Changzhou
+1838524	KR	Asia/Seoul	釜山广域市	Busan-si|PUS|釜山|釜山市	Busan
+3117735	ES	Europe/Madrid	马德里	MAD|馬德里	Madrid
+1871859	KP	Asia/Pyongyang	平壤	FNJ|P'yŏngyang|P'yŏngyang-si|Pyongyang-si	Pyongyang
+1259229	IN	Asia/Kolkata	浦纳	PNQ|浦納|浦那	Pune
+2037799	CN	Asia/Shanghai	大同市	DAT	Datong
+750269	TR	Europe/Istanbul	布尔萨	YEI	Bursa
+1815577	CN	Asia/Shanghai	长沙	CSX|長沙|长沙市	Changsha
+1692192	PH	Asia/Manila	奎松市		Quezon City
+1269515	IN	Asia/Kolkata	斋浦尔	JAI|齋浦爾	Jaipur
+1807681	CN	Asia/Shanghai	淮南市		Huainan
+1625822	ID	Asia/Jakarta	泗水	SUB	Surabaya
+1843564	KR	Asia/Seoul	仁川广域市	Incheon-si|JCN|仁川廣域市	Incheon
+1809078	CN	Asia/Shanghai	海口	HAK|海口市	Haikou
+3646738	VE	America/Caracas	卡拉卡斯	CCS	Caracas
+703448	UA	Europe/Kyiv	基辅	IEV|基輔	Kyiv
+311046	TR	Europe/Istanbul	伊兹密尔	IZM|Izmir	İzmir
+1806776	CN	Asia/Shanghai	惠州	HUZ|惠州市	Huizhou
+3435910	AR	America/Argentina/Buenos_Aires	布宜诺斯艾利斯	BUE|布宜諾斯艾利斯	Buenos Aires
+1786657	CN	Asia/Shanghai	银川市	INC|銀川|银川	Yinchuan
+1668399	TW	Asia/Taipei	台中市	RMQ|臺中市	Taichung
+1267995	IN	Asia/Kolkata		KNU	Kanpur
+6167865	CA	America/Toronto	多伦多	YTO|YYZ|多倫多	Toronto
+3652462	EC	America/Guayaquil	基多	UIO	Quito
+2174003	AU	Australia/Brisbane	布里斯班	BNE|Brisbane City	Brisbane
+2240449	AO	Africa/Luanda	罗安达	LAD|卢安达|盧安達	Luanda
+2038432	CN	Asia/Shanghai	包头	BAV|包头市|包頭	Baotou
+1853909	JP	Asia/Tokyo	大坂市	OSA|大阪市	Osaka
+1803318	CN	Asia/Shanghai	临沂	LYI|临沂市	Linyi
+1816971	CN	Asia/Shanghai	保定	BVN|保定市	Baoding
+1673820	TW	Asia/Taipei	高雄市	Gaoxiong|KHH|Kaohsiung City|高雄	Kaohsiung
+5110302	US	America/New_York	布鲁克林区	Borough of Brooklyn	Brooklyn
+3657509	EC	America/Guayaquil	瓜亚基尔	GYE|瓜亞基爾	Guayaquil
+3470127	BR	America/Sao_Paulo	贝洛奥里藏特	BHZ|貝洛奥里藏特	Belo Horizonte
+1800480	CN	Asia/Shanghai			Minhang
+11995100	CN	Asia/Shanghai	巴中市	BZX|巴中	Bazhong
+3450554	BR	America/Bahia	萨尔瓦多	SSA	Salvador
+2352778	NG	Africa/Lagos	阿布贾	ABV	Abuja
+1200109	BD	Asia/Dhaka			Gazipur
+4887398	US	America/Chicago	芝加哥	CHI	Chicago
+1791388	CN	Asia/Shanghai	温州市	WNZ	Wenzhou
+1649378	ID	Asia/Jakarta	勿加泗		Bekasi
+2253354	SN	Africa/Dakar	达喀尔	DKR|達喀爾	Dakar
+1581298	VN	Asia/Bangkok	海防市	HPH	Haiphong
+1785725	CN	Asia/Shanghai	云浮	云浮市	Yunfu
+6619347	IN	Asia/Kolkata	新孟买	新孟買	Navi Mumbai
+53654	SO	Africa/Mogadishu	摩加迪休	MGQ|摩加迪沙	Mogadishu
+2298890	GH	Africa/Accra	库马西	KMS	Kumasi
+1650357	ID	Asia/Jakarta	万隆	BDO|萬隆	Bandung
+1177662	PK	Asia/Karachi	古杰兰瓦拉		Gujranwala
+1214520	ID	Asia/Jakarta	棉兰	MES|棉蘭	Medan
+1264733	IN	Asia/Kolkata	勒克瑙	LKO	Lucknow
+1788852	CN	Asia/Shanghai	西宁市	Sining|XNN|西宁|西寧	Xining
+2357048	BF	Africa/Ouagadougou	瓦加杜古	OUA	Ouagadougou
+1262180	IN	Asia/Kolkata	那格浦尔	NAG	Nagpur
+3399415	BR	America/Fortaleza	福塔雷萨	FOR	Fortaleza
+3687925	CO	America/Bogota	卡利	CLO|Santiago de Cali	Cali
+2063523	AU	Australia/Perth	珀斯	PER	Perth
+1835329	KR	Asia/Seoul	大邱广域市	Daegu-si|TAE|大邱廣域市	Daegu
+2507480	DZ	Africa/Algiers	阿尔及尔	ALG|阿爾及爾	Algiers
+1800163	CN	Asia/Shanghai	南昌	KHN|南昌市	Nanchang
+587084	AZ	Asia/Baku	巴库	BAK	Baku
+1856057	JP	Asia/Tokyo	名古屋市	NGO|Nagoya City	Nagoya
+3169070	IT	Europe/Rome	罗马市	ROM|Roma|罗马|羅馬	Rome
+5133273	US	America/New_York		Borough of Queens|Queens County	Queens
+4699066	US	America/Chicago	休斯敦	HOU|休斯顿	Houston
+124665	IR	Asia/Tehran	马什哈德	MHD|Mashad|馬什哈德	Mashhad
+1795855	CN	Asia/Shanghai	绍兴	RNX|绍兴市	Shaoxing
+1799722	CN	Asia/Shanghai	南通	NTG|南通市	Nantong
+1816917	CN	Asia/Shanghai			Baoshan
+1819609	HK	Asia/Hong_Kong	九龙	九龍	Kowloon
+314830	TR	Europe/Istanbul	加济安泰普	GZT|加濟安泰普	Gaziantep
+922704	CD	Africa/Lubumbashi	卢本巴希	FBM|盧本巴希	Lubumbashi
+3663517	BR	America/Manaus	马瑙斯	MAO	Manaus
+909137	ZM	Africa/Lusaka	路沙卡	LUN	Lusaka
+3469058	BR	America/Sao_Paulo	巴西利亚	BSB|Brasilia	Brasília
+1790437	CN	Asia/Shanghai	珠海	ZUH|珠海市	Zhuhai
+3492908	DO	America/Santo_Domingo	圣多明哥	SDQ|Santo Domingo City|聖多明哥	Santo Domingo
+2365267	TG	Africa/Lome	洛美	LFW|Lome	Lomé
+1169825	PK	Asia/Karachi	木尔坦	MUX|木爾坦	Multan
+3553478	CU	America/Havana	哈瓦那	HAV	Havana
+1645524	ID	Asia/Jakarta	德博市	德博	Depok
+8347664	CN	Asia/Shanghai	鄂尔多斯市	DSN	Ordos
+2988507	FR	Europe/Paris	巴黎	PAR	Paris
+1273865	IN	Asia/Kolkata	哥印拜陀	CJB	Coimbatore
+12359313	CN	Asia/Shanghai	庆阳市	庆阳	Qingyang
+2324774	NG	Africa/Lagos	哈科特港	PHC	Port Harcourt
+964137	ZA	Africa/Johannesburg	比勒陀利亚	PRY|普利托利亚|普利托利亞|比勒陀利亞	Pretoria
+3860259	AR	America/Argentina/Cordoba	科尔多瓦	COR|Cordoba	Córdoba
+209228	CD	Africa/Lubumbashi	姆布吉马伊	MJM	Mbuji-Mayi
+170063	SY	Asia/Damascus	阿勒颇	ALP	Aleppo
+1785623	CN	Asia/Shanghai	玉山	KVN|崑山|昆山|昆山市	Kunshan
+99071	IQ	Asia/Baghdad		Al Mawsil al Jadidah	Al Mawşil al Jadīdah
+1783621	CN	Asia/Shanghai	遵义	ZYI|遵义市|遵義	Zunyi
+3911925	BO	America/La_Paz	拉巴斯	LPB	La Paz
+10859300	CN	Asia/Shanghai	连云港市	LYG	Lianyungang
+3674962	CO	America/Bogota	麦德林	MDE|Medellin	Medellín
+1802940	CN	Asia/Shanghai	普宁	OPQ|普宁市	Puning
+1269743	IN	Asia/Kolkata	印多尔	IDR	Indore
+2260535	CG	Africa/Brazzaville	布拉柴维尔	BZV	Brazzaville
+1512569	UZ	Asia/Tashkent	塔什干	TAS	Tashkent
+1810638	CN	Asia/Shanghai	赣州	KOW|赣州市	Ganzhou
+1526384	KZ	Asia/Almaty	阿拉木图	ALA|阿拉木圖	Almaty
+379252	SD	Africa/Khartoum	喀土穆	KRT	Khartoum
+2911298	DE	Europe/Berlin	汉堡	HAM|汉堡市|漢堡	Hamburg
+2128295	JP	Asia/Tokyo	札幌市	SPK	Sapporo
+1794035	CN	Asia/Shanghai			Songjiang
+2306104	GH	Africa/Accra	阿克拉	ACC	Accra
+3464975	BR	America/Sao_Paulo	库里奇巴	CWB|庫里奇巴	Curitiba
+71137	YE	Asia/Aden	萨那	SAH	Sanaa
+2422465	GN	Africa/Conakry	科纳克里	CKY|科納克里	Conakry
+1625084	ID	Asia/Jakarta	坦格朗	RTO|当格朗|當格朗	Tangerang
+3981609	MX	America/Tijuana	蒂华纳	TIJ|蒂華納	Tijuana
+1176734	PK	Asia/Karachi	海得拉巴	HDD|Hyderābād	Hyderabad
+276781	LB	Asia/Beirut	贝鲁特	BEY	Beirut
+1797121	CN	Asia/Shanghai	揭阳	SWA|揭阳市	Jieyang
+2036502	CN	Asia/Shanghai	吉林	JIL|Jilin City|吉林市	Jilin
+1806508	CN	Asia/Shanghai			Jiading
+683506	RO	Europe/Bucharest	布加勒斯特	BUH	Bucharest
+2422488	GN	Africa/Conakry			Camayenne
+195272	KE	Africa/Nairobi	卡卡梅加	GGM	Kakamega
+1796134	CN	Asia/Shanghai	商丘市		Shangqiu
+1800146	CN	Asia/Shanghai	南充	NAO|南充市	Nanchong
+1668355	TW	Asia/Taipei	台南市	TNN|Tainan City|台南|臺南|臺南市	Tainan
+2335727	NG	Africa/Lagos	卡杜纳	KAD|卡杜納	Kaduna
+365137	SD	Africa/Khartoum	恩图曼		Omdurman
+1715348	PH	Asia/Manila	达沃市	DVO|Davao City	Davao
+1254661	IN	Asia/Kolkata	塔那	Thane	Thāne
+3526683	MX	America/Mexico_City	伊斯塔帕拉帕		Iztapalapa
+316541	TR	Europe/Istanbul	迪亚巴克尔	DIY|Diyarbakir	Diyarbakır
+3904906	BO	America/La_Paz		SRZ|Santa Cruz	Santa Cruz de la Sierra
+1253573	IN	Asia/Kolkata	瓦多达拉	BDQ|巴罗达|瓦多達拉	Vadodara
+325363	TR	Europe/Istanbul	阿达纳	ADA	Adana
+1799629	CN	Asia/Shanghai	南阳市	NNY|南阳	Nanyang
+292968	AE	Asia/Dubai	阿布扎比	AUH|Abu Dhabi Island and Internal Islands City	Abu Dhabi
+1633070	ID	Asia/Jakarta	巨港	PLM	Palembang
+292672	AE	Asia/Dubai	夏尔迦	SHJ|Sharjah city	Sharjah
+1275841	IN	Asia/Kolkata	博帕尔	BHO	Bhopal
+1806299	CN	Asia/Shanghai	江门	Kongmoon|ZBD|江门市	Jiangmen
+2347283	NG	Africa/Lagos	贝宁城	BNI	Benin City
+1815251	CN	Asia/Shanghai	澄江	江阴市|澄江街道	Jiangyin
+1810845	CN	Asia/Shanghai	阜阳市	FUG	Fuyang
+6077243	CA	America/Toronto	蒙特利尔	Montreal|Montreal City|YMQ	Montréal
+11838258	CN	Asia/Shanghai	巴彦淖尔市		Bayan Nur
+1793036	CN	Asia/Shanghai	滕州	Tengzhou|程堂村	Chengtangcun
+3633009	VE	America/Caracas	马拉开波	MAR	Maracaibo
+1815395	CN	Asia/Shanghai	潮州	SWA|潮州市	Chaozhou
+625144	BY	Europe/Minsk	明斯克市	MSQ|明斯克	Minsk
+3054643	HU	Europe/Budapest	布达佩斯	BUD	Budapest
+1797945	CN	Asia/Shanghai	清远	清远市	Qingyuan
+1793724	CN	Asia/Shanghai	泰安市	Tai'an	Tai’an
+1258393	IN	Asia/Kolkata		Rasapudipalem	Rasapūdipalem
+7626690	IN	Asia/Kolkata	宾布里金杰沃德	賓布里金傑沃德	Pimpri-Chinchwad
+1720151	PH	Asia/Manila	加洛坎	Caloocan City	Caloocan
+756135	PL	Europe/Warsaw	华沙	WAW|華沙	Warsaw
+953781	ZA	Africa/Johannesburg	索韦托	索韋托	Soweto
+1627896	ID	Asia/Jakarta	三宝珑	SRG|三寶瓏	Semarang
+3521081	MX	America/Mexico_City	普埃布拉	PBC|Puebla City	Puebla
+2761369	AT	Europe/Vienna	维也纳	VIE|維也納	Vienna
+3128760	ES	Europe/Madrid	巴塞罗那	BCN|巴塞隆納|巴塞隆纳	Barcelona
+1260086	IN	Asia/Kolkata	巴特那	PAT	Patna
+99072	IQ	Asia/Baghdad	摩苏尔	OSM	Mosul
+12165956	IN	Asia/Kolkata			Kallakurichi
+232422	UG	Africa/Kampala	坎帕拉	KLA	Kampala
+7283386	CN	Asia/Shanghai			Changshu
+2538475	MA	Africa/Casablanca	拉巴特	RBA	Rabat
+3390760	BR	America/Recife	累西腓	REC	Recife
+5308655	US	America/Phoenix	凤凰城	PHX|鳳凰城	Phoenix
+1793743	CN	Asia/Shanghai	宿州市		Suzhou
+3529612	MX	America/Mexico_City	埃卡特佩克德莫雷洛斯	Ecatepec	Ecatepec de Morelos
+1802206	CN	Asia/Shanghai	六安	LLQ|Lu'an|六安市	Lu’an
+3625549	VE	America/Caracas	巴伦西亚	VLN	Valencia
+1264728	IN	Asia/Kolkata	卢迪亚纳	LUH	Ludhiana
+1787746	CN	Asia/Shanghai	盐城市	YNZ|盐城	Yancheng
+1496747	RU	Asia/Novosibirsk	新西伯利亚	OVB	Novosibirsk
+95446	IQ	Asia/Baghdad	埃尔比勒省	EBL|Hawler|埃爾比勒省	Erbil
+1863967	JP	Asia/Tokyo	福冈市	FUK|福岡市	Fukuoka
+1793505	CN	Asia/Shanghai	泰州市	TZR|YTY	Taizhou
+2037860	CN	Asia/Shanghai	大庆	DQA|大庆市|大慶	Daqing
+212730	CD	Africa/Lubumbashi	基桑加尼	FKI	Kisangani
+1701668	PH	Asia/Manila	马尼拉	City of Manila|MNL|Manila City|馬尼拉	Manila
+1791236	CN	Asia/Shanghai	芜湖	WHU|芜湖市	Wuhu
+3991164	MX	America/Mexico_City	克雷塔罗	QRO|Querétaro City|Santiago de Queretaro	Santiago de Querétaro
+1813325	CN	Asia/Shanghai	达州	DAX|达州市	Dazhou
+3998655	MX	America/Mexico_City		BJX|Leon de los Aldama|León	León de los Aldama
+104515	SA	Asia/Riyadh	麦加	Makkah al Mukarramah|Mecca|麥加	Makkah
+4560349	US	America/New_York	费城	PHL|費城	Philadelphia
+1821306	KH	Asia/Phnom_Penh	金边	PNH	Phnom Penh
+1809498	CN	Asia/Shanghai	桂林市	KWL	Guilin
+170654	SY	Asia/Damascus	大马士革	DAM	Damascus
+1167528	PK	Asia/Karachi	奎达	UET|奎達	Quetta
+1784853	CN	Asia/Shanghai	肇庆市		Zhaoqing
+2326016	NG	Africa/Lagos	奥尼查	QNI|奧尼查	Onitsha
+1800627	CN	Asia/Shanghai	绵阳	MIG|绵阳市	Mianyang
+2193733	NZ	Pacific/Auckland	奥克兰都会区	AKL|奧克蘭都會區	Auckland
+418863	IR	Asia/Tehran	伊斯法罕	IFN	Isfahan
+12358576	CN	Asia/Shanghai	万州区		Wanzhou
+1526273	KZ	Asia/Almaty		NQZ	Astana
+890299	ZW	Africa/Harare	哈拉雷	HRE	Harare
+2274895	LR	Africa/Monrovia	蒙罗维亚	MLW|蒙羅維亞	Monrovia
+1798449	CN	Asia/Shanghai	莆田市		Putian
+1859642	JP	Asia/Tokyo	川崎市	Kawasaki City	Kawasaki
+3462377	BR	America/Sao_Paulo	戈亚尼亚	GYN|Goiania	Goiânia
+4726206	US	America/Chicago	圣安东尼奥	SAT	San Antonio
+1859171	JP	Asia/Tokyo	神户市		Kobe
+2036427	CN	Asia/Shanghai	锦州市	JNZ	Jinzhou
+2673730	SE	Europe/Stockholm	斯德哥尔摩	STO|斯德哥爾摩	Stockholm
+4013708	MX	America/Ciudad_Juarez	华雷斯城	CJS|Ciudad Juarez|華雷斯城	Ciudad Juárez
+1586203	VN	Asia/Ho_Chi_Minh	芹苴市	Can Tho|VCA	Cần Thơ
+2867714	DE	Europe/Berlin	慕尼黑	MUC	Munich
+1336135	BD	Asia/Dhaka	库尔纳市		Khulna
+3405870	BR	America/Belem	贝伦	BEL|Belem	Belém
+1486209	RU	Asia/Yekaterinburg	叶卡捷琳堡	Ekaterinburg|SVX|葉卡捷琳堡	Yekaterinburg
+3452925	BR	America/Sao_Paulo	阿雷格里港	POA	Porto Alegre
+5125771	US	America/New_York	曼哈顿		Manhattan
+1261731	IN	Asia/Kolkata	纳西克	ISK	Nashik
+8400694	CN	Asia/Shanghai	台州	台州市	Taizhou
+3439389	PY	America/Asuncion	亚松森	ASU|Asuncion|亞松森	Asunción
+1814870	CN	Asia/Shanghai	义乌	YIW	Yiwu
+3979770	MX	America/Mexico_City	萨波潘		Zapopan
+1622786	ID	Asia/Makassar		UPG	Makassar
+2078025	AU	Australia/Adelaide	阿德莱德	ADL	Adelaide
+1797353	CN	Asia/Shanghai	泉州市	JJN|泉州	Quanzhou
+1264521	IN	Asia/Kolkata	马杜赖	IXM	Madurai
+1805528	CN	Asia/Shanghai	金华	JHR|金华市	Jinhua
+1857910	JP	Asia/Tokyo	京都	UKY|京都市	Kyoto
+1806602	CN	Asia/Shanghai		CXD	Cixi
+1791121	CN	Asia/Shanghai	常德	CGD|常德市	Changde
+1735161	MY	Asia/Kuala_Lumpur	吉隆坡	KL|KUL	Kuala Lumpur
+308464	TR	Europe/Istanbul	开塞利	ASR|開塞利	Kayseri
+1804879	CN	Asia/Shanghai	开封	开封市	Kaifeng
+128747	IR	Asia/Tehran	卡拉季	PYK	Karaj
+1283240	NP	Asia/Kathmandu	加德满都	KTM|加德滿都	Kathmandu
+1835235	KR	Asia/Seoul	大田广域市	Daejeon-si|QTW	Daejeon
+10942359	CN	Asia/Shanghai	宝鸡市	PJI	Baoji
+1793771	CN	Asia/Shanghai	宿迁市		Suqian
+1803300	CN	Asia/Shanghai	柳州	LZH|Liuchow|柳州市	Liuzhou
+1254361	IN	Asia/Kolkata	蒂鲁内尔维利	蒂魯內爾維利	Tirunelveli
+306571	TR	Europe/Istanbul	科尼亚	KYA|科尼亞	Konya
+1787331	CN	Asia/Shanghai	张家港	CJK|张家港市	Zhangjiagang
+1279259	IN	Asia/Kolkata	阿格拉	AGR	Agra
+8581443	ID	Asia/Jakarta			South Tangerang
+113646	IR	Asia/Tehran	大不里士	TBZ	Tabriz
+706483	UA	Europe/Kyiv	哈尔科夫	HRK|哈爾科夫	Kharkiv
+1788534	CN	Asia/Shanghai	信阳市	XAI	Xinyang
+1797658	CN	Asia/Shanghai	晋江	JJN|晋江市|青阳|青阳镇	Jinjiang
+1271951	IN	Asia/Kolkata		QNF	Faridabad
+1816234	CN	Asia/Shanghai	亳州	BZJ|亳州市	Bozhou
+1797318	CN	Asia/Shanghai	曲靖市		Qujing
+5391811	US	America/Los_Angeles	圣地牙哥	SAN|聖地牙哥	San Diego
+1841811	KR	Asia/Seoul	光州广域市	Gwangju-si|KWJ|光州|光州市|光州廣域市	Gwangju
+1784990	CN	Asia/Shanghai	湛江	ZHA|湛江市	Zhanjiang
+2037355	CN	Asia/Shanghai	抚顺市	FUS	Fushun
+1258847	IN	Asia/Kolkata		RAJ|Rajkot	Rājkot
+1801792	CN	Asia/Shanghai	洛阳	LYA|洛阳市|洛陽	Luoyang
+4005539	MX	America/Mexico_City	瓜达拉哈拉	GDL	Guadalajara
+5110266	US	America/New_York		Borough of Bronx|Bronx	The Bronx
+1580240	VN	Asia/Bangkok	顺化	HUI|Hue|順化|順化市|顺化市	Huế
+1802875	CN	Asia/Shanghai	浏阳	关口|浏阳市	Guankou
+3173435	IT	Europe/Rome	米兰	MIL|米蘭	Milan
+1262111	IN	Asia/Kolkata	纳嘉夫嘎尔	納嘉夫嘎爾	Najafgarh
+1804120	CN	Asia/Shanghai	廉江		Lianjiang
+2427123	TD	Africa/Ndjamena	恩贾梅纳	NDJ|恩賈梅納	N'Djamena
+1808963	CN	Asia/Shanghai	邯郸	HDG|邯郸市|邯鄲	Handan
+1183460	PK	Asia/Karachi		BNP	Bannu
+1786764	CN	Asia/Shanghai	宜昌市	YIH	Yichang
+1070940	MG	Indian/Antananarivo	塔那那利佛	TNR	Antananarivo
+1808198	CN	Asia/Shanghai	菏泽市	HZA|菏泽	Heze
+3461786	BR	America/Sao_Paulo		QCV	Guarulhos
+2293521	CI	Africa/Abidjan			Abobo
+1269300	IN	Asia/Kolkata	贾姆谢德布尔	IXW|賈姆謝德布爾	Jamshedpur
+2232593	CM	Africa/Douala	杜阿拉	DLA	Douala
+323777	TR	Europe/Istanbul	安塔利亚	AYT|安塔利亞	Antalya
+99532	IQ	Asia/Baghdad	巴士拉	BSR|Basra|巴斯拉	Basrah
+4684888	US	America/Chicago	达拉斯	DFW|達拉斯	Dallas
+6940394	JP	Asia/Tokyo			Saitama
+2440485	NE	Africa/Niamey	尼亚美	NIM|尼亞美	Niamey
+8533133	CN	Asia/Shanghai	六盘水市	LPF	Liupanshui
+1684308	PH	Asia/Manila		City of Taguig	Taguig
+1801180	CN	Asia/Shanghai	茂名	茂名市	Maoming
+5913490	CA	America/Edmonton	卡尔加里	YYC	Calgary
+2210247	LY	Africa/Tripoli	的黎波里	TIP	Tripoli
+109223	SA	Asia/Riyadh	麦地那	Al-Madinah al-Munawwarah|MED|Medina	Madinah
+2220957	CM	Africa/Douala	雅温得	YAO|Yaounde	Yaoundé
+6295587	ID	Asia/Jakarta	巴淡岛	BTH|巴淡島	Batam
+1797551	CN	Asia/Shanghai	钦州	钦州市	Qinzhou
+1801934	CN	Asia/Shanghai	漯河	漯河市	Luohe
+1790587	CN	Asia/Shanghai	襄阳市	XFN|襄阳|襄陽	Xiangyang
+1806408	CN	Asia/Shanghai	阳江	阳江市	Yangjiang
+1786760	CN	Asia/Shanghai	宜城	宜兴市|宜城街道	Yixing
+1259652	IN	Asia/Kolkata			Pimpri
+1583992	VN	Asia/Ho_Chi_Minh	岘港	DAD|峴港	Da Nang
+250441	JO	Asia/Amman	安曼	AMM	Amman
+1723510	PH	Asia/Manila			Budta
+792680	RS	Europe/Belgrade	贝尔格莱德	BEG	Belgrade
+1587923	VN	Asia/Ho_Chi_Minh		Bien Hoa	Biên Hòa
+214481	CD	Africa/Lubumbashi	卡南加	KGA	Kananga
+1797798	CN	Asia/Shanghai			Qingpu
+3441575	UY	America/Montevideo	蒙特维多	MVD|蒙得维的亚|蒙特維多	Montevideo
+1788046	CN	Asia/Shanghai	许昌市	将官池	Xuchang
+1268295	IN	Asia/Kolkata		Kalyan	Kalyān
+1783745	CN	Asia/Shanghai	自贡	ZKL|自贡市	Zigong
+520555	RU	Europe/Moscow		GOJ|Nizhny Novgorod	Nizhniy Novgorod
+1642548	ID	Asia/Jakarta			Jepara
+1040652	MZ	Africa/Maputo	马普托	MPM	Maputo
+10630003	CN	Asia/Shanghai	徐州市	XUZ	Xuzhou
+110336	SA	Asia/Riyadh	达曼	DMM	Dammam
+268743	LB	Asia/Beirut		Ra's Bayrut	Ra’s Bayrūt
+1799491	CN	Asia/Shanghai	内江	NJB|内江市	Neijiang
+115019	IR	Asia/Tehran	设拉子	SYZ|設拉子	Shiraz
+1808316	CN	Asia/Shanghai	益阳	益阳市|赫山|赫山区	Heshan
+1272423	IN	Asia/Kolkata	东比夫里	東比夫里	Dombivali
+551487	RU	Europe/Moscow	喀山	KZN|Kazan’	Kazan
+1805518	CN	Asia/Shanghai	济宁市	JNG|济宁|济寗|濟寗	Jining
+3648522	VE	America/Caracas	巴基西梅托	BRM	Barquisimeto
+349076	EG	Africa/Cairo		Shubra al Khaymah	Shubrā al Khaymah
+1798439	CN	Asia/Shanghai			Putuo
+3718426	HT	America/Port-au-Prince	太子港	PAP	Port-au-Prince
+1835553	KR	Asia/Seoul	水原市	SWU|Suwon-si	Suwon
+1803834	CN	Asia/Shanghai	聊城	聊城市	Liaocheng
+10942283	CN	Asia/Shanghai	晋中市		Jinzhong
+3946083	PE	America/Lima	卡亚俄	卡亞俄	Callao
+1263214	IN	Asia/Kolkata	密拉特		Meerut
+1253133	IN	Asia/Kolkata		Virar	Virār
+1261162	IN	Asia/Kolkata			Nowrangapur
+94824	IQ	Asia/Baghdad	卡尔巴拉	KHB|卡爾巴拉	Karbala
+1808956	CN	Asia/Shanghai	长治	CIH|长治市	Changzhi
+1792892	CN	Asia/Shanghai	天水市	THQ|天水	Tianshui
+7802746	IQ	Asia/Baghdad			Sadr City
+1787375	CN	Asia/Shanghai			Yangpu
+186301	KE	Africa/Nairobi	蒙巴萨	MBA	Mombasa
+1311874	MM	Asia/Yangon	曼德勒	MDL	Mandalay
+1255634	IN	Asia/Kolkata	斯利那加	SXR	Srinagar
+3689147	CO	America/Bogota	巴兰基亚	BAQ	Barranquilla
+1508291	RU	Asia/Yekaterinburg	车里雅宾斯克	CEK|車里雅賓斯克	Chelyabinsk
+3523349	MX	America/Merida	梅里达	MID|Merida|梅里達	Mérida
+1862415	JP	Asia/Tokyo	广岛市	HIJ|廣島市	Hiroshima
+1518980	KZ	Asia/Almaty	奇姆肯特	CIT	Shymkent
+3492914	DO	America/Santo_Domingo	圣地牙哥	STI|Santiago|聖地牙哥	Santiago de los Caballeros
+1791636	CN	Asia/Shanghai	渭南	渭南市	Weinan
+1271308	IN	Asia/Kolkata	加济阿巴德	Ghaziabad|HDO|加濟阿巴德	Ghāziābād
+1039854	MZ	Africa/Maputo			Matola
+1272979	IN	Asia/Kolkata		DBD	Dhanbad
+3947322	PE	America/Lima	阿雷基帕	AQP	Arequipa
+12747064	HK	Asia/Hong_Kong	香港岛	Hong Kong|香港島	Hong Kong Island
+2548885	MA	Africa/Casablanca		FEZ	Fes
+3514674	MX	America/Mexico_City			Gustavo Adolfo Madero
+2377450	MR	Africa/Nouakchott	努瓦克肖特	NKC	Nouakchott
+1805953	CN	Asia/Shanghai	嘉兴	JXS|嘉兴市|嘉興市	Jiaxing
+1278149	IN	Asia/Kolkata		Chhatrapati Sambhajinagar|IXU	Aurangabad
+1784285	CN	Asia/Shanghai	中卫	ZHY|中卫市	Zhongwei
+1496153	RU	Asia/Omsk	鄂木斯克	OMS	Omsk
+2246678	SN	Africa/Dakar	皮金		Pikine
+1631761	ID	Asia/Jakarta	北干巴鲁	PKU|北干巴魯	Pekanbaru
+10794003	CN	Asia/Shanghai	盘锦市		Panjin
+3067696	CZ	Europe/Prague	布拉格	PRG	Prague
+1253405	IN	Asia/Kolkata	瓦腊纳西	VNS|瓦臘納西	Varanasi
+1805179	CN	Asia/Shanghai	九江市	JIU	Jiujiang
+499099	RU	Europe/Samara	萨马拉	KUF|薩馬拉	Samara
+2353151	NG	Africa/Lagos	阿巴	QAX	Aba
+1278710	IN	Asia/Kolkata	阿姆利则	ATQ|阿姆利則	Amritsar
+2655603	GB	Europe/London	伯明翰	BHX|伯明翰市	Birmingham
+2618425	DK	Europe/Copenhagen	哥本哈根	CPH	Copenhagen
+727011	BG	Europe/Sofia	索菲亚	SOF|索菲亞	Sofia
+1785294	CN	Asia/Shanghai	安阳市	AYN|灯塔路	Anyang
+616052	AM	Asia/Yerevan	叶里温	EVN|葉里溫	Yerevan
+13405906	CN	Asia/Shanghai			Luohu District
+1253184	IN	Asia/Kolkata	维杰亚瓦达	VGA	Vijayawada
+13608002	CN	Asia/Shanghai	奉贤	奉贤区	Fengxiang
+1816373	CN	Asia/Shanghai	毕节	BFJ|毕节市|畢節	Bijie
+3995465	MX	America/Monterrey	蒙特雷	MTY	Monterrey
+202061	RW	Africa/Kigali	吉佳利	KGL	Kigali
+501175	RU	Europe/Moscow	顿河畔罗斯托夫	ROV	Rostov-on-Don
+1783763	CN	Asia/Shanghai	株洲	DHU|株洲市	Zhuzhou
+1797063	CN	Asia/Shanghai	瑞安	Rui'an	Rui’an
+1978681	PH	Asia/Manila			Malingao
+2244322	SN	Africa/Dakar	图巴	圖巴	Touba
+479561	RU	Asia/Yekaterinburg	乌法	UFA|烏法	Ufa
+1258526	IN	Asia/Kolkata	兰契	IXR|蘭契	Ranchi
+1783633	CN	Asia/Shanghai	邹城市		Zoucheng
+1787858	CN	Asia/Shanghai	上饶	SQD|上饶市	Shangrao
+927967	MW	Africa/Blantyre	利隆圭	LLW	Lilongwe
+1807700	CN	Asia/Shanghai	淮北	淮北市	Huaibei
+2331447	NG	Africa/Lagos	迈杜古里	MIU|邁杜古里	Maiduguri
+1787957	CN	Asia/Shanghai			Xuhui
+1800818	CN	Asia/Shanghai	眉山	眉山市	Meishan
+152224	TZ	Africa/Dar_es_Salaam	姆万扎	MWZ	Mwanza
+1791351	CN	Asia/Shanghai			Wuchang
+1833747	KR	Asia/Seoul	蔚山	USN|Ulsan-si	Ulsan
+2111149	JP	Asia/Tokyo		SDJ	Sendai
+1502026	RU	Asia/Krasnoyarsk		KJA	Krasnoyarsk
+1810820	CN	Asia/Shanghai	抚州	FUZ|抚州市	Fuzhou
+1624917	ID	Asia/Jakarta	班达楠榜	TKG|班達楠榜	Bandar Lampung
+1809532	CN	Asia/Shanghai	贵港	贵港市	Guigang
+3143244	NO	Europe/Oslo	奥斯陆	OSL|奧斯陸	Oslo
+1269633	IN	Asia/Kolkata	贾巴尔普尔	JLR	Jabalpur
+2337639	NG	Africa/Lagos	伊洛林	ILR	Ilorin
+415189	YE	Asia/Aden	亚丁	ADE|亞丁	Aden
+1648473	ID	Asia/Jakarta	茂物		Bogor
+3530589	MX	America/Mexico_City			Ciudad Nezahualcoyotl
+1808370	CN	Asia/Shanghai	衡阳市	HNY	Hengyang
+1278994	IN	Asia/Kolkata	安拉阿巴德	IXD	Prayagraj
+3691175	PE	America/Lima	特鲁希略	TRU	Trujillo
+1253102	IN	Asia/Kolkata	维沙卡帕特南	VTZ	Visakhapatnam
+1842485	KR	Asia/Seoul		Goyang|QYK	Goyang-si
+1785781	CN	Asia/Shanghai	玉林	YLX|玉林市	Yulin
+1268865	IN	Asia/Kolkata	焦特布尔	JDH	Jodhpur
+1270583	IN	Asia/Kolkata	瓜廖尔	GWL	Gwalior
+1805540	CN	Asia/Shanghai	荆州市	SHS	Jingzhou
+964420	ZA	Africa/Johannesburg	伊莉莎白港	PLZ|Port Elizabeth	Gqeberha
+611717	GE	Asia/Tbilisi	第比利斯	TBS	Tbilisi
+472045	RU	Europe/Moscow		VOZ	Voronezh
+1788572	CN	Asia/Shanghai	新乡市	南干道	Xinxiang
+1786746	CN	Asia/Shanghai	宜春	YIC|宜春市	Yichun
+2322911	NG	Africa/Lagos	索科托	SKO	Sokoto
+2335953	NG	Africa/Lagos	乔斯	JOS	Jos
+2530335	MA	Africa/Casablanca	坦几亚	TNG|坦幾亞	Tangier
+1790353	CN	Asia/Shanghai	咸阳市	咸阳	Xianyang
+3996069	MX	America/Tijuana	墨西卡利	MXL	Mexicali
+2255414	CG	Africa/Brazzaville		PNR	Pointe-Noire
+3395981	BR	America/Maceio	马塞约	MCZ|Maceio|Macelo	Maceió
+3467865	BR	America/Sao_Paulo	坎皮纳斯		Campinas
+1796556	CN	Asia/Shanghai	三亚	SYX|三亚市	Sanya
+1185188	BD	Asia/Dhaka	朗布尔市	Rangpur City	Rangpur
+94787	IQ	Asia/Baghdad	基尔库克	KIK|基爾庫克	Kirkuk
+162183	TM	Asia/Ashgabat	阿什哈巴德	ASB|Ashkabad|Ashkhabad	Ashgabat
+1795874	CN	Asia/Shanghai	韶关市	HSC	Shaoguan
+1270396	IN	Asia/Kolkata			Howrah
+1258980	IN	Asia/Kolkata	赖布尔	RPR|賴布爾	Raipur
+1846326	KR	Asia/Seoul	昌原市		Changwon
+1802276	CN	Asia/Shanghai	龙岩市	LCX|龙岩	Longyan
+2886242	DE	Europe/Berlin	科隆	CGN|Cologne|Koeln	Köln
+2964574	IE	Europe/Dublin	都柏林	DUB|Dublin city	Dublin
+1254388	IN	Asia/Kolkata	蒂鲁吉拉帕利	TRZ|Tiruchchirappalli|蒂魯吉拉帕利	Tiruchirappalli
+1786217	CN	Asia/Shanghai	永州	LLF|Lingling|永州市	Yongzhou
+2800866	BE	Europe/Brussels	布鲁塞尔	BRU|City of Brussels|布魯塞爾	Brussels
+1679432	PH	Asia/Manila	三宝颜	ZAM|Zamboanga City	Zamboanga
+6094817	CA	America/Toronto	渥太华	YOW|渥太華	Ottawa
+1806535	CN	Asia/Shanghai	湖州	HZC|湖州市	Huzhou
+1812057	CN	Asia/Shanghai	信宜		Xinyi
+472757	RU	Europe/Volgograd	伏尔加格勒	VOG	Volgograd
+379251	SD	Africa/Khartoum		Bahri	Khartoum North
+5946768	CA	America/Edmonton	埃德蒙顿	YEA	Edmonton
+1803936	CN	Asia/Shanghai	武威	武威市	Wuwei
+4160021	US	America/New_York	杰克逊维尔	JAX	Jacksonville
+4691930	US	America/Chicago	沃思堡	FTW|Ft Worth	Fort Worth
+1786455	CN	Asia/Shanghai			Yishui
+1808857	CN	Asia/Shanghai	汉中市	HZG	Hanzhong
+7576887	CN	Asia/Shanghai	贺州市		Hezhou
+3046446	HU	Europe/Budapest	佩斯		Pest
+1266049	IN	Asia/Kolkata	科塔	KTU	Kota
+6943660	IN	Asia/Kolkata			Shivaji Nagar
+7602670	CN	Asia/Shanghai			Zhu Cheng City
+1812101	CN	Asia/Shanghai	东营市	DOY|胜利|胜利街道	Dongying
+1801640	CN	Asia/Shanghai	泸州	LZO|泸州市	Luzhou
+5392171	US	America/Los_Angeles	圣荷西	SJC|San José|聖荷西	San Jose
+1256436	IN	Asia/Kolkata		SSE|Solapur	Sholapur
+2542997	MA	Africa/Casablanca	马拉喀什	Marrakech|RAK	Marrakesh
+3598132	GT	America/Guatemala	瓜地马拉市	GUA|New Guatemala|瓜地馬拉市	Guatemala City
+1800779	CN	Asia/Shanghai	梅州	MXZ|梅州市	Meizhou
+1927639	CN	Asia/Shanghai	岳阳市	YYA	Yueyang
+1804591	CN	Asia/Shanghai	莱芜市		Laiwu
+702550	UA	Europe/Kyiv	利沃夫	LWO	Lviv
+747323	TR	Europe/Istanbul			Esenyurt
+511196	RU	Asia/Yekaterinburg	彼尔姆	PEE	Perm
+2317765	NG	Africa/Lagos	扎里亚	ZAR	Zaria
+7033318	CO	America/Bogota			Kennedy
+2113015	JP	Asia/Tokyo	千叶市	QCB|千葉市	Chiba
+1798827	CN	Asia/Shanghai	平顶山市		Pingdingshan
+3645528	VE	America/Caracas	圭亚那城	PZO|圭亞那城	Ciudad Guayana
+1166000	PK	Asia/Karachi	萨戈达	SGI	Sargodha
+709930	UA	Europe/Kyiv	聂伯城	DNK|聶伯城	Dnipro
+4671654	US	America/Chicago	奥斯汀	AUS|奧斯汀	Austin
+3617763	NI	America/Managua	马拿瓜	MGA|馬拿瓜|馬納瓜|马纳瓜	Managua
+1816440	CN	Asia/Shanghai	蚌埠	BFU|蚌埠市	Bengbu
+2537763	MA	Africa/Casablanca		Sale	Salé
+281184	IL	Asia/Jerusalem	耶路撒冷	Al-Quds|Ariel|JRS|Zion	Jerusalem
+1274746	IN	Asia/Kolkata	昌迪加尔	IXC	Chandigarh
+1789176	CN	Asia/Shanghai			Feicheng
+1717512	PH	Asia/Manila		CEB|City of Cebu	Cebu City
+1796823	CN	Asia/Shanghai	三河		Sanhe
+1809412	CN	Asia/Shanghai			Guli
+1254348	IN	Asia/Kolkata	蒂鲁普	Tirupur|蒂魯普	Tiruppur
+1271476	IN	Asia/Kolkata	古瓦哈提	GAU	Guwahati
+1790492	CN	Asia/Shanghai	湘潭市		Xiangtan
+1803567	CN	Asia/Shanghai	临汾市	LFQ|临汾|尧都区|平阳|平阳府	Linfen
+1931681	HK	Asia/Hong_Kong			Victoria
+1784642	CN	Asia/Shanghai	镇江市	Chinkiang|ZUJ|镇江	Zhenjiang
+2343279	NG	Africa/Lagos	埃努古	ENU	Enugu
+3838583	AR	America/Argentina/Cordoba	罗萨里奥	ROS	Rosario
+101760	SA	Asia/Riyadh		Sultanah	Sulţānah
+2036662	CN	Asia/Shanghai	葫芦岛	葫芦岛市	Huludao
+1269920	IN	Asia/Kolkata		HBX	Hubballi
+1633419	ID	Asia/Jakarta	巴东	PDG|巴東	Padang
+1859307	JP	Asia/Tokyo	北九州市	KKJ	Kitakyushu
+70225	YE	Asia/Aden		TAI	Taiz
+11790342	JP	Asia/Tokyo		Setagaya City	Setagaya
+3489854	JM	America/Jamaica	京斯敦	KIN	Kingston
+1805701	CN	Asia/Shanghai		Jing'an	Jing’an
+1281673	CN	Asia/Shanghai	保山市	BSD	Baoshan
+4014338	MX	America/Chihuahua	奇瓦瓦市	CUU|Chihuahua City	Chihuahua
+6611854	MM	Asia/Yangon		NYT|Naypyidaw|Naypyitaw	Nay Pyi Taw
+315202	TR	Europe/Istanbul	埃斯基谢希尔	ESK|Eskisehir	Eskişehir
+1262321	IN	Asia/Kolkata	迈索尔	MYQ	Mysuru
+2038087	CN	Asia/Shanghai	承德市	CDE	Chengde
+1257629	IN	Asia/Kolkata	塞勒姆	SXV	Salem
+3388368	BR	America/Fortaleza	圣路易斯	SLZ|Sao Luis	São Luís
+1897000	KR	Asia/Seoul		Seongnam	Seongnam-si
+3687238	CO	America/Bogota	卡塔赫纳	CTG|Cartagena de Indias	Cartagena
+1730501	PH	Asia/Manila		Antipolo City	Antipolo
+4509177	US	America/New_York	哥伦布	CMH	Columbus
+1164909	PK	Asia/Karachi	锡亚尔科特	SKT	Sialkot
+4460243	US	America/New_York	夏洛特	CLT	Charlotte
+1804609	CN	Asia/Shanghai	来宾	来宾市	Laibin
+2319133	NG	Africa/Lagos	瓦里	QRW	Warri
+3172394	IT	Europe/Rome	那不勒斯	NAP	Naples
+1790254	CN	Asia/Shanghai	孝感市	XJW	Xiaogan
+1800829	CN	Asia/Shanghai	吴川		Wuchuan
+698740	UA	Europe/Kyiv	敖德萨	ODS|Odessa|敖德薩	Odesa
+3467747	BR	America/Campo_Grande	格兰德营	CGR|格蘭德營	Campo Grande
+1783683	CN	Asia/Shanghai	资阳市	雁江	Ziyang
+2362344	BF	Africa/Ouagadougou	博博迪乌拉索	BOY	Bobo-Dioulasso
+1183880	PK	Asia/Karachi		BHV	Bahawalpur
+1797264	CN	Asia/Shanghai	衢州市	JUZ	Quzhou
+931755	MW	Africa/Blantyre	布兰太尔	BLZ	Blantyre
+709717	UA	Europe/Kyiv	顿涅茨克	DOK|頓涅茨克	Donetsk
+100077	IQ	Asia/Baghdad		Abu Ghraib|Abu Ghurayb	Abū Ghurayb
+119208	IR	Asia/Tehran	库姆	QUM	Qom
+1528675	KG	Asia/Bishkek	比什凯克	FRU	Bishkek
+542420	RU	Europe/Moscow	克拉斯诺达尔	KRR	Krasnodar
+3394023	BR	America/Fortaleza		NAT	Natal
+1798654	CN	Asia/Shanghai	萍乡	PXG|萍乡市	Pingxiang
+1636722	ID	Asia/Jakarta	玛琅	MLG|瑪琅	Malang
+3531673	MX	America/Cancun	坎昆	CUN|Cancun	Cancún
+4259418	US	America/Indiana/Indianapolis	印第安纳波利斯	IND|印第安納波利斯	Indianapolis
+1270642	IN	Asia/Kolkata	古尔冈	古爾岡	Gurugram
+1275817	IN	Asia/Kolkata		BBI	Bhubaneswar
+1886762	CN	Asia/Shanghai	舟山	HSN|舟山市	Zhoushan
+2035265	CN	Asia/Shanghai	齐齐哈尔市	NDG|齐齐哈尔	Qiqihar
+8307074	AO	Africa/Luanda			Mulenvos
+98463	IQ	Asia/Baghdad		ISU|Slemani	Sulaymaniyah
+2995469	FR	Europe/Paris	马赛	MRS	Marseille
+1275901	IN	Asia/Kolkata	皮文迪		Bhiwandi
+954013	ZA	Africa/Johannesburg			Soshanguve
+1804586	CN	Asia/Shanghai			Laiyang
+1813206	CN	Asia/Shanghai			Daye
+3386496	BR	America/Fortaleza	特雷西纳	THE|特雷西納	Teresina
+1789065	CN	Asia/Shanghai	安康	AKA|安康市	Ankang
+1268782	IN	Asia/Kolkata	贾朗达尔	QJU|賈朗達爾	Jalandhar
+2747891	NL	Europe/Amsterdam	鹿特丹	RTM	Rotterdam
+1804540	CN	Asia/Shanghai	廊坊	LFA|廊坊市	Langfang
+1280737	CN	Asia/Shanghai	拉萨市	LXA|拉萨	Lhasa
+3464374	BR	America/Sao_Paulo	卡希亚斯公爵城	QDQ|卡希亞斯公爵城	Duque de Caxias
+2236500	AO	Africa/Luanda			Viana
+1805987	CN	Asia/Shanghai	焦作	焦作市	Jiaozuo
+1629001	ID	Asia/Makassar	沙马林达	SRI|沙馬林達	Samarinda
+2038300	CN	Asia/Shanghai	本溪市	BYE	Benxi
+12069922	IN	Asia/Kolkata			Rohini
+1791748	CN	Asia/Shanghai	万州		Wanxian
+1799194	CN	Asia/Shanghai	广安市	Guang'an	Guang’an
+1732752	MY	Asia/Kuala_Lumpur	新山	JHB	Johor Bahru
+1184370	PK	Asia/Karachi			Arifwala
+7290466	PH	Asia/Manila		Pasig	Pasig City
+1845604	KR	Asia/Seoul		CJJ|Cheongju	Cheongju-si
+12501153	IN	Asia/Kolkata			Kanayannur
+3600949	HN	America/Tegucigalpa	德古斯加巴	TGU	Tegucigalpa
+1838716	KR	Asia/Seoul		Bucheon	Bucheon-si
+1566166	VN	Asia/Bangkok	清化市	THD|Thanh Hoa	Thanh Hóa
+3165524	IT	Europe/Rome	都灵	TRN	Turin
+292913	AE	Asia/Dubai	艾因	AAN|Al Ain	Al Ain City
+2399697	GA	Africa/Libreville	利伯维尔	LBV	Libreville
+498677	RU	Europe/Saratov	萨拉托夫	RTW|薩拉托夫	Saratov
+2028462	MN	Asia/Ulaanbaatar	乌兰巴托	ULN|Ulaan Baatar|Ulaanbaatar	Ulan Bator
+1791673	CN	Asia/Shanghai	威海	WEH|威海市	Weihai
+1821940	KH	Asia/Phnom_Penh			Takeo
+3456160	BR	America/Sao_Paulo	新伊瓜苏	Nova Iguacu|新伊瓜蘇	Nova Iguaçu
+3919968	BO	America/La_Paz	科恰班巴	CBB	Cochabamba
+144448	IR	Asia/Tehran	阿瓦士	AWZ|Ahvāz	Ahvaz
+1651944	LA	Asia/Vientiane	永珍	VTE	Vientiane
+3449344	BR	America/Sao_Paulo		QSB|Sao Bernardo do Campo	São Bernardo do Campo
+1785412	CN	Asia/Shanghai			Zhabei
+1817720	CN	Asia/Shanghai	上虞	上虞区	Shangyu
+1788508	CN	Asia/Shanghai	新余	新余市	Xinyu
+965301	ZA	Africa/Johannesburg	彼得马里茨堡	PZB	Pietermaritzburg
+1786770	CN	Asia/Shanghai	叙府	YBP|叙州城|宜宾	Yibin
+3522790	MX	America/Mexico_City	瑙卡尔潘	Naucalpan|Naucalpan de Juarez	Naucalpan de Juárez
+1771023	MY	Asia/Kuala_Lumpur			Kampung Baru Subang
+2290956	CI	Africa/Abidjan	布瓦凯	BYK|Bouake	Bouaké
+1793703	CN	Asia/Shanghai			Taicang
+5391959	US	America/Los_Angeles	旧金山	SFO|三藩市|舊金山	San Francisco
+1853195	JP	Asia/Tokyo	堺市		Sakai
+1809061	CN	Asia/Shanghai	椒江村		Jiaojiang
+2509954	ES	Europe/Madrid	巴伦西亚	VLC|巴倫西亞	Valencia
+13608000	CN	Asia/Shanghai	金山	金山区	Jinshan
+1815059	CN	Asia/Shanghai	郴州	LQP	Chenzhou
+3397277	BR	America/Fortaleza	若昂佩索阿	JPA|Joao Pessoa	João Pessoa
+217831	CD	Africa/Lubumbashi		BKY	Bukavu
+3094802	PL	Europe/Warsaw	克拉科夫	KRK|Krakow	Kraków
+2037886	CN	Asia/Shanghai	丹东市	DDG	Dandong
+3648559	VE	America/Caracas	巴塞罗那	BLA|巴塞羅那	Barcelona
+2389853	CF	Africa/Bangui	班基	BGF	Bangui
+4004898	MX	America/Hermosillo	埃莫西约	HMO	Hermosillo
+1276014	IN	Asia/Kolkata			Bhayandar
+4012176	MX	America/Mazatlan	库利亚坎	CUL|Culiacan	Culiacán
+1735158	MY	Asia/Kuala_Lumpur	八打灵再也		Petaling Jaya
+1817993	CN	Asia/Shanghai	安庆市	AQG|Anking|安庆	Anqing
+2485926	DZ	Africa/Algiers	瓦赫兰	ORN|瓦赫蘭	Oran
+2409306	SL	Africa/Freetown	弗里敦	FNA|自由市	Freetown
+3601782	HN	America/Tegucigalpa	圣佩德罗苏拉	SAP	San Pedro Sula
+1261809	IN	Asia/Kolkata			Narela
+1788927	CN	Asia/Shanghai	邢台	XNT|邢台市	Xingtai
+1855431	JP	Asia/Tokyo		KIJ	Niigata
+287286	OM	Asia/Muscat	马斯喀特	MCT	Muscat
+250090	JO	Asia/Amman	扎尔卡	QZA	Zarqa
+6955677	TR	Europe/Istanbul		Cankaya	Çankaya
+742394	TR	Europe/Istanbul		Kuecuekcekmece	Küçükçekmece
+1863289	JP	Asia/Tokyo	滨松市	Hamamatsu City|Hamamatsu-shi	Hamamatsu
+922773	CD	Africa/Lubumbashi		KWZ	Kolwezi
+1562798	VN	Asia/Bangkok	荣市	VII	Vinh
+1254163	IN	Asia/Kolkata	特里凡得琅	TRV	Thiruvananthapuram
+1784841	CN	Asia/Shanghai	昭通市	ZAT	Zhaotong
+2050970	CN	Asia/Shanghai			Hondlon
+6929460	CN	Asia/Shanghai	攀枝花市	PZI|攀枝花	Panzhihua
+1814757	CN	Asia/Shanghai	滁州	滁州市	Chuzhou
+5809844	US	America/Los_Angeles	西雅图	SEA|西雅圖	Seattle
+358619	EG	Africa/Cairo	塞德港	PSD	Port Said
+3685533	CO	America/Bogota	库库塔	CUC|Cucuta	Cúcuta
+169577	SY	Asia/Damascus	霍姆斯	Hums|QHS	Homs
+1788081	CN	Asia/Shanghai	宣城市		Xuancheng
+74477	YE	Asia/Aden	伊卜		Ibb
+1624647	ID	Asia/Jakarta		TSY	Tasikmalaya
+1033356	MZ	Africa/Maputo	楠普拉	APL	Nampula
+425378	BI	Africa/Bujumbura	布琼布拉	BJM	Bujumbura
+1488754	RU	Asia/Yekaterinburg	秋明	TJM|Tyumen'	Tyumen
+315368	TR	Europe/Istanbul	埃尔祖鲁姆	ERZ	Erzurum
+1817968	CN	Asia/Shanghai	安顺市	AVA	Anshun
+160196	TZ	Africa/Dar_es_Salaam	多多马	DOD	Dodoma
+1185128	BD	Asia/Dhaka		RJH	Rajshahi
+1180281	PK	Asia/Karachi		DSK	Dera Ismail Khan
+3447399	BR	America/Sao_Paulo	索罗卡巴	SOD|索羅卡巴	Sorocaba
+1790840	CN	Asia/Shanghai	梧州市	WUZ	Wuzhou
+1734634	MY	Asia/Kuala_Lumpur	怡保	IPH	Ipoh
+1797595	CN	Asia/Shanghai	秦皇岛	BPE|秦皇岛市	Qinhuangdao
+88319	LY	Africa/Tripoli	班加西	BEN	Benghazi
+3445831	BR	America/Sao_Paulo	乌贝兰迪亚	UDI|Uberlandia|烏貝蘭迪亞	Uberlândia
+1279017	IN	Asia/Kolkata		Aligarh|HRH	Alīgarh
+1816920	CN	Asia/Shanghai	邵阳市	WGN	Shaoyang
+304922	TR	Europe/Istanbul	马拉蒂亚	MLX|馬拉蒂亞	Malatya
+6183235	CA	America/Winnipeg	温尼伯	Winnipeg City|YWG	Winnipeg
+8469289	JP	Asia/Tokyo		Ota|Ota-ku|Ōta-ku	Ōta
+1514588	UZ	Asia/Tashkent	安集延	AZN|Andijan	Andijon
+1277013	IN	Asia/Kolkata	巴雷利	BEK	Bareilly
+107304	SA	Asia/Riyadh		Buraidah	Buraydah
+2036986	CN	Asia/Shanghai	鹤岗	鹤岗市	Hegang
+3995402	MX	America/Mexico_City	莫雷利亚	MLM	Morelia
+456172	LV	Europe/Riga	里加	RIX	Riga
+1784055	CN	Asia/Shanghai			Zhuanghe
+2759794	NL	Europe/Amsterdam	阿姆斯特丹	AMS	Amsterdam
+1721080	PH	Asia/Manila	卡加延德奥罗	CGY	Cagayan de Oro
+1801620	CN	Asia/Shanghai	马鞍山	Ma'anshan|马鞍山市	Ma’anshan
+1732903	MY	Asia/Kuala_Lumpur	莎阿南		Shah Alam
+751324	TR	Europe/Istanbul		Bagcilar	Bağcılar
+12324556	CN	Asia/Shanghai	石嘴山市		Shizuishan
+1858421	JP	Asia/Tokyo	熊本市	KMJ	Kumamoto
+2325200	NG	Africa/Lagos			Oyo
+1627549	ID	Asia/Jakarta			Serang
+3981254	MX	America/Monterrey	托雷翁	TRC|Torreon	Torreón
+1812961	CN	Asia/Shanghai	德阳市	DEY	Deyang
+2352947	NG	Africa/Lagos	阿贝奥库塔	QAT	Abeokuta
+79415	YE	Asia/Aden		Al Hudaydah|HOD	Al Ḩudaydah
+1787351	CN	Asia/Shanghai	阳泉市		Yangquan
+2350841	NG	Africa/Lagos	阿库雷	AKR|阿庫雷	Akure
+5419384	US	America/Denver	丹佛	DEN	Denver
+3455775	BR	America/Sao_Paulo		QOC	Osasco
+7758790	AO	Africa/Luanda			Kikolo
+2239888	AO	Africa/Luanda			Maianga
+3448636	BR	America/Sao_Paulo	圣若泽多斯坎波斯	SJK|Sao Jose dos Campos|聖若澤多斯坎波斯	São José dos Campos
+3514663	MX	America/Mexico_City		Alvaro Obregon	Álvaro Obregón
+1865689	JP	Asia/Tokyo			Aihara
+1004866	ZA	Africa/Johannesburg	伊瓦顿	伊瓦頓	Evaton
+1680102	PH	Asia/Manila			Valenzuela
+1169607	PK	Asia/Karachi		MFG|Muzaffarabad	Muzaffarābād
+1854383	JP	Asia/Tokyo		OKJ	Okayama
+3985606	MX	America/Monterrey	圣路易斯波托西市	SLP|San Luis Potosi|San Luis Potosí City	San Luis Potosí
+4019233	MX	America/Mexico_City	阿瓜斯卡连特斯	AGU|Aguascalientes City	Aguascalientes
+1713022	PH	Asia/Manila	三投斯将军市	GES|三投斯將軍市	General Santos
+1783873	CN	Asia/Shanghai	驻马店市	驻马店	Zhumadian
+1262801	IN	Asia/Kolkata		MZS|Moradabad	Morādābād
+11611609	JP	Asia/Tokyo			Sagamihara
+2050971	CN	Asia/Shanghai			Qingshan
+6075357	CA	America/Toronto	密西沙加		Mississauga
+1513157	UZ	Asia/Tashkent	纳曼干	NMA|納曼干	Namangan
+687700	UA	Europe/Kyiv	扎波里日扎	OZH|Zaporizhzhia|Zaporozhye	Zaporizhzhya
+148730	TZ	Africa/Dar_es_Salaam	桑给巴尔市	ZNZ	Zanzibar
+3988086	MX	America/Monterrey	萨尔蒂约	SLW	Saltillo
+173576	SY	Asia/Damascus	拉塔基亚	LTK	Latakia
+8504423	MY	Asia/Kuala_Lumpur	梳邦再也		Subang Jaya
+1252948	IN	Asia/Kolkata	瓦朗加尔	WGC	Warangal
+1694781	PH	Asia/Manila			Paranaque City
+482283	RU	Europe/Samara	陶里亚蒂	Tol'yatti	Tolyatti
+7874116	DO	America/Santo_Domingo			Santo Domingo Oeste
+1183105	PK	Asia/Karachi		Battagram City	Battagram
+1272866	IN	Asia/Kolkata		Dharavi	Dhārāvi
+8601412	DO	America/Santo_Domingo			Santo Domingo Este
+359796	EG	Africa/Cairo	苏伊士		Suez
+1815463	CN	Asia/Shanghai			Changzhi
+3451328	BR	America/Sao_Paulo	里贝朗普雷图	RAO|Ribeirao Preto|里貝朗普雷圖	Ribeirão Preto
+2561668	MA	Africa/Casablanca	阿加迪尔	AGA	Agadir
+11071717	JP	Asia/Tokyo		Edogawa City	Edogawe
+3191281	BA	Europe/Sarajevo	塞拉耶佛	SJJ	Sarajevo
+1650527	ID	Asia/Makassar	巴厘巴板	BPN	Balikpapan
+10987897	JP	Asia/Tokyo		Adachi City	Adachi
+1815611	CN	Asia/Shanghai			Changning
+2347470	NG	Africa/Lagos	包奇	BCU	Bauchi
+1851717	JP	Asia/Tokyo	静冈市	FSZ|靜岡市	Shizuoka
+2464470	TN	Africa/Tunis	突尼斯	TUN|突尼斯市	Tunis
+2033196	CN	Asia/Shanghai	张家口市	ZQZ|张家口	Zhangjiakou
+4140963	US	America/New_York	华盛顿特区	District of Columbia|WAS|Washington D.C.|Washington DC	Washington
+4644585	US	America/Chicago	纳什维尔	BNA	Nashville
+2037346	CN	Asia/Shanghai	阜新市	FFF	Fuxin
+107968	SA	Asia/Riyadh	塔伊夫	TIF|Ta'if|Taif	Ta’if
+1796989	CN	Asia/Shanghai	长沙	开平	Changsha
+1807234	CN	Asia/Shanghai	黄石	HSD|黄石市	Huangshi
+2036113	CN	Asia/Shanghai	辽阳市	LQQ	Liaoyang
+8740157	MM	Asia/Yangon			Hlaingthaya
+1052373	MZ	Africa/Maputo	贝拉	BEW	Beira
+1808090	CN	Asia/Shanghai			Hongkou
+3104324	ES	Europe/Madrid	萨拉戈萨	ZAZ	Zaragoza
+2510911	ES	Europe/Madrid	塞维利亚	SVQ|Seville	Sevilla
+1816269	CN	Asia/Shanghai	百色市	AEB|Baise City|百城|百城街道|百色|百色镇	Baise
+1630789	ID	Asia/Pontianak	坤甸	PNK	Pontianak
+1626801	ID	Asia/Jakarta			Situbondo
+2351943	NG	Africa/Lagos			Agege
+1816336	CN	Asia/Shanghai	滨州市	CBZ	Binzhou
+4544349	US	America/Chicago	奥克拉荷马市	OKC|Okla city|奧克拉荷馬市	Oklahoma City
+1785738	CN	Asia/Shanghai	运城	YCU|运城市	Yuncheng
+1812955	CN	Asia/Shanghai	德州	德州市	Dezhou
+1221874	TJ	Asia/Dushanbe	杜尚别	DYU	Dushanbe
+2394819	BJ	Africa/Porto-Novo	科托努	COO	Cotonou
+5520993	US	America/Denver	艾尔帕索	ELP|艾爾帕索	El Paso
+1270927	IN	Asia/Kolkata	戈勒克布尔	GOP|戈勒克布爾	Gorakhpur
+4005492	MX	America/Monterrey			Guadalupe
+3081368	PL	Europe/Warsaw	弗罗茨瓦夫	WRO|Wroclaw	Wrocław
+1645528	ID	Asia/Makassar	丹帕沙	DPS	Denpasar
+1270668	IN	Asia/Kolkata	贡土尔	貢土爾	Guntur
+2334802	NG	Africa/Lagos	卡齐纳	DKA	Katsina
+1796669	CN	Asia/Shanghai	三门峡	三门峡市	Sanmenxia
+6642286	CN	Asia/Shanghai	鄂州市	E'zhou|Ezhou	E’zhou
+353225	EG	Africa/Cairo		Madinat an Nasr	Madīnat an Naşr
+2591957	AO	Africa/Luanda			Camama
+101628	SA	Asia/Riyadh	塔布克	TUU	Tabuk
+911148	ZM	Africa/Lusaka	基特韦	KIW	Kitwe
+894701	ZW	Africa/Harare	布拉瓦约	BUQ	Bulawayo
+2035715	CN	Asia/Shanghai	牡丹江	MDG|牡丹江市	Mudanjiang
+3471872	BR	America/Maceio	阿拉卡茹	AJU	Aracaju
+3459712	BR	America/Sao_Paulo	若茵维莱	JOI	Joinville
+264371	GR	Europe/Athens	雅典	ATH	Athens
+3186886	HR	Europe/Zagreb	萨格勒布	ZAG	Zagreb
+1804153	CN	Asia/Shanghai	乐山	LSG|乐山市	Leshan
+3449701	BR	America/Sao_Paulo		Santo Andre	Santo André
+6173331	CA	America/Vancouver	温哥华	YVR|溫哥華	Vancouver
+9072919	CN	Asia/Shanghai	日照	RIZ|日照市	Rizhao
+658225	FI	Europe/Helsinki	赫尔辛基	HEL|赫爾辛基	Helsinki
+1845759	KR	Asia/Seoul	天安市		Cheonan
+3533462	MX	America/Mexico_City	阿卡普尔科	ACA|Acapulco|Acapulco de Juarez	Acapulco de Juárez
+1812621	CN	Asia/Shanghai			Dongcun
+1650213	ID	Asia/Makassar		BDJ	Banjarmasin
+1259425	IN	Asia/Kolkata	本地治里市	PNY|Pondicherry|本地治里	Puducherry
+1793900	CN	Asia/Shanghai	遂宁	遂宁市	Suining
+5907364	CA	America/Toronto	布兰普顿	XPN	Brampton
+8307452	CN	Asia/Shanghai	黄浦		Huangpu
+2591953	AO	Africa/Luanda			Golfe
+9181182	CN	Asia/Shanghai	濮阳	濮阳市	Puyang
+3667905	CO	America/Bogota			Soacha
+4930956	US	America/New_York	波士顿	BOS|波士頓	Boston
+3515431	MX	America/Mexico_City	特拉尔内潘特拉		Tlalnepantla
+10581114	IN	Asia/Kolkata		Jajmau	Jājmau
+5746545	US	America/Los_Angeles	波特兰	PDX|波特蘭	Portland
+2242906	AO	Africa/Luanda			Calumbo
+3981461	MX	America/Mexico_City	特拉克帕克		Tlaquepaque
+2925533	DE	Europe/Berlin	法兰克福	FRA|Frankfurt|法蘭克福	Frankfurt am Main
+1821274	MO	Asia/Macau	澳门	MFM|Macao|澳門	Macau
+2523920	IT	Europe/Rome	巴勒莫市	PMO	Palermo
+554840	RU	Europe/Samara	伊热夫斯克	IJK|伊熱夫斯克	Izhevsk
+1248991	LK	Asia/Colombo	可伦坡	CMB|可倫坡	Colombo
+3778045	VE	America/Caracas	马图林	MUN|Maturin|馬圖林	Maturín
+1278718	IN	Asia/Kolkata		AVR	Amravati
+2036075	CN	Asia/Shanghai			Lingyuan
+4990729	US	America/Detroit	底特律	DTT	Detroit
+1800519	CN	Asia/Shanghai			Mingguang
+2325590	NG	Africa/Lagos			Osogbo
+1863905	JP	Asia/Tokyo	船桥市	Funabashi|Honcho|船橋市	Honchō
+1275665	IN	Asia/Kolkata		BKB	Bikaner
+6317344	BR	America/Recife	热博阿陶	Jaboatao dos Guararapes|熱博阿陶	Jaboatão dos Guararapes
+13631351	AO	Africa/Luanda			Hoji ya Henda
+5506956	US	America/Los_Angeles	拉斯维加斯	LAS|拉斯維加斯	Las Vegas
+4645421	US	America/Chicago			New South Memphis
+1843847	KR	Asia/Seoul	华城市	Hwaseong|華城市	Hwaseong-si
+2165087	AU	Australia/Brisbane	黄金海岸	Gold|OOL|黃金海岸	Gold Coast
+3093133	PL	Europe/Warsaw	罗兹	LCJ|Lodz	Łódź
+1845457	KR	Asia/Seoul	全州市	CHN	Jeonju
+13608003	CN	Asia/Shanghai	崇明	崇明区	Chongming
+285839	KW	Asia/Kuwait		Al Ahmadi	Al Aḩmadī
+3658666	EC	America/Guayaquil	昆卡	CUE	Cuenca
+618426	MD	Europe/Chisinau	基希讷乌	Chișinău|RMO	Chisinau
+922741	CD	Africa/Lubumbashi	利卡西		Likasi
+1642858	ID	Asia/Jakarta		DJB	Jambi City
+1808770	CN	Asia/Shanghai	鹤壁市	鹤壁	Hebi
+1185186	BD	Asia/Dhaka		CLA	Comilla
+204953	CD	Africa/Lubumbashi	奇卡帕	TSH	Tshikapa
+1180942	PK	Asia/Karachi			Chunian
+1273874	IN	Asia/Kolkata	柯枝	COK|Ernakulam	Kochi
+4641239	US	America/Chicago	孟菲斯	MEM	Memphis
+1805611	CN	Asia/Shanghai	荆门市	JJL	Jingmen
+1510853	RU	Asia/Barnaul	巴尔瑙尔	BAX	Barnaul
+3693528	PE	America/Lima	皮乌拉	PIU	Piura
+2034714	CN	Asia/Shanghai	四平市	OSQ	Siping
+1275971	IN	Asia/Kolkata	比莱	比萊	Bhilai
+901344	ZM	Africa/Lusaka	恩多拉	NLA	Ndola
+3465624	BR	America/Sao_Paulo	孔塔任		Contagem
+479123	RU	Europe/Ulyanovsk	乌里扬诺夫斯克	ULY	Ulyanovsk
+223817	DJ	Africa/Djibouti	吉布地市	JIB	Djibouti
+2648579	GB	Europe/London	格拉斯哥	GLA	Glasgow
+2035513	CN	Asia/Shanghai			Panshan
+4299276	US	America/Kentucky/Louisville	路易维尔	SDF|路易維爾	Louisville
+2023469	RU	Asia/Irkutsk	伊尔库茨克	IKT|伊爾庫茨克	Irkutsk
+1846918	KR	Asia/Seoul	安山	Ansan|安山市	Ansan-si
+360761	EG	Africa/Cairo			Al Mansurah
+128226	IR	Asia/Tehran	克尔曼沙赫	KSH	Kermanshah
+1806096	CN	Asia/Shanghai			Jiaozhou
+2934246	DE	Europe/Berlin	杜塞尔多夫	DUS|Duesseldorf|Dusseldorf	Düsseldorf
+1793879	CN	Asia/Shanghai	随州市		Suizhou
+3587902	GT	America/Guatemala	比亚努埃瓦	比亞努埃瓦	Villa Nueva
+2022890	RU	Asia/Vladivostok	伯力	KHV	Khabarovsk
+3465038	BR	America/Cuiaba	库亚巴	CGB|Cuiaba|Culaba	Cuiabá
+161325	TZ	Africa/Dar_es_Salaam	阿鲁沙	ARK	Arusha
+3463478	BR	America/Bahia	费拉迪圣安娜	FEC|費拉迪聖安娜	Feira de Santana
+1707174	PH	Asia/Manila		Las Pinas	Las Piñas
+1814934	CN	Asia/Shanghai	池州	JUH|池州市	Chizhou
+3530139	MX	America/Mexico_City		Coyoacan	Coyoacán
+2825297	DE	Europe/Berlin	斯图加特	STR	Stuttgart
+1787816	CN	Asia/Shanghai	雅安市		Ya'an
+1273780	IN	Asia/Kolkata	克塔克		Cuttack
+1275248	IN	Asia/Kolkata	包里瓦利	Borivali	Borivli
+3698350	PE	America/Lima	奇克拉约	CIX	Chiclayo
+468902	RU	Europe/Moscow	雅罗斯拉夫尔	IAR	Yaroslavl
+2711537	SE	Europe/Stockholm	哥德堡	GOT|Goteborg	Gothenburg
+1859730	JP	Asia/Tokyo	川口市		Kawaguchi
+13118225	MY	Asia/Kuala_Lumpur			Bukit Rahman Putra
+1175892	PK	Asia/Karachi	章萨德尔	Jhang Sadar	Jhang Sadr
+106281	SA	Asia/Riyadh		HAS	Ha'il
+1276032	IN	Asia/Kolkata	巴夫那加尔	BHU	Bhavnagar
+1020098	ZA	Africa/Johannesburg	伯诺尼	伯諾尼	Benoni
+2013348	RU	Asia/Vladivostok	海参崴	VVO|海參崴|符拉迪沃斯托克	Vladivostok
+3515001	MX	America/Merida	图斯特拉古铁雷斯	TGZ|Tuxtla Gutiérrez	Tuxtla
+703845	UA	Europe/Kyiv	克雷维里格	KWG|Kryvyi Rih|克雷維里格	Kryvyy Rih
+1796663	CN	Asia/Shanghai	三明市	SQJ|三明	Sanming
+1176615	PK	Asia/Karachi	伊斯兰堡	ISB	Islamabad
+1257416	IN	Asia/Kolkata		Sangli|Turmeric city	Sāngli
+1269317	IN	Asia/Kolkata	贾姆讷格尔	JGA|賈姆訥格爾	Jamnagar
+3347762	AO	Africa/Luanda	卢班戈	SDD|盧班戈	Lubango
+1282898	NP	Asia/Kathmandu	博克拉	PKR	Pokhara
+2034786	CN	Asia/Shanghai	双鸭山	双鸭山市	Shuangyashan
+64021	SO	Africa/Mogadishu	博拉马	BXX|Boorama	Borama
+7696679	BD	Asia/Dhaka			Pallabi
+1802204	CN	Asia/Shanghai	栾城	LCT	Luancheng
+532096	RU	Europe/Moscow		MCX	Makhachkala
+1846898	KR	Asia/Seoul		Anyang	Anyang-si
+3348313	AO	Africa/Luanda	万博	NOV	Huambo
+1216265	UZ	Asia/Samarkand	撒马尔罕	SKD|撒馬爾罕	Samarkand
+13512502	CN	Asia/Shanghai	蒙自市	HMZ	Mengzi
+1860827	JP	Asia/Tokyo	鹿儿岛市	KOJ	Kagoshima
+78754	YE	Asia/Aden		Al Mukalla|RIY	Mukalla
+118743	IR	Asia/Tehran	拉什特	RAS	Rasht
+3430863	AR	America/Argentina/Buenos_Aires	马德普拉塔	MDQ	Mar del Plata
+2928810	DE	Europe/Berlin	埃森	ESS	Essen
+360829	EG	Africa/Cairo		Al Mahallah al Kubra	Al Maḩallah al Kubrá
+2514256	ES	Europe/Madrid	马拉加	AGP|Malaga	Málaga
+1165221	PK	Asia/Karachi	谢胡布尔	謝胡布爾	Shekhupura
+2033370	CN	Asia/Shanghai	营口市	Newchwang|YKH	Yingkou
+1785018	CN	Asia/Shanghai	漳州市		Zhangzhou
+3520339	MX	America/Matamoros	雷诺萨	REX|雷諾薩	Reynosa
+12382296	VN	Asia/Ho_Chi_Minh		Thuan An	Thuận An
+2935517	DE	Europe/Berlin	多特蒙德	DTM	Dortmund
+11836117	JP	Asia/Tokyo		Suginami City	Suginami
+4347778	US	America/New_York	巴尔的摩	BWI|巴爾的摩	Baltimore
+1861321	JP	Asia/Tokyo		tabashi City	Itabashi
+3489297	JM	America/Jamaica			New Kingston
+1732747	MY	Asia/Kuala_Lumpur			Pelentong
+1646448	ID	Asia/Jakarta			Cimahi
+3458449	BR	America/Sao_Paulo	隆德里纳	LDB|隆德里納	Londrina
+3688465	CO	America/Bogota	布卡拉曼加	BGA	Bucaramanga
+3176219	IT	Europe/Rome	热那亚	GOA	Genoa
+1863440	JP	Asia/Tokyo	八王子市	Hachioji	Hachiōji
+1572151	VN	Asia/Ho_Chi_Minh	芽庄市	NHA|芽莊市	Nha Trang
+1734759	MY	Asia/Kuala_Lumpur	马六甲	MKZ	Malacca
+128234	IR	Asia/Tehran	克尔曼	KER	Kerman
+121801	IR	Asia/Tehran		OMH|Orumiyeh|Urmia	Orūmīyeh
+7627067	TR	Europe/Istanbul		Bahcelievler	Bahçelievler
+347497	EG	Africa/Cairo			Tanta
+1269321	IN	Asia/Kolkata	贾姆穆	IXJ	Jammu
+10063567	MY	Asia/Kuala_Lumpur	依斯干达公主城		Iskandar Puteri
+1720681	PH	Asia/Manila	卡兰巴		Calamba
+3515428	MX	America/Mexico_City			Tlalpan
+1140026	AF	Asia/Kabul	赫拉特	HEA|Herat	Herāt
+1812256	CN	Asia/Shanghai		DSN	Dongsheng
+1177654	PK	Asia/Karachi		GRT	Gujrat
+1489425	RU	Asia/Tomsk	托木斯克	TOF	Tomsk
+738377	TR	Europe/Istanbul		UEmraniye	Ümraniye
+1529195	CN	Asia/Shanghai	石河子	SHF|石河子乡|石河子市	Shihezi
+4951305	US	America/New_York			South Boston
+184622	KE	Africa/Nairobi	纳库鲁	NUU	Nakuru
+5969782	CA	America/Toronto	哈密尔顿		Hamilton
+248946	JO	Asia/Amman	伊尔比德	QIR|伊爾比德	Irbid
+2643123	GB	Europe/London	曼彻斯特	MAN	Manchester
+1736376	MY	Asia/Kuala_Lumpur	哥打巴鲁	KBR	Kota Bharu
+6159905	CA	America/Vancouver	素里		Surrey
+2542715	MA	Africa/Casablanca	梅克内斯	MEK	Meknes
+3875024	CL	America/Santiago	上普恩特		Puente Alto
+369004	SD	Africa/Khartoum	尼亚拉	UYL	Nyala
+2033675	CN	Asia/Shanghai			Xinmin
+2935022	DE	Europe/Berlin	德累斯顿	DRS	Dresden
+515003	RU	Asia/Yekaterinburg	奥伦堡	REN	Orenburg
+5454711	US	America/Denver	阿布奎基	ABQ|Methville	Albuquerque
+1275362	IN	Asia/Kolkata		Bokaro|Bokaro Steel City	Bokāro
+343300	ER	Africa/Asmara	阿斯马拉	ASM|阿斯馬拉	Asmara
+1164408	PK	Asia/Karachi	苏库尔	SKZ|蘇庫爾	Sukkur
+5263045	US	America/Chicago	密尔沃基	MKE	Milwaukee
+1585330	VN	Asia/Ho_Chi_Minh		Cho Lon	Chợ Lớn
+1791544	CN	Asia/Shanghai	文昌	WEC|文城|文城镇|文昌市	Wenchang
+2338900	NG	Africa/Lagos			Ile-Ife
+2340451	NG	Africa/Lagos		GMO	Gombe
+1877449	KP	Asia/Pyongyang	咸兴市	Hamhung|咸興市	Hamhŭng
+1503901	RU	Asia/Novokuznetsk	克麦罗沃	KEJ|克麥羅沃	Kemerovo
+98854	IQ	Asia/Baghdad		XNH	Nasiriyah
+1018725	ZA	Africa/Johannesburg	布隆方丹	BFN	Bloemfontein
+2638077	GB	Europe/London	谢菲尔德	DSA	Sheffield
+3536729	CU	America/Havana	圣地亚哥-德古巴	SCU	Santiago de Cuba
+3515807	MX	America/Mexico_City		Cuautitlan Izcalli	Cuautitlán Izcalli
+3351663	AO	Africa/Luanda	本吉拉	BUG	Benguela
+1814760	CN	Asia/Shanghai	楚雄市	楚雄	Chuxiong
+7648070	DJ	Africa/Djibouti			Balbala
+1807689	CN	Asia/Shanghai	怀化市	HJJ	Huaihua
+1794140	CN	Asia/Shanghai			Sishui
+1699076	PH	Asia/Manila		City of Muntinlupa	Muntinlupa
+1904564	VN	Asia/Ho_Chi_Minh		Binh Thanh	Bình Thạnh
+1159301	IR	Asia/Tehran	扎黑丹	ZAH	Zahedan
+1670029	TW	Asia/Taipei	板桥区	Banciao|Banciao District|Banqiao District|板桥|板橋|板橋區	Banqiao
+1261977	IN	Asia/Kolkata	楠代德	NDC	Nanded
+1265873	IN	Asia/Kolkata	科泽科德	CCJ	Kozhikode
+8335361	CN	Asia/Shanghai	乌兰察布市	UCB	Ulanqab
+786714	XK	Europe/Belgrade	普里什蒂纳	PRN|Prishtina	Pristina
+2243271	AO	Africa/Luanda		CAB	Cabinda
+2566636	NG	Africa/Lagos			Ajegunle
+10276592	NG	Africa/Lagos			Ogbia
+2036581	CN	Asia/Shanghai	佳木斯	JMU|佳木斯市	Jiamusi
+1529376	CN	Asia/Shanghai	库尔勒市	KRL|库尔勒|萨依巴格	Korla
+1266285	IN	Asia/Kolkata		KLH|Kolhapur	Kolhāpur
+3662762	BR	America/Porto_Velho	韦柳港	PVH|韋柳港	Porto Velho
+3836873	AR	America/Argentina/Tucuman	圣米格尔-德图库曼	San Miguel de Tucuman|TUC|Tucumán	San Miguel de Tucumán
+1735227	MY	Asia/Kuala_Lumpur	关丹	KUA	Kuantan
+694423	UA	Europe/Simferopol	塞瓦斯托波尔	Sebastopol|UKS|塞瓦斯托波爾	Sevastopol
+1261529	IN	Asia/Kolkata	内洛尔	內洛爾	Nellore
+11395976	BD	Asia/Dhaka			Mirpur Model Thana
+2944388	DE	Europe/Berlin	不来梅	BRE	Bremen
+1791779	CN	Asia/Shanghai	万宁市	WXJ|万城	Wanning
+2325330	NG	Africa/Lagos	奥韦里	QOW|奧韋里	Owerri
+6847550	MY	Asia/Kuala_Lumpur			Kota Kuala Muda
+1735498	MY	Asia/Kuala_Lumpur			Sungai Petani
+1788450	CN	Asia/Shanghai	忻州	WUT|忻州市|忻府区	Xinzhou
+11209896	JP	Asia/Tokyo		Koto|Kōtō City	Kotō
+1270752	IN	Asia/Kolkata	古尔伯加	GBI|Kalaburgi	Kalaburagi
+5318313	US	America/Phoenix	图森	TUS	Tucson
+7795834	MY	Asia/Kuala_Lumpur			Selayang Baru Utara
+593116	LT	Europe/Vilnius	维尔纽斯	VNO	Vilnius
+1279159	IN	Asia/Kolkata	阿杰梅尔	KQH	Ajmer
+1798821	CN	Asia/Shanghai	平度		Pingdu
+5350937	US	America/Los_Angeles	弗雷斯诺	FAT	Fresno
+154380	TZ	Africa/Dar_es_Salaam	姆贝亚	MBI|姆貝亞	Mbeya
+3459505	BR	America/Sao_Paulo	茹伊斯迪福拉	JDF	Juiz de Fora
+2346229	NG	Africa/Lagos	卡拉巴尔	CBQ	Calabar
+2540483	MA	Africa/Casablanca	乌季达	OUD	Oujda
+1496990	RU	Asia/Novokuznetsk	新库兹涅茨克	NOZ	Novokuznetsk
+500096	RU	Europe/Moscow	梁赞	RZN|Ryazan|Ryazan'	Ryazan’
+1806445	CN	Asia/Shanghai	吉安	JGS|Ji'an|吉安市	Ji’an
+1166547	PK	Asia/Karachi			Sahiwal
+1166548	PK	Asia/Karachi	萨希瓦尔	SWN|薩希瓦爾	Sahiwal
+304531	TR	Europe/Istanbul		QIN	Mersin
+10346824	TR	Europe/Istanbul		Niluefer|Nilufer	Nilüfer
+2644688	GB	Europe/London	利兹	LBA	Leeds
+3088171	PL	Europe/Warsaw	波兹南	POZ|Poznan|波茲南	Poznań
+1529660	CN	Asia/Shanghai	阿克苏市	AKU|Aksu|阿克苏	Aqsu
+2344082	NG	Africa/Lagos			Ebute Ikorodu
+3407669	BR	America/Belem	阿纳宁德瓦	阿納寧德瓦	Ananindeua
+1793424	CN	Asia/Shanghai	塘沽		Tanggu
+1732722	MY	Asia/Kuala_Lumpur	巴西古当	ZLW	Pasir Gudang
+580497	RU	Europe/Astrakhan	阿斯特拉罕	ASF	Astrakhan
+1168718	PK	Asia/Karachi			Okara
+10943053	UG	Africa/Kampala			Nansana
+1842943	KR	Asia/Seoul		Gimhae	Kimhae
+172955	SY	Asia/Damascus		Raqqa	Ar Raqqah
+6325494	CA	America/Toronto	魁北克市	Quebec|Quebec City|YQB	Québec
+3827409	MX	America/Mexico_City		Cuauhtemoc	Cuauhtémoc
+1796068	CN	Asia/Shanghai	商洛市	DFA	Shangluo
+1862627	JP	Asia/Tokyo	姬路市		Himeji
+3680656	CO	America/Bogota	伊瓦格	IBE|Ibague	Ibagué
+2803138	BE	Europe/Brussels	安特卫普	ANR	Antwerp
+359783	EG	Africa/Cairo		ATZ|Asyut	Assiut
+132144	IR	Asia/Tehran		HDM|Hamadan	Hamadān
+1806488	CN	Asia/Shanghai	琼海市	BAR|琼海	Qionghai
+6316406	BR	America/Sao_Paulo	阿帕雷西达迪戈亚尼亚	Aparecida de Goiania|阿帕雷西達迪戈亞尼亞	Aparecida de Goiânia
+1816080	CN	Asia/Shanghai	沧州市	沧州	Cangzhou
+1194041	BD	Asia/Dhaka			Mohammadpur
+1625812	ID	Asia/Jakarta	索罗	SOC|梭罗市	Surakarta
+1786060	CN	Asia/Shanghai			Yuanping
+3583361	SV	America/El_Salvador	圣萨尔瓦多	SAL|聖薩爾瓦多	San Salvador
+1816705	CN	Asia/Shanghai	北海	BHY|北海市	Beihai
+298117	TR	Europe/Istanbul	凡城	VAN	Van
+5389489	US	America/Los_Angeles	沙加缅度	SAC|沙加緬度	Sacramento
+1565019	VN	Asia/Ho_Chi_Minh		Thu GJuc	Thủ Đức
+738329	TR	Europe/Istanbul		Scutari|Skutari|UEskuedar	Üsküdar
+511565	RU	Europe/Moscow	奔萨	PEZ	Penza
+1133616	AF	Asia/Kabul		MZR|Mazar-e Sharif|Mazari Sharif	Mazār-e Sharīf
+1138336	AF	Asia/Kabul	坎大哈	KDH|Kandahar	Kandahār
+1808392	CN	Asia/Shanghai	衡水	衡水市	Hengshui
+1273313	IN	Asia/Kolkata	德拉敦	DED	Dehradun
+1272013	IN	Asia/Kolkata	埃罗德		Erode
+2996944	FR	Europe/Paris	里昂	LYS	Lyon
+3838233	AR	America/Argentina/Salta	萨尔塔	SLA	Salta
+3447779	BR	America/Sao_Paulo			Serra
+747340	TR	Europe/Istanbul			Esenler
+12446699	CN	Asia/Shanghai	大兴安岭	Daxing'anling	Daxing’anling
+1568574	VN	Asia/Ho_Chi_Minh	归仁市	UIH|歸仁市	Qui Nhon
+361320	EG	Africa/Cairo			Al Fayyum
+1272175	IN	Asia/Kolkata	杜尔加布尔	RDP|杜爾加布爾	Durgapur
+1849053	JP	Asia/Tokyo			Utsunomiya
+4011743	MX	America/Monterrey	杜兰戈	DGO|Durango	Victoria de Durango
+3470142	BR	America/Sao_Paulo	贝尔福罗舒	貝爾福羅舒	Belford Roxo
+2267057	PT	Europe/Lisbon	里斯本	LIS	Lisbon
+1167460	PK	Asia/Karachi	拉希姆亚尔汗	RYK|拉希姆亞爾汗	Rahim Yar Khan
+1253894	IN	Asia/Kolkata	乌尔哈斯讷格尔	烏爾哈斯訥格爾	Ulhasnagar
+1806466	CN	Asia/Shanghai	广元市	GYS	Guangyuan
+1264773	IN	Asia/Kolkata			Loni
+1256525	IN	Asia/Kolkata	西里古里		Siliguri
+2861650	DE	Europe/Berlin	纽伦堡	NUE	Nuremberg
+3456283	BR	America/Sao_Paulo		Niteroi	Niterói
+1253914	IN	Asia/Kolkata	乌贾因	烏賈因	Ujjain
+2910831	DE	Europe/Berlin	汉诺威	HAJ|Hanover	Hannover
+2650225	GB	Europe/London	爱丁堡	EDI|愛丁堡	Edinburgh
+3396016	BR	America/Belem	马卡帕	MCP|Macapa|馬卡帕	Macapá
+1790396	CN	Asia/Shanghai	咸宁市	IUO	Xianning
+2972315	FR	Europe/Paris	图卢兹	TLS|圖盧茲	Toulouse
+949880	ZA	Africa/Johannesburg			Thembisa
+6201369	HT	America/Port-au-Prince			Carrefour
+1926099	JP	Asia/Tokyo	松山市	MYJ	Matsuyama
+1275610	IN	Asia/Kolkata			Bilimora
+1174625	PK	Asia/Karachi			Kasur
+4180439	US	America/New_York	亚特兰大	ATL	Atlanta
+3523466	MX	America/Matamoros		MAM|Matamoros	Heroica Matamoros
+1703417	PH	Asia/Manila		Makati	Makati City
+3054667	HU	Europe/Budapest	布达		Buda
+2034414	CN	Asia/Shanghai	通化市	TNH	Tonghua
+12492662	CN	Asia/Shanghai			Mianzhu, Deyang, Sichuan
+523750	RU	Europe/Moscow		Naberezhnye Chelny	Naberezhnyye Chelny
+535121	RU	Europe/Moscow	利佩茨克	LPK	Lipetsk
+2314705	CD	Africa/Kinshasa	基奎特	KKW	Kikwit
+3463237	BR	America/Sao_Paulo	弗洛里亚诺波利斯	FLN|Florianopolis	Florianópolis
+1909733	CN	Asia/Shanghai	巴南区	龙洲湾	Banan
+2155472	AU	Australia/Sydney	纽卡斯尔	NTL	Newcastle
+1818446	HK	Asia/Hong_Kong	屯门	Tuenmen|屯門	Tuen Mun
+1785036	CN	Asia/Shanghai	张掖	YZY|张掖市	Zhangye
+548408	RU	Europe/Kirov	基洛夫	KVX	Kirov
+1280849	CN	Asia/Shanghai	喀什	KHG|喀什市	Kashgar
+12750654	MY	Asia/Kuala_Lumpur	蒲来	蒲來	Mukim Pulai
+103630	SA	Asia/Riyadh		EAM|Najran	Najrān
+1267696	IN	Asia/Kolkata		Karol Bagh	Karol Bāgh
+1784130	CN	Asia/Shanghai	周口	周口市	Zhoukou
+2879139	DE	Europe/Berlin	莱比锡	LEJ	Leipzig
+1798760	CN	Asia/Shanghai	平凉	平凉市	Pingliang
+8504951	RU	Europe/Moscow			Kalininskiy
+2934691	DE	Europe/Berlin	杜伊斯堡	DUI	Duisburg
+1278314	IN	Asia/Kolkata		Asansol	Āsansol
+143127	IR	Asia/Tehran		Arak	Arāk
+3880980	CL	America/Santiago		Maipu	Maipú
+627907	BY	Europe/Minsk	戈梅利	GME|Homyel	Homyel'
+610611	KZ	Asia/Aqtobe	阿克托比	AKX	Aktobe
+1733432	MY	Asia/Kuching	亚庇	BKI|亞庇	Kota Kinabalu
+1176358	PK	Asia/Karachi			Jalalpur Pirwala
+1732724	MY	Asia/Kuala_Lumpur			Kampung Larkin Lama
+2591976	AO	Africa/Luanda			Talatona
+12514556	MY	Asia/Kuala_Lumpur			Kota Damansara
+1263780	IN	Asia/Kolkata	门格洛尔	IXE	Mangaluru
+1783988	CN	Asia/Shanghai	密州		Zhucheng
+3668605	CO	America/Bogota		SMR	Santa Marta
+1857553	JP	Asia/Tokyo	松户市	松戶市	Matsudo
+1462674	BD	Asia/Dhaka		Hathazari	Hāthazāri
+1707267	PH	Asia/Manila	拉普拉普市		Lapu-Lapu City
+609655	KZ	Asia/Almaty		KGF|Karaganda|Qaraghandy	Karagandy
+1802238	CN	Asia/Shanghai	娄底市	LLD	Loudi
+2644210	GB	Europe/London	利物浦	LPL	Liverpool
+11837657	JP	Asia/Tokyo			Ichikawa
+1818920	HK	Asia/Hong_Kong	沙田	Shatin	Sha Tin
+1180289	PK	Asia/Karachi	德拉加齐汗	DEA|德拉加齊汗	Dera Ghazi Khan
+1808747	CN	Asia/Shanghai			Hecun
+1862752	JP	Asia/Tokyo			Higashiosaka
+1168021	PK	Asia/Karachi			Pindi Bhattian
+569696	RU	Europe/Moscow	切博克萨雷	CSY	Cheboksary
+1839071	KR	Asia/Seoul		KPO	Pohang
+1795928	CN	Asia/Shanghai	汕尾	汕尾市	Shanwei
+3674453	CO	America/Bogota		MTR|Monteria	Montería
+181032	KE	Africa/Nairobi	鲁依鲁	魯依魯	Ruiru
+3666304	CO	America/Bogota	巴耶杜帕尔	VUP	Valledupar
+1276533	IN	Asia/Kolkata	贝尔高姆	IXG	Belagavi
+292932	AE	Asia/Dubai		Ajman City|QAJ|Ujman	Ajman
+9931406	CN	Asia/Shanghai	碱水		Jianshui
+7628420	TR	Europe/Istanbul			Sancaktepe
+377039	SD	Africa/Khartoum	苏丹港	PZU	Port Sudan
+3515302	MX	America/Mexico_City	托卢卡	TLC	Toluca
+3532624	MX	America/Mexico_City		Ciudad Lopez Mateos	Ciudad López Mateos
+360890	EG	Africa/Cairo		Al Khusus	Al Khuşūş
+1846266	KR	Asia/Seoul		CJU|Jeju	Jeju City
+3099434	PL	Europe/Warsaw	格但斯克	GDN|Gdansk	Gdańsk
+4164138	US	America/New_York	迈阿密	MIA|邁阿密	Miami
+5074472	US	America/Chicago	奥马哈	OMA	Omaha
+1855207	JP	Asia/Tokyo			Nishinomiya
+2593460	CD	Africa/Kinshasa			Masina
+1257806	IN	Asia/Kolkata		Saharanpur	Sahāranpur
+1253286	IN	Asia/Kolkata	韦洛尔		Vellore
+2037643	CN	Asia/Shanghai		BAV	Donghe
+1858311	JP	Asia/Tokyo	仓敷市	倉敷市	Kurashiki
+3467693	BR	America/Sao_Paulo	坎普斯戈伊塔卡济斯	CAW|坎普斯戈伊塔卡濟斯	Campos dos Goytacazes
+1730737	PH	Asia/Manila		CRK	Angeles City
+1276058	IN	Asia/Kolkata		Bhatpara	Bhātpāra
+333795	ET	Africa/Addis_Ababa	吉吉加	JIJ	Jijiga
+480562	RU	Europe/Moscow	图拉	TYA|圖拉	Tula
+98860	IQ	Asia/Baghdad	纳杰夫	NJF|納杰夫	Najaf
+4487042	US	America/New_York	罗利	RDU	Raleigh
+1710914	PH	Asia/Manila			Imus
+1789647	CN	Asia/Shanghai	西昌	XIC|西昌市	Xichang
+1264115	IN	Asia/Kolkata			Malegaon
+1785462	CN	Asia/Shanghai			Zaoyang
+3448639	BR	America/Sao_Paulo	普雷图河畔圣若泽	SJP|Sao Jose do Rio Preto	São José do Rio Preto
+3466537	BR	America/Sao_Paulo	南卡希亚斯	CXJ|南卡希亞斯	Caxias do Sul
+7701384	TR	Europe/Istanbul		Karabaglar	Karabağlar
+2327220	NG	Africa/Lagos			Okene
+1833788	KR	Asia/Seoul		Uijeongbu	Uijeongbu-si
+2654675	GB	Europe/London	布里斯托尔	BRS	Bristol
+1006984	ZA	Africa/Johannesburg	东伦敦	Buffalo City|ELS|東倫敦	East London
+13527052	CN	Asia/Shanghai		Chengguan Qu	Chéngguān Qū
+111822	IR	Asia/Tehran	亚兹德	AZD	Yazd
+57289	SO	Africa/Mogadishu		HGA|Hargeisa	Hargeysa
+1854487	JP	Asia/Tokyo		OIT|Oita	Ōita
+1805741	CN	Asia/Shanghai	晋城	晋城市	Jincheng
+1808106	CN	Asia/Shanghai			Hongjiang
+8440756	IN	Asia/Kolkata		Modinagar	Modīnagar
+6696918	TW	Asia/Taipei	桃园区	Taoyuan District|桃園區	Taoyuan
+198629	KE	Africa/Nairobi	埃尔多雷特	EDL|埃爾多雷特	Eldoret
+4393217	US	America/Chicago	堪萨斯城	MKC|堪薩斯城	Kansas City
+1787765	CN	Asia/Shanghai	延安市	ENY|Yan'an|延安	Yan’an
+554234	RU	Europe/Kaliningrad	加里宁格勒	KGD|加里寧格勒	Kaliningrad
+785842	MK	Europe/Skopje	斯科普里	SKP	Skopje
+2057087	ID	Asia/Makassar	古邦	KOE	Kupang
+944385	ZA	Africa/Johannesburg	弗里尼欣		Vereeniging
+2747373	NL	Europe/Amsterdam	海牙	HAG	The Hague
+5367929	US	America/Los_Angeles	长滩	LGB|長灘	Long Beach
+1271439	IN	Asia/Kolkata		GAY	Gaya
+1711005	PH	Asia/Manila		ILO|Iloilo City	Iloilo
+1794794	CN	Asia/Shanghai			Shouguang
+1805680	CN	Asia/Shanghai	景德镇	JDZ|景德镇市	Jingdezhen
+2513416	ES	Europe/Madrid	穆尔西亚	MJV	Murcia
+5304391	US	America/Phoenix	梅萨	MSC|梅薩	Mesa
+6324729	CA	America/Halifax		YHZ	Halifax
+153220	TZ	Africa/Dar_es_Salaam	莫罗戈罗		Morogoro
+1700925	PH	Asia/Manila			Marikina City
+2544571	MA	Africa/Casablanca	盖尼特拉	NNA|蓋尼特拉	Kenitra
+288967	OM	Asia/Muscat	锡卜		Seeb
+1646511	ID	Asia/Jakarta			Cilegon
+700569	UA	Europe/Kyiv		Mykolaiv|NLV	Mykolayiv
+1863917	JP	Asia/Tokyo	福山市		Fukuyama
+5139568	US	America/New_York		Borough of Staten Island	Staten Island
+1799846	CN	Asia/Shanghai	南平	南平市	Nanping
+3672486	CO	America/Bogota		PEI	Pereira
+4018390	MX	America/Monterrey	阿波达卡	Apodaca|阿波達卡	Ciudad Apodaca
+3448877	BR	America/Sao_Paulo	圣若昂迪梅里蒂	Sao Joao de Meriti|聖若昂迪梅里蒂	São João de Meriti
+1278840	IN	Asia/Kolkata			Ambattur
+1860243	JP	Asia/Tokyo	金泽市	金澤市	Kanazawa
+336014	ET	Africa/Addis_Ababa	贡德尔	GDQ|Gondar|貢德爾	Gonder
+1701966	PH	Asia/Manila	曼达卢永	Mandaluyong|曼达卢永市|曼達盧永	Mandaluyong City
+3592519	GT	America/Guatemala			Mixco
+1840898	KR	Asia/Seoul			Paju
+6317370	BR	America/Sao_Paulo			Jardim Presidente Dutra
+2036109	CN	Asia/Shanghai	辽源	Liaoyuan|辽源市|龙山	Longshan
+2338325	NG	Africa/Lagos			Ikare
+11592397	AO	Africa/Luanda			Nova Vida
+1562414	VN	Asia/Ho_Chi_Minh	头 顿市	VTG|Vung Tau|頭 頓市	Vũng Tàu
+3632998	VE	America/Caracas	马拉凯	MYC	Maracay
+2294877	GH	Africa/Accra		TML	Tamale
+1786112	CN	Asia/Shanghai	河源市		Heyuan
+1583518	VN	Asia/Ho_Chi_Minh		Di An	Dĩ An
+231165	UG	Africa/Kampala			Kira
+355449	EG	Africa/Cairo			Esna
+1792359	CN	Asia/Shanghai	黄山	Huangshan City|TXN|屯溪|屯溪区|黄山市	Huangshan
+170017	SY	Asia/Damascus		Hama|Hamah	Ḩamāh
+1269407	IN	Asia/Kolkata	加尔冈	JLG|加爾岡	Jalgaon
+1265491	IN	Asia/Kolkata	卡努尔	KJB|卡努爾	Kurnool
+2318044	NG	Africa/Lagos	约拉	YOL|約拉	Yola
+2034439	CN	Asia/Shanghai	铁岭市	TTV	Tieling
+1568510	VN	Asia/Ho_Chi_Minh	迪石市	Rach Gia|VKG	Rạch Giá
+1865387	JP	Asia/Tokyo			Amagasaki
+1636544	ID	Asia/Makassar	万鸦老	MDC	Manado
+3651297	EC	America/Guayaquil			Santo Domingo de los Colorados
+163345	SY	Asia/Damascus		Tartous|Tartus	Ţarţūs
+331180	ET	Africa/Addis_Ababa	默克莱	MQX|默克萊	Mek'ele
+330186	ET	Africa/Addis_Ababa		Adama|Nazret	Nazrēt
+5417598	US	America/Denver	科罗拉多斯普林斯	COS|Colorado Spgs	Colorado Springs
+3939459	PE	America/Lima	万卡约		Huancayo
+99347	IQ	Asia/Baghdad	希拉	Hilla|Hillah	Al Hillah
+2312895	CD	Africa/Kinshasa	姆班达卡	MDK	Mbandaka
+1873757	KP	Asia/Pyongyang		Namp'o|Nampo	Namp’o
+2239862	AO	Africa/Luanda		MEG	Malanje
+4005867	MX	America/Monterrey		General Escobedo	Ciudad General Escobedo
+1729564	PH	Asia/Manila		BCD	Bacolod City
+4791259	US	America/New_York	维珍尼亚海滩	NTU|Virginian Bch|維珍尼亞海灘	Virginia Beach
+1792260	CN	Asia/Shanghai			Wafangdian
+1701500	PH	Asia/Manila			Mansilingan
+158597	TZ	Africa/Dar_es_Salaam	卡哈马	KBH|卡哈馬	Kahama
+1675151	TW	Asia/Taipei	新竹	HSZ|新竹市	Hsinchu
+8469284	JP	Asia/Tokyo		Katsushika City|Katsushika-ku	Katsushika
+320857	TR	Europe/Istanbul			Bornova
+1258662	IN	Asia/Kolkata		Ramgundam	Rāmgundam
+321836	TR	Europe/Istanbul	巴特曼	BAL	Batman
+1784818	CN	Asia/Shanghai			Yongji
+1803245	CN	Asia/Shanghai	丽水	LIJ	Lishui
+1253986	IN	Asia/Kolkata	乌代浦	UDR|烏代浦	Udaipur
+326282	ET	Africa/Addis_Ababa		WRA	Warder
+373303	SS	Africa/Juba		JUB	Juba
+449504	IR	Asia/Tehran			Eslamshahr
+1591527	VN	Asia/Bangkok	北江市	Bac Giang	Bắc Giang
+8074174	TR	Europe/Istanbul		Muratpasa	Muratpaşa
+8505006	CN	Asia/Shanghai	文山市	WNH|文山	Wenshan City
+298333	TR	Europe/Istanbul		SFQ|Sanliurfa|Urfa	Şanlıurfa
+538560	RU	Europe/Moscow	库尔斯克	URS|庫爾斯克	Kursk
+1348843	IN	Asia/Kolkata			Maheshtala
+1573517	VN	Asia/Bangkok		Nam GJinh	Nam Định
+2501152	DZ	Africa/Algiers	君士坦丁	CZL	Constantine
+1260107	IN	Asia/Kolkata		Patiala	Patiāla
+1017780	ZA	Africa/Johannesburg			Boksburg
+1816858	CN	Asia/Shanghai			Basuo
+3403642	BR	America/Fortaleza	大坎皮纳	CPV|大坎皮納	Campina Grande
+4006702	MX	America/Tijuana	恩森那达	ESE	Ensenada
+315808	TR	Europe/Istanbul	埃拉泽	EZS|Elazig|Elâzığ	Elazığ
+3459462	BR	America/Sao_Paulo	容迪亚伊	Jundiai|QDV|容迪亞伊	Jundiaí
+3514450	MX	America/Mexico_City			Xochimilco
+1256409	IN	Asia/Kolkata			Shyamnagar
+1715430	PH	Asia/Manila	达斯马里尼亚斯	Dasmarinas	Dasmariñas
+1813171	CN	Asia/Shanghai	张家界	DYG|张家界市|永定|永定区	Zhangjiajie
+1635882	ID	Asia/Makassar	马塔兰	AMI|馬塔蘭	Mataram
+2286304	CI	Africa/Abidjan	科霍戈	HGO	Korhogo
+3453643	BR	America/Sao_Paulo	皮拉西卡巴	QHB	Piracicaba
+1864092	JP	Asia/Tokyo	藤泽市	藤澤市	Fujisawa
+2374775	GW	Africa/Bissau	比绍	OXB	Bissau
+1786546	CN	Asia/Shanghai			Zhongxiang
+1734052	MY	Asia/Kuching	山打根	SDK	Sandakan
+1308465	MM	Asia/Yangon	毛淡棉	MNU	Mawlamyine
+6050610	CA	America/Toronto	拉瓦勒		Laval
+2512989	ES	Europe/Madrid	帕尔马	PMI|帕爾馬	Palma
+3456814	BR	America/Sao_Paulo	蒙蒂斯克拉鲁斯	MOC	Montes Claros
+1869012	KP	Asia/Pyongyang		Sunch'on	Sunch’ŏn
+7628416	TR	Europe/Istanbul			Sultangazi
+2319480	NG	Africa/Lagos		QUO	Uyo
+2038365	CN	Asia/Shanghai		Bei'an	Bei’an
+1273368	IN	Asia/Kolkata			Davangere
+1801582	CN	Asia/Shanghai	麻城	HBM	Macheng
+2352379	NG	Africa/Lagos		EKK	Ado-Ekiti
+3675443	CO	America/Bogota	马尼萨莱斯	MZL|馬尼薩萊斯	Manizales
+1841246	KR	Asia/Seoul			Masan
+1586896	VN	Asia/Ho_Chi_Minh		BMV|Buon Ma Thuot	Buôn Ma Thuột
+487846	RU	Europe/Moscow		STW	Stavropol
+1794328	CN	Asia/Shanghai	朔州	SZH|朔州市	Shuozhou
+1859924	JP	Asia/Tokyo	柏市		Kashiwa
+2327735	NG	Africa/Lagos			Ogbomoso
+293397	IL	Asia/Jerusalem	特拉维夫	TLV|Tel Aviv Yaffo|Tel Aviv Yafo|特拉維夫	Tel Aviv
+3688452	CO	America/Bogota			Buenaventura
+940909	ZA	Africa/Johannesburg	韦尔科姆	WEL|韋爾科姆	Welkom
+1818953	HK	Asia/Hong_Kong	深水埗区	深水埗區	Sham Shui Po
+1857871	JP	Asia/Tokyo	町田市		Machida
+3827407	MX	America/Mexico_City			Venustiano Carranza
+359493	EG	Africa/Cairo	宰加济格	QZZ	Zagazig
+689558	UA	Europe/Kyiv	文尼察	VIN|Vinnytsia	Vinnytsya
+361055	EG	Africa/Cairo	伊斯梅利亚	El Ismalia|Ismalia|Ismaïlia|QIV|RDL	Ismailia
+1806097	CN	Asia/Shanghai	宁德	宁德市	Ningde
+1279105	IN	Asia/Kolkata	阿科拉	AKD	Akola
+13608165	AO	Africa/Luanda			Kima Kieza
+3941584	PE	America/Lima	库斯科	CUZ|Cuzco|庫斯科	Cusco
+1279945	CN	Asia/Shanghai	酒泉市		Jiuquan
+3514783	MX	America/Mexico_City	韦拉克鲁斯	VER	Veracruz
+7303419	PS	Asia/Hebron	东耶路撒冷		East Jerusalem
+571476	RU	Europe/Moscow		BZK	Bryansk
+741763	TR	Europe/Istanbul			Maltepe
+584923	AZ	Asia/Baku		Sumqayit	Sumgayit
+1163964	PK	Asia/Karachi			Tando Bago
+1734705	MY	Asia/Kuala_Lumpur	瓜拉登嘉楼	TGG	Kuala Terengganu
+1849814	JP	Asia/Tokyo	丰田市		Toyota
+2313002	CD	Africa/Kinshasa	马塔迪	MAT	Matadi
+109353	SA	Asia/Riyadh		AKH	Al Kharj
+1818304	HK	Asia/Hong_Kong	黄大仙	黃大仙	Wong Tai Sin
+2330100	NG	Africa/Lagos	明纳	MXJ|明納	Minna
+13118244	PH	Asia/Manila			Mandaluyong
+3526617	MX	America/Mexico_City		JAL|Jalapa|Xalapa|Xalapa de Enriquez	Xalapa de Enríquez
+1255783	IN	Asia/Kolkata		Rajpur|Sonarpur|Sonarpur Rajpur	Rajpur Sonarpur
+3060972	SK	Europe/Bratislava	布拉迪斯拉发	BTS|ZRG	Bratislava
+12557764	MY	Asia/Kuala_Lumpur			Taman Petaling
+1852139	JP	Asia/Tokyo		Shinagawa City	Shinagawa
+173811	SY	Asia/Damascus		Al Hasakah|Al-Hasakah|Hasakah	Al Ḩasakah
+360502	EG	Africa/Cairo	乐蜀	LXR|樂蜀	Luxor
+6058560	CA	America/Toronto	伦敦	YXU	London
+343137	ET	Africa/Addis_Ababa		AWA	Awasa
+1049261	MZ	Africa/Maputo	希莫尤	VPY	Chimoio
+1163965	PK	Asia/Karachi			Tando Allahyar
+2290486	CI	Africa/Abidjan	达洛亚	DJO|達洛亞	Daloa
+1337233	BD	Asia/Dhaka			Bogura
+7290718	BR	America/Sao_Paulo	巴拉达蒂茹卡	RRJ	Barra da Tijuca
+1812749	CN	Asia/Shanghai	定西	定西市	Dingxi
+2234974	CM	Africa/Douala	巴门达	BPC	Bamenda
+480060	RU	Europe/Moscow	特维尔	KLD|Tver'	Tver
+1566319	VN	Asia/Bangkok		Thai Nguyen	Thái Nguyên
+3664980	BR	America/Boa_Vista		BVB	Boa Vista
+3662574	BR	America/Rio_Branco	里约布兰科	RBR|里約布蘭科	Rio Branco
+5378538	US	America/Los_Angeles	奥克兰	OAK	Oakland
+2192362	NZ	Pacific/Auckland	基督城	CHC|克赖斯特彻奇	Christchurch
+1266122	IN	Asia/Kolkata			Korba
+1851100	JP	Asia/Tokyo	高松市	TAK	Takamatsu
+1819607	HK	Asia/Hong_Kong	九龙城	九龍城	Kowloon City
+3449433	BR	America/Sao_Paulo	桑托斯	SSZ	Santos
+3183875	AL	Europe/Tirane	地拉那	TIA	Tirana
+3392242	BR	America/Recife	彼得罗利纳	PNZ|彼得羅利納	Petrolina
+3457381	BR	America/Sao_Paulo	毛阿	Maua	Mauá
+4568127	PR	America/Puerto_Rico	圣胡安	SJU	San Juan
+1736309	MY	Asia/Kuala_Lumpur	亚罗士打	AOR|Alor Star|亞羅士打	Alor Setar
+7064006	CN	Asia/Shanghai	铜川市	铜川	Tongchuan
+1694611	PH	Asia/Manila			Pasay
+3522551	MX	America/Matamoros	新拉雷多	NLD	Nuevo Laredo
+1849876	JP	Asia/Tokyo		TOY	Toyama
+2528910	MA	Africa/Casablanca	得土安	TTU|Tetouan	Tétouan
+2657896	CH	Europe/Zurich	苏黎世	ZRH|Zuerich|Zurich	Zürich
+6947640	TR	Europe/Istanbul		Beylikduezue|Beylikduzu	Beylikdüzü
+1562820	VN	Asia/Bangkok		Viet Tri	Việt Trì
+3532497	MX	America/Mexico_City			Azcapotzalco
+4174757	US	America/New_York	坦帕	TPA	Tampa
+234179	UG	Africa/Kampala			Bunamwaya
+532288	RU	Asia/Yekaterinburg	马格尼托哥尔斯克	MQF	Magnitogorsk
+4553433	US	America/Chicago	图尔萨	TUL|圖爾薩	Tulsa
+1269006	IN	Asia/Kolkata		Jhansi	Jhānsi
+1818506	HK	Asia/Hong_Kong			Tseung Kwan O
+3645532	VE	America/Caracas	玻利瓦尔城	CBL|Ciudad Bolivar	Ciudad Bolívar
+1762110	MY	Asia/Kuala_Lumpur			Kampung Kangkar Teberau
+2285853	CI	Africa/Abidjan			Koumassi
+3985241	MX	America/Monterrey	圣尼古拉斯市	San Nicolas de los Garza|聖尼古拉斯市	San Nicolás de los Garza
+1809152	CN	Asia/Shanghai		GYU	Guyuan
+2911285	DE	Europe/Berlin			Wandsbek
+5037649	US	America/Chicago	明尼阿波利斯	MSP	Minneapolis
+2082600	ID	Asia/Jayapura	查雅普拉	DJJ	Jayapura
+8629640	IN	Asia/Kolkata	杜蒂戈林	TCR|Tuticorin	Thoothukudi
+143083	IR	Asia/Tehran		ADU|Ardabil	Ardabīl
+1276509	IN	Asia/Kolkata	贝拉里	BEP	Ballari
+2038120	CN	Asia/Shanghai	朝阳市	CHG	Chaoyang
+281133	PS	Asia/Gaza	加沙	GZA|Gaza City|加萨|加薩	Gaza
+3457671	BR	America/Sao_Paulo	马林加	MGF|Maringa|馬林加	Maringá
+1848313	JP	Asia/Tokyo	横须贺市	橫須賀市	Yokosuka
+353802	EG	Africa/Cairo			Kom Ombo
+6722148	UA	Europe/Kyiv			Saltivka
+1856177	JP	Asia/Tokyo	长崎市	NGS	Nagasaki
+1281019	CN	Asia/Shanghai	和田	HTN|Hotan|古江巴格|和田市|和田市古江巴格街道	Gujangbagh
+3981369	MX	America/Mexico_City	托纳拉	Tonala|托納拉	Tonalá
+1801455	CN	Asia/Shanghai		GJN	Zhijiang
+3703443	PA	America/Panama	巴拿马城	PTY|巴拿馬城	Panama City
+204405	CD	Africa/Lubumbashi			Uvira
+1862540	JP	Asia/Tokyo	枚方市		Hirakata
+555312	RU	Europe/Moscow	伊万诺沃	IWA	Ivanovo
+3644768	VE	America/Caracas	库马纳	CUM|Cumana|庫馬納	Cumaná
+971421	ZA	Africa/Johannesburg		NCS	Newcastle
+1842225	KR	Asia/Seoul	龟尾市	QKM	Gumi
+3078610	CZ	Europe/Prague	布尔诺	BRQ|布爾諾	Brno
+2036389	CN	Asia/Shanghai	鸡西市	JXA|鸡西	Jixi
+3464739	BR	America/Sao_Paulo		QDW	Diadema
+1735634	MY	Asia/Kuching	古晋	KCH|古晉	Kuching
+1863641	JP	Asia/Tokyo	岐阜市	Gifu City	Gifu
+3402655	BR	America/Recife		CAU	Caruaru
+1792621	CN	Asia/Shanghai	铜陵	五松|铜陵市	Tongling
+1682812	PH	Asia/Manila			Tarlac City
+1849837	JP	Asia/Tokyo			Toyonaka
+372753	SD	Africa/Khartoum	卡萨拉	KSL|卡薩拉	Kassala
+1856717	JP	Asia/Tokyo		KMI	Miyazaki
+7732748	NG	Africa/Lagos			Lekki
+3899539	CL	America/Santiago	安托法加斯塔	ANF	Antofagasta
+11785389	PK	Asia/Karachi			Wah Cantt
+1276300	IN	Asia/Kolkata		Bhagalpur	Bhāgalpur
+1279290	IN	Asia/Kolkata	阿加尔塔拉	IXA	Agartala
+292261	AE	Asia/Dubai		Deira	Dayrah
+2347209	NG	Africa/Lagos			Bida
+7498240	IL	Asia/Jerusalem			West Jerusalem
+217695	CD	Africa/Lubumbashi	布尼亚	BUX|布尼亞	Bunia
+323779	TR	Europe/Istanbul	安条克		Antakya
+9645085	VN	Asia/Ho_Chi_Minh		Quan Muoi	Quận Mười
+10630449	AU	Australia/Brisbane		MCY	Sunshine Coast
+191245	KE	Africa/Nairobi	基苏木	KIS|基蘇木	Kisumu
+702658	UA	Europe/Kyiv	卢甘斯克	VSG	Luhansk
+1649150	ID	Asia/Jakarta	明古鲁市	BKS|明古魯市	Bengkulu
+3648546	VE	America/Caracas	巴里纳斯	BNS|巴里納斯	Barinas
+1808981	CN	Asia/Shanghai			Hancheng
+3444914	BR	America/Bahia	维多利亚-达孔基斯塔	VDC|Vitoria da Conquista	Vitória da Conquista
+4281730	US	America/Chicago	威奇托	ICT	Wichita
+2558545	MA	Africa/Casablanca		AHU|Al Hoceima	Al Hoceïma
+3083829	PL	Europe/Warsaw	什切青	SZZ	Szczecin
+3726786	HT	America/Port-au-Prince			Delmas
+2036106	CN	Asia/Shanghai			Liaozhong
+3445026	BR	America/Sao_Paulo	韦利亚镇		Vila Velha
+3181928	IT	Europe/Rome	博洛尼亚	BLQ	Bologna
+11523293	KR	Asia/Seoul		Sejong Special Self-Governing City	Sejong
+2591949	AO	Africa/Luanda			Cazenga
+740264	TR	Europe/Istanbul	萨姆松	SZF|薩姆松	Samsun
+588409	EE	Europe/Tallinn	塔林	TLL	Tallinn
+149606	TZ	Africa/Dar_es_Salaam	坦噶	TGT	Tanga
+379003	SD	Africa/Khartoum		Al-Ubayyid|EBD	El Obeid
+3347939	AO	Africa/Luanda	洛比托	LLT	Lobito
+145531	AO	Africa/Luanda		VHC	Saurimo
+3470279	BR	America/Sao_Paulo	巴乌鲁	JTC|巴烏魯	Bauru
+3688928	CO	America/Bogota	贝约	貝約	Bello
+3672778	CO	America/Bogota		PSO	Pasto
+1810458	CN	Asia/Shanghai			Gaomi
+3836277	AR	America/Argentina/Cordoba		SFN	Santa Fe
+2282006	CI	Africa/Abidjan	圣佩德罗	SPY|San-Pedro|聖佩德羅	San-Pédro
+1271458	IN	Asia/Kolkata	高利甘尼		Gauriganj
+2331140	NG	Africa/Lagos	马库尔迪	MDI	Makurdi
+1633034	ID	Asia/Makassar		PLW	Palu
+2294915	GH	Africa/Accra		TKD|Takoradze	Takoradi
+1606590	TH	Asia/Bangkok	沙没巴干府	Mueang Samut Prakan	Samut Prakan
+4671240	US	America/Chicago	阿灵顿		Arlington
+105072	SA	Asia/Riyadh	海米斯穆谢特	KMX|海米斯穆謝特	Khamis Mushait
+3660689	EC	America/Guayaquil	安巴托	ATF	Ambato
+3466998	BR	America/Sao_Paulo		Carapicuiba	Carapicuíba
+3827598	MX	America/Mexico_City			Ojo de Agua
+3352136	NA	Africa/Windhoek	温得和克	WDH	Windhoek
+2395914	BJ	Africa/Porto-Novo			Abomey-Calavi
+2947416	DE	Europe/Berlin	波鸿	QBO	Bochum
+1851483	JP	Asia/Tokyo	吹田市		Suita
+6957079	MX	America/Mexico_City		Benito Juarez	Benito Juárez
+11048319	RO	Europe/Bucharest			Sector 3
+1175748	PK	Asia/Karachi			Chak Jhumra
+310859	TR	Europe/Istanbul	卡赫拉曼马拉什	KCM|Kahramanmaras|卡赫拉曼馬拉什	Kahramanmaraş
+12159964	CN	Asia/Shanghai	崇左		Chongzuo
+11962371	BR	America/Sao_Paulo		Grajau	Grajaú
+1854376	JP	Asia/Tokyo	冈崎市	岡崎市	Okazaki
+3514519	MX	America/Mexico_City			Xico
+3526700	MX	America/Mexico_City			Iztacalco
+1268561	IN	Asia/Kolkata		Kakinada	Kākināda
+3470044	BR	America/Sao_Paulo	贝廷	QBK|貝廷	Betim
+2515270	ES	Atlantic/Canary	拉斯帕尔马斯	LPA	Las Palmas de Gran Canaria
+1716771	PH	Asia/Manila		CBO|Cotabato City	Cotabato
+288764	OM	Asia/Muscat			Bawshar
+1265014	IN	Asia/Kolkata	拉杜尔	LTU|拉杜爾	Latur
+1913154	CN	Asia/Shanghai	坦洲		Tanzhou
+2179537	NZ	Pacific/Auckland	惠灵顿	WLG	Wellington
+3996322	MX	America/Mazatlan	马萨特兰	MZT|Mazatlan|馬薩特蘭	Mazatlán
+520494	RU	Asia/Yekaterinburg			Nizhny Tagil
+4004330	MX	America/Mexico_City	伊拉普阿托		Irapuato
+1861949	JP	Asia/Tokyo	一宫市	一宮市	Ichinomiya
+359792	EG	Africa/Cairo	阿斯旺	ASW|Aswan	Aswān
+1349452	BD	Asia/Dhaka		Savar Upazila	Savar
+675810	RO	Europe/Bucharest	雅西	IAS|Iasi|Iași	Iaşi
+986822	ZA	Africa/Johannesburg	克鲁格斯多普	克魯格斯多普	Krugersdorp
+1260482	IN	Asia/Kolkata		Panihati	Pānihāti
+1185107	BD	Asia/Dhaka			Shibganj
+3402429	BR	America/Fortaleza			Caucaia
+3696183	PE	America/Lima	伊基托斯	IQT	Iquitos
+1849846	JP	Asia/Tokyo	丰桥市	Toyohashi-shi|豐橋市	Toyohashi
+1808212	CN	Asia/Shanghai	合川		Hechuan
+3719028	HT	America/Port-au-Prince		Petionville	Pétionville
+2745912	NL	Europe/Amsterdam	乌得勒支	UTC	Utrecht
+1258932	IN	Asia/Kolkata		RJA|Rajahmundry	Rajamahendravaram
+3466954	BR	America/Sao_Paulo		QRJ	Cariacica
+1621177	ID	Asia/Jakarta	日惹	JOG|Special Region of Yogyakarta	Yogyakarta
+1272691	IN	Asia/Kolkata	图莱	圖萊	Dhule
+1787031	CN	Asia/Shanghai			Yanzhou
+1852383	JP	Asia/Tokyo			Minato
+1749822	MY	Asia/Kuala_Lumpur			Puchong
+2326171	NG	Africa/Lagos			Ondo
+1798632	CN	Asia/Shanghai			Pingyin
+1258076	IN	Asia/Kolkata	罗赫塔克		Rohtak
+1182682	PK	Asia/Karachi	巴瓦那		Bhawana
+958724	ZA	Africa/Johannesburg	勒斯滕堡		Rustenburg
+5325738	US	America/Los_Angeles	贝克斯菲尔德	BFL	Bakersfield
+2033574	CN	Asia/Shanghai	宣化	张家口市宣化区	Xuanhua
+939270	ZA	Africa/Johannesburg	威特班克		Emalahleni
+2235189	CM	Africa/Douala	巴富萨姆	BFX|巴富薩姆	Bafoussam
+1565022	VN	Asia/Ho_Chi_Minh	土龙木市社	Thu Dau Mot|土龍木市社	Thủ Dầu Một
+1851002	JP	Asia/Tokyo	高崎市		Takasaki
+1734810	MY	Asia/Kuala_Lumpur	芙蓉市		Seremban
+3827408	MX	America/Mexico_City			Miguel Hidalgo
+1856215	JP	Asia/Tokyo			Nagano
+1734199	MY	Asia/Kuching	斗湖	TWU	Tawau
+2653822	GB	Europe/London	加的夫	CWL	Cardiff
+1814544	CN	Asia/Shanghai			Dachang
+8616121	VN	Asia/Bangkok		GJong GJa	Đống Đa
+1106542	ZW	Africa/Harare			Chitungwiza
+2320576	NG	Africa/Lagos	乌穆阿希亚		Umuahia
+3629672	VE	America/Caracas	拉克鲁斯港	Puerto Cruz|Puerto la Cruz|拉克魯斯港	Puerto La Cruz
+7304020	CN	Asia/Shanghai			Fenghuang
+298299	TR	Europe/Istanbul	乌沙克	USQ|Usak|烏沙克	Uşak
+1283613	NP	Asia/Kathmandu	婆罗多布尔	BHR|婆羅多布爾	Bharatpur
+3460644	BR	America/Sao_Paulo			Itaquaquecetuba
+7483813	BD	Asia/Dhaka			Natore
+353219	EG	Africa/Cairo			6th of October City
+2644668	GB	Europe/London	莱斯特	QEW	Leicester
+13546519	UA	Europe/Kyiv			Desna
+3466779	BR	America/Sao_Paulo	卡斯卡韦尔	CAC|卡斯卡韋爾	Cascavel
+11048323	RO	Europe/Bucharest			Sector 6
+2172517	AU	Australia/Sydney	堪培拉	CBR	Canberra
+7535637	AR	America/Argentina/Buenos_Aires	阿韦亚内达		Avellaneda
+3452465	BR	America/Sao_Paulo	大普拉亚		Praia Grande
+1855612	JP	Asia/Tokyo	奈良市	Nara	Nara-shi
+3176959	IT	Europe/Rome	佛罗伦萨	FLR	Florence
+1279228	IN	Asia/Kolkata			Ahilyanagar
+1259091	IN	Asia/Kolkata	奎隆		Kollam
+8537264	CN	Asia/Shanghai	黄冈市		Huanggang
+2654993	GB	Europe/London	布拉德福德	BRF	Bradford
+1626381	ID	Asia/Jakarta	苏加武眉	蘇加武眉	Sukabumi
+1275637	IN	Asia/Kolkata		Bilaspur|PAB	Bilāspur
+1703320	PH	Asia/Manila			Malabon
+3463011	BR	America/Sao_Paulo	弗朗卡	FRC	Franca
+5150529	US	America/New_York	克里夫兰	CLE|克利夫兰|克里夫蘭	Cleveland
+2337181	NG	Africa/Lagos			Iseyin
+2318123	NG	Africa/Lagos			Yenagoa
+2341374	NG	Africa/Lagos			Gboko
+5950268	CA	America/Toronto			Etobicoke
+13546342	AO	Africa/Luanda			Samba
+3393536	BR	America/Recife	奥林达	奧林達	Olinda
+1838343	KR	Asia/Seoul		Pyeongtaek-si	Pyeongtaek
+3630297	VE	America/Caracas	佩塔雷		Petare
+1588060	VN	Asia/Ho_Chi_Minh		Ben Cat	Bến Cát
+1817990	CN	Asia/Shanghai			Anqiu
+324190	TR	Europe/Istanbul	阿拉尼亚		Alanya
+1172128	PK	Asia/Karachi			Larkana
+379062	SD	Africa/Khartoum	加达里夫	GSU|Gedaref	Al Qadarif
+627904	BY	Europe/Minsk	格罗德诺	GNA|Grodno	Hrodna
+1647003	ID	Asia/Jakarta			Cibinong
+1169116	PK	Asia/Karachi		WNS	Nawabshah
+4335045	US	America/Chicago	新奥尔良	MSY|new orleans louisiana	New Orleans
+1678228	TW	Asia/Taipei			Keelung
+2692969	SE	Europe/Stockholm	马尔默	MMA|Malmoe|马尔莫	Malmö
+1805029	CN	Asia/Shanghai	冀州		Jizhou
+2187404	NZ	Pacific/Auckland		Manukau	Manukau City
+2441291	NE	Africa/Niamey		MFQ	Maradi
+1182092	PK	Asia/Karachi			Burewala
+6947637	TR	Europe/Istanbul		Atasehir	Ataşehir
+3469968	BR	America/Sao_Paulo	布卢梅瑙	BNU|布盧梅瑙	Blumenau
+1799823	CN	Asia/Shanghai			Nanqiao
+1170395	PK	Asia/Karachi	明戈拉	Mingāora	Mingora
+3389353	BR	America/Santarem	圣塔伦	STM|Santarem|聖塔倫	Santarém
+2805753	DE	Europe/Berlin	伍珀塔尔	UWP	Wuppertal
+2014407	RU	Asia/Irkutsk	乌兰乌德	UUD|烏蘭烏德	Ulan-Ude
+2338400	NG	Africa/Lagos			Ijebu Ode
+11694038	CN	Asia/Shanghai	霍城县	Huocheng County|霍城	Huocheng
+932505	LS	Africa/Maseru	马塞卢	MSU	Maseru
+1275960	IN	Asia/Kolkata			Bhilwara
+5412347	US	America/Denver	奥罗拉		Aurora
+620127	BY	Europe/Minsk	维捷布斯克	VTB|Vitebsk|Vitsyebsk	Viciebsk
+7628419	TR	Europe/Istanbul			Sultanbeyli
+1516905	KZ	Asia/Almaty	塔拉兹	DMB	Taraz
+1832828	KR	Asia/Seoul	梁山市		Yangsan
+13546518	UA	Europe/Kyiv			Dniprovskyi
+1689395	PH	Asia/Manila			San Jose del Monte
+13631407	IQ	Asia/Baghdad		Abu al-Kahsib	Abū al-Kahṣīb
+1948005	KR	Asia/Seoul	光明市		Gwangmyeong
+111453	IR	Asia/Tehran		JWN	Zanjan
+3673899	CO	America/Bogota		NVA	Neiva
+2112539	JP	Asia/Tokyo	磐城市		Iwaki
+473247	RU	Europe/Moscow	弗拉基米尔		Vladimir
+1026014	MZ	Africa/Maputo	太特	TET	Tete
+1729524	PH	Asia/Manila			Bacoor
+3445839	BR	America/Sao_Paulo	乌贝拉巴	UBA|烏貝拉巴	Uberaba
+1926004	JP	Asia/Tokyo			Wakayama
+1275198	IN	Asia/Kolkata	布拉赫马普尔		Brahmapur
+1673816	TW	Asia/Taipei	凤山区	Fongshan District|鳳山區	Fengshan
+747158	TR	Europe/Istanbul			Fatih
+2214846	LY	Africa/Tripoli		MRA	Misratah
+3348078	AO	Africa/Luanda		Cuito|SVP	Cuíto
+3827406	MX	America/Mexico_City			Benito Juarez
+1519922	KZ	Asia/Qyzylorda	克孜勒奥尔达	KZO|克孜勒奧爾達	Kyzylorda
+1164776	PK	Asia/Karachi			Sinjhoro
+1859740	JP	Asia/Tokyo	川越市		Kawagoe
+1850910	JP	Asia/Tokyo			Takatsuki
+1262330	IN	Asia/Kolkata	穆扎夫法尔普尔	MZU|穆扎夫法爾普爾	Muzaffarpur
+3516266	MX	America/Merida	塔帕丘拉	TAP|Tapachula|Tapachula de Cordova y Ordonez	Tapachula de Córdova y Ordóñez
+8067345	CN	Asia/Shanghai	山南市		Lhoka
+3514670	MX	America/Merida	比亚埃尔莫萨	VSA	Villahermosa
+1735162	MY	Asia/Kuala_Lumpur			Setapak
+625665	BY	Europe/Minsk		MVQ|Mahiliou|Mahilyow|Mogilev	Mahilioŭ
+141681	IR	Asia/Tehran	阿巴斯港	BND	Bandar Abbas
+1512296	UZ	Asia/Tashkent			Yunusobod
+291074	AE	Asia/Dubai		RKT|Ras Al Khaimah City|Ras al-Khaimah|Ras el-Kheima	Ras Al Khaimah
+3647651	VE	America/Caracas	卡维马斯	CBS|卡維馬斯	Cabimas
+1640344	ID	Asia/Makassar	肯达里	KDI|肯達里	Kendari
+5856195	US	Pacific/Honolulu	檀香山	HNL	Honolulu
+5323810	US	America/Los_Angeles	安那罕	阿納海姆|阿纳海姆	Anaheim
+299817	TR	Europe/Istanbul	大数	大數	Tarsus
+342884	ET	Africa/Addis_Ababa	巴赫达尔	BJR|巴赫達爾	Bahir Dar
+1259239	IN	Asia/Kolkata		Punasa	Punāsa
+1798900	CN	Asia/Shanghai			Pengze
+8764562	ZA	Africa/Johannesburg			Diepsloot
+8054802	CN	Asia/Shanghai	锡林浩特	锡林浩特市	Xilinhot
+3448632	BR	America/Sao_Paulo	圣若泽杜斯皮尼艾斯	Sao Jose dos Pinhais|聖若澤杜斯皮尼艾斯	São José dos Pinhais
+1028434	MZ	Africa/Maputo	克利马内	UEL|克利馬內	Quelimane
+581049	RU	Europe/Moscow		ARH|Arkhangel'sk|Arkhangelsk	Arkhangel’sk
+1262332	IN	Asia/Kolkata	穆扎法尔纳加尔		Muzaffarnagar
+12548253	CN	Asia/Shanghai	呼伦贝尔市	呼伦贝尔	Hulunbuir
+1645133	ID	Asia/Jakarta		DUM	Dumai
+11790353	JP	Asia/Tokyo			Shinjuku
+2451185	ML	Africa/Bamako	锡卡索	KSS|錫卡索	Sikasso
+117574	IR	Asia/Tehran	萨南达季	SDG|Sanandij	Sanandaj
+2025339	RU	Asia/Chita	赤塔	HTA	Chita
+1688749	PH	Asia/Manila			San Pedro
+2521978	ES	Europe/Madrid	阿利坎特	ALC	Alicante
+2388873	CF	Africa/Bangui			Bimbo
+1321218	MM	Asia/Yangon		KMV	Kalemyo
+2655984	GB	Europe/London	贝尔法斯特	BFS|Belfast City|貝爾法斯特	Belfast
+1564064	VN	Asia/Bangkok			Long Bien
+3566067	CU	America/Havana		CMW|Camagueey	Camagüey
+3128026	ES	Europe/Madrid	毕尔巴鄂	BIO	Bilbao
+1651531	ID	Asia/Jayapura	安汶	AMQ|Ambon City	Ambon
+629634	BY	Europe/Minsk	布列斯特	BQT	Brest
+3451353	BR	America/Sao_Paulo		Ribeirao das Neves	Ribeirão das Neves
+2038067	CN	Asia/Shanghai	赤峰	CIF|赤峰市	Chifeng
+8310663	AU	Australia/Sydney			Central Coast
+3435217	AR	America/Argentina/Cordoba	科连特斯	CNQ	Corrientes
+1877030	KP	Asia/Pyongyang		Hungnam	Hŭngnam
+1278130	IN	Asia/Kolkata			Avadi
+12277239	CN	Asia/Shanghai			Yunlong
+1858729	JP	Asia/Tokyo	越谷市		Koshigaya
+2652221	GB	Europe/London	考文垂	CVT	Coventry
+578072	RU	Europe/Moscow	别尔哥罗德	EGO	Belgorod
+1053384	MG	Indian/Antananarivo	图阿马西纳	TMM	Toamasina
+7281838	AU	Australia/Brisbane	洛根市	Logan	Logan City
+1853574	JP	Asia/Tokyo	大津市	Otsu	Ōtsu
+371760	SD	Africa/Khartoum		KST|Kūstī	Kosti
+2035261	CN	Asia/Shanghai	七台河市	七台河|太和|太河村	Qitaihe
+290030	QA	Asia/Qatar	多哈	DOH	Doha
+1273800	IN	Asia/Kolkata		CDP	Kadapa
+8715035	JP	Asia/Tokyo	中野区	Nakano City|中野區	Nakano
+1646170	ID	Asia/Jakarta	井里汶	CBN|井裡汶	Cirebon
+3625829	VE	America/Caracas	图尔梅罗	圖爾梅羅	Turmero
+1850181	JP	Asia/Tokyo	所泽市	所澤市	Tokorozawa
+1721906	PH	Asia/Manila			Cabanatuan City
+1785716	CN	Asia/Shanghai			Pizhou
+13580095	UA	Europe/Kyiv			Darnytsya
+338832	ET	Africa/Addis_Ababa		DIR	Dire Dawa
+2506999	DZ	Africa/Algiers	安纳巴	AAE	Annaba
+2990440	FR	Europe/Paris	尼斯	NCE	Nice
+1711084	PH	Asia/Manila	伊利甘	IGN	Iligan
+3667849	CO	America/Bogota			Soledad
+2529013	MA	Africa/Casablanca			Temara
+3392740	BR	America/Recife			Paulista
+2566633	NG	Africa/Lagos			Obalende
+1265767	IN	Asia/Kolkata	库卡特帕尔莱	庫卡特帕爾萊	Kukatpally
+1794479	CN	Asia/Shanghai			Laixi
+96994	IQ	Asia/Baghdad	达霍克	Duhok|達霍克	Dihok
+553915	RU	Europe/Moscow	卡卢加	KLF|卡盧加	Kaluga
+13405933	VN	Asia/Ho_Chi_Minh		Bac Tu Liem	Bắc Từ Liêm
+4014875	MX	America/Mexico_City	塞拉亚	CYW|塞拉亞	Celaya
+2411989	GM	Africa/Banjul		Serrekunda	Serekunda
+1199503	BD	Asia/Dhaka			Kafrul
+308988	TR	Europe/Istanbul		Cordaleo|Karsiyaka	Karşıyaka
+356436	EG	Africa/Cairo		Hada'iq al Qubbah	Ḩadā’iq al Qubbah
+702320	UA	Europe/Kyiv	马克耶夫卡	Makiivka	Makiyivka
+4498303	US	America/New_York			West Raleigh
+3529947	MX	America/Mexico_City	库埃纳瓦卡	CVJ|庫埃納瓦卡	Cuernavaca
+6066513	CA	America/Toronto	万锦市	萬錦市	Markham
+3448136	BR	America/Sao_Paulo	圣维森特市	Sao Vicente|聖維森特市	São Vicente
+1876373	KP	Asia/Pyongyang	开城特级市	Kaesong	Kaesŏng
+1185098	BD	Asia/Dhaka		Tongi	Tungi
+8504952	RU	Europe/Moscow			Krasnogvargeisky
+963241	ZA	Africa/Johannesburg	兰德堡	蘭德堡	Randburg
+2537881	MA	Africa/Casablanca	萨非	薩非	Safi
+693805	UA	Europe/Simferopol	辛菲罗波尔	SIP	Simferopol
+765876	PL	Europe/Warsaw	卢布林	LUZ	Lublin
+3454244	BR	America/Sao_Paulo	佩洛塔斯	PET	Pelotas
+3621849	CR	America/Costa_Rica	圣荷西	SJO|San Jose|聖荷西	San José
+4167147	US	America/New_York	奥兰多	ORL	Orlando
+3868121	CL	America/Santiago	比尼亚德尔马	KNA|Vina del Mar	Viña del Mar
+119505	IR	Asia/Tehran	加兹温	GZW	Qazvin
+2130629	JP	Asia/Tokyo	旭川市	AKJ	Asahikawa
+1268257	IN	Asia/Kolkata		Kamarhati	Kāmārhāti
+3981941	MX	America/Mazatlan	特皮克	TPQ	Tepic
+1833105	KR	Asia/Seoul	原州市	WJU|Wonju	Wŏnju
+364103	SD	Africa/Khartoum		DNI|Wad Madani	Wad Medani
+9645084	VN	Asia/Ho_Chi_Minh		Quan Muoi Mot	Quận Mười Một
+601294	UZ	Asia/Samarkand	努库斯	NCU	Nukus
+306641	TR	Europe/Istanbul			Konak
+1857843	JP	Asia/Tokyo			Maebashi
+8469285	JP	Asia/Tokyo		Kita-ku	Kita
+3530580	MX	America/Monterrey	维多利亚城	CVM|維多利亞城	Ciudad Victoria
+3982912	MX	America/Mexico_City		Soledad de Graciano Sanchez	Soledad de Graciano Sánchez
+1859146	JP	Asia/Tokyo		KCZ	Kochi
+2949186	DE	Europe/Berlin	比勒费尔德	BFE	Bielefeld
+2503769	DZ	Africa/Algiers	卜利达	QLD	Blida
+1819595	HK	Asia/Hong_Kong	葵涌		Kwai Chung
+1701947	PH	Asia/Manila			Mandaue City
+586523	AZ	Asia/Baku	占贾	Gǝncǝ|KVD	Ganja
+127319	IR	Asia/Tehran	霍拉姆沙赫尔		Khorramshahr
+2946447	DE	Europe/Berlin	波恩	BNJ	Bonn
+1263364	IN	Asia/Kolkata	马图拉		Mathura
+12358476	CN	Asia/Shanghai	河池市		Hechi
+3102014	PL	Europe/Warsaw	比得哥什	BZG	Bydgoszcz
+491687	RU	Europe/Moscow	斯摩棱斯克	LNX	Smolensk
+608668	KZ	Asia/Oral	乌拉尔	URA|烏拉爾	Oral
+127349	IR	Asia/Tehran		KHD	Khorramabad
+3583096	SV	America/El_Salvador	索亚潘戈	索亞潘戈	Soyapango
+1787824	CN	Asia/Shanghai	徐州	徐州市	Tongshan
+2595778	SN	Africa/Dakar		Guediawaye	Guédiawaye
+728193	BG	Europe/Sofia	普罗夫迪夫	PDV	Plovdiv
+4013704	MX	America/Hermosillo	奥夫雷贡城	CEN|Ciudad Obregon|奧夫雷貢城	Ciudad Obregón
+1866923	KP	Asia/Pyongyang	元山市	WOS|Wonsan	Wŏnsan
+2654789	GB	Europe/London		London Borough of Brent	Brent
+1520240	KZ	Asia/Almaty	巴甫洛达尔	PWQ|巴甫洛達爾	Pavlodar
+1274693	IN	Asia/Kolkata	钱德拉布尔	Chanda|Chandrapur|錢德拉布爾	Chānda
+3467467	BR	America/Sao_Paulo	卡诺阿斯	QNS|卡諾阿斯	Canoas
+2112141	JP	Asia/Tokyo	郡山市	Koriyama	Kōriyama
+491422	RU	Europe/Moscow	索契	AER	Sochi
+324496	TR	Europe/Istanbul	阿克萨赖		Aksaray
+1275701	IN	Asia/Kolkata	比贾布尔	Bijapur	Vijayapura
+918702	ZM	Africa/Lusaka	奇帕塔	CIP	Chipata
+2044757	KP	Asia/Pyongyang	清津市	RGO	Chongjin
+2033467	CN	Asia/Shanghai	延吉	YNJ|延吉市	Yanji
+936374	ZA	Africa/Johannesburg	鲁德普特	魯德普特	Roodepoort
+3693345	PE	America/Lima	普兰尔帕	PCL|普卡尔帕	Pucallpa
+3457001	BR	America/Sao_Paulo			Mogi das Cruzes
+2519240	ES	Europe/Madrid	科尔多瓦	Cordoba|Cordova|ODB|科爾多瓦	Córdoba
+2655613	GB	Europe/London			Birkenhead
+2990969	FR	Europe/Paris	南特	NTE	Nantes
+2337704	NG	Africa/Lagos			Ilesa
+1631766	ID	Asia/Jakarta			Pekalongan
+1209106	BD	Asia/Dhaka			Bhatara
+660158	FI	Europe/Helsinki	埃斯波		Espoo
+192126	KE	Africa/Nairobi			Kikuyu
+1732811	MY	Asia/Kuala_Lumpur			Kluang
+1803590	CN	Asia/Shanghai	临沧市	LNJ	Lincang
+2641170	GB	Europe/London	诺定咸	NQT|諾定咸|诺丁汉	Nottingham
+13631350	AO	Africa/Luanda			Ramiros
+99608	IQ	Asia/Baghdad		Al 'Amarah|Amara|Amarah	Al ‘Amārah
+472231	RU	Europe/Volgograd			Volzhsky
+6173577	CA	America/Toronto	旺市		Vaughan
+1807566	CN	Asia/Shanghai	兴义市	ACX|兴义	Xingyi
+1256515	IN	Asia/Kolkata	希莫加	RQY	Shivamogga
+1278946	IN	Asia/Kolkata	阿尔瓦尔	阿爾瓦爾	Alwar
+2236568	AO	Africa/Luanda		UGO|Uige	Uíge
+3446682	BR	America/Sao_Paulo	陶巴特	Taubate	Taubaté
+3526682	MX	America/Mexico_City			Ixtapaluca
+1527534	KG	Asia/Bishkek	奥什	OSS|奧什	Osh
+3652941	EC	America/Guayaquil	波托维耶霍	PVO|波托維耶霍	Portoviejo
+3665900	CO	America/Bogota	比亚维森西奥	VVC	Villavicencio
+1874533	KP	Asia/Pyongyang		Man'gyongdae-ri	Man’gyŏngdae-ri
+3468031	BR	America/Bahia	卡马萨里	Camacari|QCC|卡馬薩里	Camaçari
+3701329	PA	America/Panama			San Miguelito
+1256728	IN	Asia/Kolkata		Shahjahanpur|Shahjanpur	Shāhjānpur
+4297983	US	America/New_York	列克星敦	LEX	Lexington
+6958518	CN	Asia/Shanghai	潭头		Tantou
+3447212	BR	America/Sao_Paulo	苏扎诺	蘇扎諾	Suzano
+3472287	BR	America/Sao_Paulo	阿纳波利斯	APS|Anapolis	Anápolis
+1876401	KP	Asia/Pyongyang		Kaech'on	Kaech’ŏn
+1268773	IN	Asia/Kolkata		Junagadh	Jūnāgadh
+2646003	GB	Europe/London	伊斯灵顿	伊斯靈頓	Islington
+1571968	VN	Asia/Bangkok		Hoa Lu	Hoa Lư
+3556969	CU	America/Havana	奥尔金	HOG|Holguin|奧爾金	Holguín
+1520316	KZ	Asia/Almaty		OEskemen|Oskemen|UKK	Öskemen
+1818209	HK	Asia/Hong_Kong	荃湾	荃灣	Tsuen Wan
+2437798	NE	Africa/Niamey	津德尔	ZND	Zinder
+498698	RU	Europe/Moscow	萨兰斯克	SKX	Saransk
+99762	IQ	Asia/Baghdad		Ad Diwaniyah|Diwaniya	Al Diwaniyah
+726050	BG	Europe/Sofia	瓦尔纳	VAR|瓦爾納	Varna
+1177384	PK	Asia/Karachi			Hafizabad
+12278193	FR	Europe/Paris		Marne La Vallee	Marne La Vallée
+1633118	ID	Asia/Pontianak	帕朗卡拉亚	PKY	Palangkaraya
+358448	EG	Africa/Cairo			Damanhur
+1181096	PK	Asia/Karachi	吉尼奥德	吉尼奧德	Chiniot
+3671916	CO	America/Bogota	波帕扬	PPN|Popayan	Popayán
+2639577	GB	Europe/London		XRE	Reading
+159908	TZ	Africa/Dar_es_Salaam		GIT	Geita
+680963	RO	Europe/Bucharest	康斯坦察	CND|Constanta|Constanța	Constanţa
+1261481	IN	Asia/Kolkata	新德里		New Delhi
+734077	GR	Europe/Athens	塞萨洛尼基	SKG|Thessaloniki	Thessaloníki
+2244802	SN	Africa/Dakar		DSS|Thies	Thiès
+1856035	JP	Asia/Tokyo	那霸市		Naha
+5387877	US	America/Los_Angeles	里弗赛德	RAL	Riverside
+2038569	CN	Asia/Shanghai	白城	DBC|白城市	Baicheng
+3698304	PE	America/Lima	钦博特	CHM	Chimbote
+3182351	IT	Europe/Rome	巴里	BRI	Bari
+3470353	BR	America/Sao_Paulo	巴鲁埃里	巴魯埃里	Barueri
+4683416	US	America/Chicago	科珀斯克里斯蒂	CRP	Corpus Christi
+1254187	IN	Asia/Kolkata		Trichur	Thrissur
+569223	RU	Europe/Moscow	切列波韦茨	CEE|切列波韋茨	Cherepovets
+3658192	EC	America/Guayaquil		Durán	Eloy Alfaro
+8354626	DE	Europe/Berlin	汉堡北区		Hamburg-Nord
+99131	IQ	Asia/Baghdad		Kut	Al-Kut
+1732869	MY	Asia/Kuala_Lumpur	麻坡	Muar town	Muar
+739549	TR	Europe/Istanbul		Sisli	Şişli
+4297999	US	America/New_York			Lexington-Fayette
+2228373	CM	Africa/Douala	马鲁阿	MVR	Maroua
+2645425	GB	Europe/London	赫尔河畔京士顿	Hull|赫爾河畔京士頓	Kingston upon Hull
+2639912	GB	Europe/London	普雷斯顿	XPT	Preston
+2036434	CN	Asia/Shanghai	连山区	连山	Lianshan
+317109	TR	Europe/Istanbul	代尼兹利	DNZ|代尼茲利	Denizli
+2338313	NG	Africa/Lagos			Ikeja
+7799991	EG	Africa/Cairo			New Cairo
+8134081	EG	Africa/Cairo		Al Qahirah al Jadidah	Al Qāhirah al Jadīdah
+3444924	BR	America/Sao_Paulo		VIX|Vitoria	Vitória
+3673164	CO	America/Bogota			Palmira
+472459	RU	Europe/Moscow	沃洛格达	VGD	Vologda
+1711082	PH	Asia/Manila			Iligan City
+2525068	IT	Europe/Rome		CTA	Catania
+11962408	BR	America/Sao_Paulo			Jardim Angela
+1261258	IN	Asia/Kolkata		Nizamabad	Nizāmābād
+4508722	US	America/New_York	辛辛那提	CVG	Cincinnati
+1214189	ID	Asia/Jakarta			Percut
+3530517	MX	America/Mexico_City	夸察夸尔科斯	QTZ|夸察夸爾科斯	Coatzacoalcos
+5392900	US	America/Los_Angeles	圣安娜	SNA	Santa Ana
+1870883	KP	Asia/Pyongyang		Sariwon|Sariwon-si	Sariwŏn-si
+1016670	ZA	Africa/Johannesburg			Botshabelo
+1722186	PH	Asia/Manila	武端市	BXU|City of Butuan	Butuan
+143860	IR	Asia/Tehran		Shahriar	Shahrīār
+120292	IR	Asia/Tehran			Qods
+9871722	VN	Asia/Bangkok		Gia Lam	Gia Lâm
+1501321	RU	Asia/Yekaterinburg	库尔干	KRO	Kurgan
+3516355	MX	America/Monterrey	坦皮科	TAM	Tampico
+2566696	NG	Africa/Lagos			Akowonjo
+1721281	PH	Asia/Manila	卡布尧	卡布堯	Cabuyao
+149658	TZ	Africa/Dar_es_Salaam	塔波拉	TBO	Tabora
+1859891	JP	Asia/Tokyo	春日井市		Kasugai
+1594308	VN	Asia/Ho_Chi_Minh		An Nhon	An Nhơn
+2566676	NG	Africa/Lagos			Alimosho
+4003757	MX	America/Monterrey		Ciudad Benito Juarez	Ciudad Benito Juárez
+2867543	DE	Europe/Berlin	明斯特	FMO|Muenster	Münster
+2873891	DE	Europe/Berlin	曼海姆	MHG	Mannheim
+1641134	ID	Asia/Jakarta			Karawang
+2113126	JP	Asia/Tokyo	秋田市	AXT	Akita
+1254089	IN	Asia/Kolkata		Tumakuru|Tumkur	Tumkūr
+1846052	KR	Asia/Seoul	晋州	HIN|Jinju	Chinju
+1260341	IN	Asia/Kolkata	帕尔巴尼		Parbhani
+1270022	IN	Asia/Kolkata	希萨尔	HSS	Hisar
+1843491	KR	Asia/Seoul	益山市		Iksan
+1271885	IN	Asia/Kolkata		Firozabad	Fīrozābād
+3474574	BR	America/Araguaina		PMW	Palmas
+473249	RU	Europe/Moscow	弗拉季高加索	OGZ	Vladikavkaz
+3718420	HT	America/Port-au-Prince	和平港	PAX	Port-de-Paix
+358048	EG	Africa/Cairo	杜姆亚特	QDX	Damietta
+3429886	AR	America/Argentina/Cordoba	波萨达斯	PSS	Posadas
+6317872	BR	America/Belem		CKS	Parauapebas
+1016181	ZA	Africa/Johannesburg			Brakpan
+5399020	US	America/Los_Angeles	斯托克顿	SCK	Stockton
+3397147	BR	America/Fortaleza	北茹阿泽鲁	JDO|北茹阿澤魯	Juazeiro do Norte
+1848373	JP	Asia/Tokyo	四日市市		Yokkaichi
+1265711	IN	Asia/Kolkata			Kulti
+3515463	MX	America/Mexico_City		Tlahuac	Tláhuac
+2323675	NG	Africa/Lagos			Sapele
+128476	IR	Asia/Tehran		KKS	Kashan
+6861211	IR	Asia/Tehran		Kashan	Kāshān
+5206379	US	America/New_York	匹兹堡	PIT	Pittsburgh
+3689560	CO	America/Bogota		AXM	Armenia
+3984583	MX	America/Monterrey			Santa Catarina
+149703	TZ	Africa/Dar_es_Salaam	松巴万加	SUT|松巴萬加	Sumbawanga
+515012	RU	Europe/Moscow		OEL|Orel|Oryol	Orël
+1847966	JP	Asia/Tokyo	明石市		Akashi
+8616127	VN	Asia/Bangkok		Hai Ba Trung	Hai Bà Trưng
+1858088	JP	Asia/Tokyo	久留米市		Kurume
+2778067	AT	Europe/Vienna	格拉茨	GRZ	Graz
+5045360	US	America/Chicago	圣保罗	St. Paul	Saint Paul
+13680598	UA	Europe/Kyiv			Saltivskyi
+1572532	VN	Asia/Bangkok		Nghi Son	Nghi Sơn
+1267708	IN	Asia/Kolkata		Karnal	Karnāl
+1815482	CN	Asia/Shanghai	奎聚	昌邑	Changyi
+3439101	PY	America/Asuncion	东方市	AGT|東方市	Ciudad del Este
+350203	EG	Africa/Cairo	罗塞塔	羅塞塔	Rosetta
+1277029	IN	Asia/Kolkata		Barddhaman|Bardhaman	Barddhamān
+8572994	JP	Asia/Tokyo		Toshima City	Toshima
+1640660	ID	Asia/Jakarta	谏义里	DHX|諫義里	Kediri
+897045	ZM	Africa/Lusaka	索卢韦齐	SLI|索盧韋齊	Solwezi
+2911288	DE	Europe/Berlin	汉堡中区		Hamburg-Mitte
+2954172	DE	Europe/Berlin	奥格斯堡	AGY	Augsburg
+6697759	IE	Europe/Dublin	南都柏林郡	Dublin South	South Dublin
+3106672	ES	Europe/Madrid	巴利亚多利德	VLL	Valladolid
+1738050	MY	Asia/Kuching	美里	MYY	Miri
+1789262	CN	Asia/Shanghai	新安	新安镇|新沂	Xinyi
+1170880	PK	Asia/Karachi	马尔丹	Mardān|馬爾丹	Mardan
+1490624	RU	Asia/Yekaterinburg	苏尔古特	SGC|蘇爾古特	Surgut
+2636432	GB	Europe/London	斯旺西	SWS	Swansea
+1688830	PH	Asia/Manila	圣巴勃罗	聖巴勃羅	San Pablo
+2641673	GB	Europe/London	泰恩河畔纽卡斯尔	NCL|Newcastle|Newcastle-on-Tyne	Newcastle upon Tyne
+11679708	IN	Asia/Kolkata		Gundupalaiyam	Gundupālaiyam
+3445451	BR	America/Cuiaba		Varzea Grande	Várzea Grande
+5959974	CA	America/Toronto	加蒂诺	加蒂諾	Gatineau
+363807	SS	Africa/Juba			Winejok
+442301	TR	Europe/Istanbul			Batikent
+1171305	PK	Asia/Karachi			Malir Cantonment
+1725115	PH	Asia/Manila		Binan	Biñan
+1787323	CN	Asia/Shanghai	阳朔		Yangshuo
+3632308	VE	America/Caracas	梅里达市	MRD|Merida|梅里達市	Mérida
+1803364	CN	Asia/Shanghai			Linqu
+3980760	MX	America/Mexico_City	乌鲁阿潘	UPN|烏魯阿潘	Uruapan
+1282931	NP	Asia/Kathmandu		Patan	Pātan
+1514019	UZ	Asia/Tashkent	费尔干纳	FEG	Fergana
+3865086	AR	America/Argentina/Buenos_Aires	布兰卡港	BHI|Bahia Blanca	Bahía Blanca
+1687687	PH	Asia/Manila			Santol
+2250805	SN	Africa/Dakar		KLC	Kaolack
+1642588	ID	Asia/Jakarta		JBB	Jember
+2130658	JP	Asia/Tokyo	青森市	AOJ	Aomori
+1277065	IN	Asia/Kolkata		Barasat	Bārāsat
+12165955	IN	Asia/Kolkata			Mulugu
+3463030	BR	America/Sao_Paulo	伊瓜苏	Foz do Iguacu|IGU	Foz do Iguaçu
+1275716	IN	Asia/Kolkata		Bihar Sharif	Bihār Sharīf
+89570	IQ	Asia/Baghdad		Zakho	Zaxo
+1624494	ID	Asia/Jakarta	直葛		Tegal
+558418	RU	Europe/Moscow		GRV|Groznyy	Grozny
+2316702	CD	Africa/Kinshasa	博马	BOA|博馬	Boma
+1277539	IN	Asia/Kolkata		Bali	Bāli
+1794209	CN	Asia/Shanghai	普洱市	SYM|思茅	Pu'er
+1258599	IN	Asia/Kolkata		Rampur	Rāmpur
+1273491	IN	Asia/Kolkata	达尔邦格阿	DBR|達爾邦格阿	Darbhanga
+1260476	IN	Asia/Kolkata			Panipat
+776069	PL	Europe/Warsaw	比亚韦斯托克	Bialystok|QYY	Białystok
+8461573	CD	Africa/Lubumbashi			Mwene
+3448744	BR	America/Sao_Paulo	圣若泽	Sao Jose	São José
+2246512	SN	Africa/Dakar	吕菲斯克	呂菲斯克	Rufisque
+524305	RU	Europe/Moscow	摩尔曼斯克	MMK|摩爾曼斯克	Murmansk
+1254360	IN	Asia/Kolkata	蒂鲁帕蒂	TIR|Tirumala - Tirupati	Tirupati
+2637433	GB	Europe/London			Southend-on-Sea
+3454031	BR	America/Sao_Paulo	彼得罗波利斯	Petropolis	Petrópolis
+3461789	BR	America/Sao_Paulo	瓜鲁雅	Guaruja|瓜魯雅	Guarujá
+3460845	BR	America/Sao_Paulo	伊达贾伊	Itajai|伊達賈伊	Itajaí
+5072006	US	America/Chicago	林肯	LNK	Lincoln
+8531735	VN	Asia/Ho_Chi_Minh	富国岛	Koh Trol|PQC|富國島	Phu Quoc
+1817240	CN	Asia/Shanghai	白银	BKV|白银市	Baiyin
+2112923	JP	Asia/Tokyo		FKS	Fukushima
+3161732	NO	Europe/Oslo	卑尔根	BGO|卑爾根	Bergen
+6954929	IN	Asia/Kolkata	大诺伊达	大諾伊達	Greater Noida
+7279746	IN	Asia/Kolkata	诺伊达		Noida
+484646	RU	Europe/Moscow	坦波夫	TBW	Tambov
+3105976	ES	Europe/Madrid	维戈	VGO|維戈	Vigo
+1279186	IN	Asia/Kolkata	艾藻尔	AJL	Aizawl
+1650217	ID	Asia/Makassar			Banjarbaru
+8616118	VN	Asia/Bangkok		Thanh Xuan	Thanh Xuân
+109571	SA	Asia/Riyadh		Al Hofuf|Al Hufuf|HOF|Hofuf	Al Hufūf
+3530757	MX	America/Mexico_City	乔卢拉	喬盧拉	Cholula
+1271715	IN	Asia/Kolkata			Gandhinagar
+1519422	KZ	Asia/Almaty	塞米伊	PLX	Semey
+8616113	VN	Asia/Bangkok		Cau Giay	Cầu Giấy
+1272543	IN	Asia/Kolkata	丁迪古尔	丁迪古爾	Dindigul
+3453186	BR	America/Sao_Paulo	蓬塔格罗萨	PGZ|蓬塔格羅薩	Ponta Grossa
+1810295	CN	Asia/Shanghai	高州		Gaozhou
+1175088	PK	Asia/Karachi			Kamoke
+3458575	BR	America/Sao_Paulo	利梅拉	QGB	Limeira
+1254649	IN	Asia/Kolkata	坦贾武尔	TJV|坦賈武爾	Thanjavur
+946877	ZA	Africa/Johannesburg	尤丹赫支	Uitenhage|尤坦黑格	Kariega
+325330	TR	Europe/Istanbul	阿德亚曼省	ADF|Adiyaman|阿德亚曼	Adıyaman
+109101	SA	Asia/Riyadh			Al Mubarraz
+3429577	AR	America/Argentina/Cordoba	雷西斯滕西亚	RES	Resistencia
+610529	KZ	Asia/Atyrau	阿特劳	GUW|阿特勞	Atyrau
+2111834	JP	Asia/Tokyo	盛冈市	盛岡市	Morioka
+11048318	RO	Europe/Bucharest			Sector 2
+1788245	CN	Asia/Shanghai	秀英		Xiuying
+3628473	VE	America/Caracas	圣克里斯托瓦尔	SCI|San Cristobal|聖克里斯托瓦爾	San Cristóbal
+1646494	ID	Asia/Jakarta			Cileungsir
+1267755	IN	Asia/Kolkata		Karimnagar	Karīmnagar
+6174041	CA	America/Vancouver	维多利亚	YYJ|維多利亞	Victoria
+5879400	US	America/Anchorage	安克拉治	ANC	Anchorage
+1273066	IN	Asia/Kolkata	德瓦斯		Dewas
+2505572	DZ	Africa/Algiers	巴特纳	BLJ|Batna City	Batna
+598316	LT	Europe/Vilnius	考那斯	KUN	Kaunas
+1255744	IN	Asia/Kolkata		Sonipat	Sonīpat
+3654533	EC	America/Guayaquil	马查拉	MCH|馬查拉	Machala
+2809346	DE	Europe/Berlin	威斯巴登	WIE	Wiesbaden
+4300488	US	America/New_York	米兹	米茲	Meads
+916095	ZM	Africa/Lusaka	卡布韦	QKE	Kabwe
+2040893	KP	Asia/Pyongyang	新义州	Sinuiju|新义州市|新義州市	Sinŭiju
+11790374	JP	Asia/Tokyo		Meguro City	Meguro
+11048320	RO	Europe/Bucharest			Sector 4
+1851454	JP	Asia/Tokyo		Sumida City	Sumida
+1862033	JP	Asia/Tokyo	茨木市	IBR	Ibaraki
+1591449	VN	Asia/Bangkok		Bac Ninh	Bắc Ninh
+1269834	IN	Asia/Kolkata	伊切尔格伦吉		Ichalkaranji
+2911287	DE	Europe/Berlin			Marienthal
+1570357	VN	Asia/Ho_Chi_Minh		Phu My	Phú Mỹ
+3466489	BR	America/Sao_Paulo		Ceilandia	Ceilândia
+3096472	PL	Europe/Warsaw	卡托维兹	KTW	Katowice
+752850	TR	Europe/Istanbul	阿达帕扎勒	Adapazari	Adapazarı
+681290	RO	Europe/Bucharest	克卢日-纳波卡	CLJ	Cluj-Napoca
+1842030	KR	Asia/Seoul			Gunpo
+877401	TZ	Africa/Dar_es_Salaam	松盖阿	SGX|松蓋阿	Songea
+217562	CD	Africa/Lubumbashi		RUE	Butembo
+3928128	PE	America/Lima	塔克纳	TCQ	Tacna
+1818558	HK	Asia/Hong_Kong	天水围	天水圍	Tin Shui Wai
+1575627	VN	Asia/Ho_Chi_Minh		Long Xuyen	Long Xuyên
+1276070	IN	Asia/Kolkata	巴廷达	BUP|巴廷達	Bathinda
+5505411	US	America/Los_Angeles	亨德森		Henderson
+1269395	IN	Asia/Kolkata		Jalna	Jālna
+11808941	GH	Africa/Accra			Sekondi
+3449072	BR	America/Sao_Paulo	圣贡萨洛	Sao Goncalo|聖貢薩洛	São Gonçalo
+10858926	UG	Africa/Kampala			Kyengera
+4469146	US	America/New_York	格林斯伯勒	GSO	Greensboro
+294801	IL	Asia/Jerusalem	海法	HFA	Haifa
+2624652	DK	Europe/Copenhagen	奥胡斯	Aarhus|Arhus	Århus
+1812990	CN	Asia/Shanghai	花洲	邓州	Dengzhou
+1281743	CN	Asia/Shanghai	阿图什	阿图什市	Artux
+1845136	KR	Asia/Seoul	春川市	QUN	Chuncheon
+3487903	VE	America/Caracas			Alto Barinas
+2248477	SN	Africa/Dakar			Mbour
+2654710	GB	Europe/London	布赖顿	BSH	Brighton
+2892794	DE	Europe/Berlin	卡尔斯鲁厄	FKB	Karlsruhe
+2088122	PG	Pacific/Port_Moresby	莫尔兹比港	POM	Port Moresby
+360686	EG	Africa/Cairo		EMY	Minya
+4719457	US	America/Chicago	普莱诺		Plano
+3395503	BR	America/Belem	马拉巴	MAB|Maraba	Marabá
+2112664	JP	Asia/Tokyo	市原市		Ichihara
+1798097	CN	Asia/Shanghai			Qibao
+10263153	IN	Asia/Kolkata		Kirari Sulemannagar	Kirāri Sulemānnagar
+1720840	PH	Asia/Manila			Cainta
+1257022	IN	Asia/Kolkata		TNI	Satna
+2165798	AU	Australia/Melbourne	吉朗	GEX	Geelong
+710735	UA	Europe/Kyiv	切尔尼戈夫	CEJ	Chernihiv
+1529046	CN	Asia/Shanghai	新源县	NLT|新源	Xinyuan
+3466296	BR	America/Sao_Paulo	沙佩科	Chapeco|XAP	Chapecó
+1588129	VN	Asia/Bangkok		Ba Vi	Ba Vì
+3868626	CL	America/Santiago	瓦尔帕莱索	VAP|Valparaiso	Valparaíso
+3938527	PE	America/Lima	伊卡		Ica
+1259166	IN	Asia/Kolkata	普尔尼亚	PXN|普爾尼亞	Purnia
+5101798	US	America/New_York	纽华克	EWR|紐華克	Newark
+3680450	CO	America/Bogota	伊塔圭	Itaguei	Itagüí
+3522732	MX	America/Mexico_City	尼古拉斯罗梅罗	Ciudad Nicolás Romero|Villa Nicolas Romero|尼古拉斯羅梅羅	Villa Nicolás Romero
+747014	TR	Europe/Istanbul	盖布泽	蓋布澤	Gebze
+1043893	MZ	Africa/Maputo	利欣加	VXC	Lichinga
+1185117	BD	Asia/Dhaka			Narsingdi
+737071	TR	Europe/Istanbul			Zeytinburnu
+3068799	CZ	Europe/Prague	俄斯特拉发	OSR|俄斯特拉發|奥斯特拉瓦	Ostrava
+2467454	TN	Africa/Tunis	斯法克斯	SFA	Sfax
+3513966	MX	America/Mexico_City		NLU|Zumpango de Ocampo	Zumpango
+11238838	TR	Europe/Istanbul			Merkezefendi
+5261457	US	America/Chicago	麦迪逊	MSN	Madison
+1217662	UZ	Asia/Samarkand	布哈拉	BHK	Bukhara
+2171507	AU	Australia/Sydney	卧龙岗	WOL|卧龙岗市	Wollongong
+3444876	BR	America/Sao_Paulo	沃尔塔雷东达		Volta Redonda
+4407066	US	America/Chicago	圣路易斯	STL|Saint Louis|St Louis	St. Louis
+696643	UA	Europe/Kyiv	波尔塔瓦	PLV	Poltava
+3447259	BR	America/Sao_Paulo	苏马雷	Sumare|蘇馬雷	Sumaré
+1336142	BD	Asia/Dhaka		Brahmanbaria	Brāhmanbāria
+2343983	NG	Africa/Lagos			Efon-Alaaye
+1215355	ID	Asia/Jakarta	民礼	民禮	Binjai
+1214204	ID	Asia/Jakarta			Pematangsiantar
+509820	RU	Europe/Moscow	彼得罗扎沃茨克	PES	Petrozavodsk
+1811720	CN	Asia/Shanghai	恩施市	ENH|恩施	Enshi
+484907	RU	Europe/Moscow	塔甘罗格	TGK|塔甘羅格	Taganrog
+3627047	VE	America/Caracas			Santa Teresa del Tuy
+1568770	VN	Asia/Ho_Chi_Minh	广义市	Quang Ngai|廣義市	Quảng Ngãi
+1216311	UZ	Asia/Samarkand	卡尔希	KSQ|卡爾希	Qarshi
+1793419	CN	Asia/Shanghai	唐河	滨河	Tanghe
+7733115	BD	Asia/Dhaka			Demra
+3530569	MX	America/Mexico_City			San Francisco Coacalco
+3667983	CO	America/Bogota	辛塞莱霍	辛塞萊霍	Sincelejo
+232110	UG	Africa/Kampala			Kasangati
+418710	IR	Asia/Tehran		Khomeyni Shahr|Three Castles	Khomeynī Shahr
+543878	RU	Europe/Moscow	科斯特罗马	KMW|科斯特羅馬	Kostroma
+1269771	IN	Asia/Kolkata		IMF	Imphal
+2288829	CI	Africa/Abidjan	加尼奥阿	GGN|加尼奧阿	Gagnoa
+1880159	SG	Asia/Singapore			Ulu Bedok
+1884382	SG	Asia/Singapore	勿洛		Bedok New Town
+2325314	NG	Africa/Lagos			Owo
+1835648	KR	Asia/Seoul			Suncheon
+12269572	CN	Asia/Shanghai	防城港市	防城港	Fangchenggang
+2021851	RU	Asia/Vladivostok		KXK	Komsomolsk-on-Amur
+1185056	PK	Asia/Karachi			Abbottabad
+1804866	CN	Asia/Shanghai	凯里市	KJH	Kaili
+2130188	JP	Asia/Tokyo	函馆市	HKD|函館市	Hakodate
+2279755	CI	Africa/Abidjan	亚穆苏克罗	ASK	Yamoussoukro
+2505854	DZ	Africa/Algiers			Bab Ezzouar
+2973783	FR	Europe/Paris	斯特拉斯堡	SXB	Strasbourg
+1257845	IN	Asia/Kolkata			Saugor
+1671467	TW	Asia/Taipei	内湖	Neihu District|內湖|內湖區|内湖区	Neihu
+1849796	JP	Asia/Tokyo	津市		Tsu
+8594670	CN	Asia/Shanghai	兴宁	XIN|兴城|兴城镇|兴宁市	Xingning
+1803331	CN	Asia/Shanghai	临夏市	Linxia|临夏城关镇	Linxia Chengguanzhen
+706369	UA	Europe/Kyiv		HMJ|Khmel'nyts'kyy	Khmelnytskyi
+12032137	IN	Asia/Kolkata			Kushinagar
+1166652	PK	Asia/Karachi			Saddiqabad
+3654667	EC	America/Guayaquil	洛哈	LOH	Loja
+1818673	HK	Asia/Hong_Kong	大埔墟		Tai Po
+1514896	TJ	Asia/Dushanbe	伊斯法拉		Isfara
+3347719	AO	Africa/Luanda	卢埃纳	LUO|盧埃納	Luena
+3447186	BR	America/Sao_Paulo		Taboao da Serra	Taboão da Serra
+1220253	TJ	Asia/Dushanbe	伊斯塔拉夫尚		Istaravshan
+1529114	CN	Asia/Shanghai	吐鲁番市	TLQ|Turfan|吐鲁番|吐鲁番县	Turpan
+1258315	IN	Asia/Kolkata	鲁吉拉	RRK|魯吉拉	Rourkela
+1848522	JP	Asia/Tokyo			Yao
+359173	EG	Africa/Cairo		Bani Suwayf	Banī Suwayf
+3398269	BR	America/Fortaleza	因佩拉特里斯	IMP	Imperatriz
+1193745	BD	Asia/Dhaka		Nagar Naluakot|Nogor Noluakot	Nagar Naluākot
+3557689	CU	America/Havana		GAO|Guantanamo	Guantánamo
+1728930	PH	Asia/Manila	碧瑶市	BAG|Baguio City	Baguio
+289888	QA	Asia/Qatar		Al Rayyan|Ar Rayyan	Ar Rayyān
+965289	ZA	Africa/Johannesburg	波罗克瓦尼	PTG|波羅克瓦尼	Polokwane
+3196359	SI	Europe/Ljubljana	卢布尔雅那	LJU	Ljubljana
+1139715	AF	Asia/Kabul		JAA|Jalalabad	Jalālābād
+170794	SY	Asia/Damascus	代尔祖尔	DEZ|Dayr al-Zawr|Dayr az Zawr|Deir Azzor|Deir al-Zour|Der Ezzor	Deir ez-Zor
+3121424	ES	Europe/Madrid	希洪	Gijon|QIJ	Gijón
+3450083	BR	America/Sao_Paulo	圣玛丽亚	RIA|聖瑪麗亞	Santa Maria
+3392998	BR	America/Fortaleza			Parnamirim
+106297	SA	Asia/Riyadh			Hafar Al-Batin
+1860704	JP	Asia/Tokyo		Kakogawa|Kakogawacho-honmachi	Kakogawachō-honmachi
+11048322	RO	Europe/Bucharest			Sector 5
+9645072	VN	Asia/Ho_Chi_Minh		Quan Sau	Quận Sáu
+11962376	BR	America/Sao_Paulo			Capao Redondo
+1574023	VN	Asia/Ho_Chi_Minh		My Tho	Mỹ Tho
+2111901	JP	Asia/Tokyo			Mito
+2651347	GB	Europe/London	德比		Derby
+293918	IL	Asia/Jerusalem	佩塔提克瓦	Mulebbis|Petah Tikva|Petah Tikwah|Petah Tiqva|Petaẖ Tikva|Petaẖ Tiqwa|Pethah Tiqvā	Petaẖ Tiqva
+339219	ET	Africa/Addis_Ababa	德西		Dessie
+1580410	VN	Asia/Bangkok	下龙市	Ha Long|VDO|下龍市	Hạ Long
+2921466	DE	Europe/Berlin	盖尔森基兴	ZEJ	Gelsenkirchen
+12492660	CN	Asia/Shanghai			Longling County
+710791	UA	Europe/Kyiv	切尔卡瑟	CKC|切爾卡瑟	Cherkasy
+1702540	PH	Asia/Manila			Malolos
+2637487	GB	Europe/London	南安普敦	SOU	Southampton
+1732901	MY	Asia/Kuala_Lumpur	加埔区	加埔區	Kapar
+748879	TR	Europe/Istanbul	乔鲁姆	Corum|喬魯姆	Çorum
+1529435	CN	Asia/Urumqi	伊宁	Yining|伊宁市|伊梨|伊犁哈萨克自治州	Ghulja
+2911293	DE	Europe/Berlin	艾姆斯比特尔区	Eimsbuettel	Eimsbüttel
+3430697	AR	America/Argentina/Buenos_Aires	梅洛		Merlo
+1884138	KR	Asia/Seoul	丽水市	RSU|麗水市	Yeosu
+1272181	IN	Asia/Kolkata	杜尔格	杜爾格	Durg
+1810979	CN	Asia/Shanghai	涪陵		Fuling
+1841066	KR	Asia/Seoul		Mogpo|XKX	Mokpo
+1283581	NP	Asia/Kathmandu		Birganj|Birgunj	Birgañj
+466806	RU	Europe/Moscow		JOK	Yoshkar-Ola
+7838895	JO	Asia/Amman			Russeifa
+1215502	ID	Asia/Jakarta	班达亚齐	BTJ|班達亞齊	Banda Aceh
+349158	EG	Africa/Cairo		Shibin al Kawm	Shibīn al Kawm
+1170295	PK	Asia/Karachi	米尔布尔哈斯	MPD|米爾布爾哈斯	Mirpur Khas
+7289760	SG	Asia/Singapore	盛港	Sengkang	Sengkang New Town
+3682385	CO	America/Bogota			Floridablanca
+1850158	JP	Asia/Tokyo		TKS	Tokushima
+487495	RU	Asia/Yekaterinburg	斯捷尔利塔马克		Sterlitamak
+1278672	IN	Asia/Kolkata	阿纳恩塔普尔		Anantapur
+1841598	KR	Asia/Seoul		Gyeongsan	Gyeongsan-si
+347796	EG	Africa/Cairo	索哈杰	HMB|索哈傑	Sohag
+1856199	JP	Asia/Tokyo	长冈市	長岡市	Nagaoka
+6318632	BR	America/Sao_Paulo			Sapopemba
+3717588	HT	America/Port-au-Prince			Saint-Marc
+3462315	BR	America/Sao_Paulo	瓦拉达里斯州长市	GVR|瓦拉達里斯州長市	Governador Valadares
+6544100	ES	Europe/Madrid	扩展区		Eixample
+3449319	BR	America/Sao_Paulo	圣卡洛斯	QSC|Sao Carlos|聖卡洛斯	São Carlos
+1185281	BD	Asia/Dhaka			Bagerhat
+13680149	EG	Africa/Cairo		Al Zohur|Az-Zuhur	Az-Zuhūr
+1581047	VN	Asia/Bangkok	河静市	Ha Tinh|河靜市	Hà Tĩnh
+6141256	CA	America/Regina	萨斯卡通	YXE	Saskatoon
+1786640	CN	Asia/Shanghai	城中	城中街道|应城	Chengzhong
+2500017	DZ	Africa/Algiers		QDJ	Djelfa
+5336899	US	America/Los_Angeles	丘拉维斯塔	丘拉維斯塔	Chula Vista
+1852225	JP	Asia/Tokyo	下关市		Shimonoseki
+5174035	US	America/New_York	托莱多	TOL	Toledo
+2034312	CN	Asia/Shanghai		HLH	Ulanhot
+158027	TZ	Africa/Dar_es_Salaam			Kibaha
+2036670	CN	Asia/Shanghai			Hulan Ergi
+1880216	SG	Asia/Singapore		Tampines	Tampines Estate
+3031582	FR	Europe/Paris	波尔多	BOD	Bordeaux
+3247449	DE	Europe/Berlin	亚琛	AAH	Aachen
+2797656	BE	Europe/Brussels	根特	GNE|Ghent	Gent
+3462089	BR	America/Sao_Paulo	格拉瓦塔伊	Gravatai	Gravataí
+3740007	HT	America/Port-au-Prince		Cite Soleil	Cité Soleil
+1701472	PH	Asia/Manila			Mantampay
+1258342	IN	Asia/Kolkata		Ratlam	Ratlām
+4004886	MX	America/Hermosillo	诺加莱斯	NOG|諾加萊斯	Nogales
+380148	SD	Africa/Khartoum		ADV|Ad Du'ayn|Ed Daein	El Daein
+136256	IR	Asia/Tehran	迪兹富勒	DEF|迪茲富勒	Dezful
+1812521	CN	Asia/Shanghai	陆丰	东海	Donghai
+1842025	KR	Asia/Seoul		KUV	Gunsan
+3394682	BR	America/Fortaleza	莫索罗	MVF|Mossoro	Mossoró
+3458266	BR	America/Sao_Paulo	马卡埃	MEA|Macae	Macaé
+1258451	IN	Asia/Kolkata		Ranipet	Rānipet
+2392087	BJ	Africa/Porto-Novo	新港	波多诺伏	Porto-Novo
+710719	UA	Europe/Kyiv	切尔诺夫策	CWC|切爾諾夫策	Chernivtsi
+5099836	US	America/New_York	泽西市	JEC	Jersey City
+3654410	EC	America/Guayaquil	曼塔	MEC	Manta
+5511077	US	America/Los_Angeles	雷诺	RNO|雷諾	Reno
+2389422	CF	Africa/Bangui		Begoua	Bégoua
+3652350	EC	America/Guayaquil	里奥班巴	里奧班巴	Riobamba
+300619	TR	Europe/Istanbul	锡瓦斯	VAS|錫瓦斯	Sivas
+3464460	BR	America/Campo_Grande	多拉杜斯	DOU	Dourados
+3450909	BR	America/Cuiaba		ROO|Rondonopolis	Rondonópolis
+2633691	GB	Europe/London	伍尔弗汉普顿	XVW|伍爾弗漢普頓	Wolverhampton
+1806988	CN	Asia/Shanghai			Huayin
+1632228	ID	Asia/Jakarta			Pasarkemis
+1819873	HK	Asia/Hong_Kong			Fanling
+1678836	TW	Asia/Taipei	嘉义市	嘉義市	Chiayi City
+1812228	CN	Asia/Shanghai			Dongtai
+11611632	JP	Asia/Tokyo		Fuchu	Fuchū
+1881953	SG	Asia/Singapore	裕廊		Jurong Town
+124877	IR	Asia/Tehran		ACP|Maragheh	Marāgheh
+124878	IR	Asia/Tehran		Maragheh	Marāgheh
+3429652	AR	America/Argentina/Buenos_Aires	基尔梅斯		Quilmes
+1863985	JP	Asia/Tokyo		FKJ	Fukui-shi
+7302826	IN	Asia/Kolkata			Lal Bahadur Nagar
+2869894	DE	Europe/Berlin	门兴格拉德巴赫	MGL|Moenchengladbach	Mönchengladbach
+13060482	PH	Asia/Manila			Bagong Silang
+686967	UA	Europe/Kyiv	日托米尔	ZTR	Zhytomyr
+1529401	CN	Asia/Shanghai	克拉玛依	KRY|Kelamayi|克拉玛依市	Karamay
+11962429	BR	America/Sao_Paulo		Sacoma	Sacomã
+1278483	IN	Asia/Kolkata	阿拉		Arrah
+2034400	CN	Asia/Shanghai	通辽	TGO|通辽市	Tongliao
+161218	TZ	Africa/Dar_es_Salaam			Bariadi
+1069166	MG	Indian/Antananarivo	安齐拉贝	ATJ	Antsirabe
+5289282	US	America/Phoenix	钱德勒		Chandler
+363619	SS	Africa/Juba	耶伊		Yei
+1514230	UZ	Asia/Tashkent			Chilanzar
+634963	FI	Europe/Helsinki	坦佩雷	TMP	Tampere
+1062663	MG	Indian/Antananarivo	马哈赞加	MJN	Mahajanga
+13353696	JP	Asia/Tokyo		Minato	Minato City
+4920423	US	America/Indiana/Indianapolis	韦恩堡	FWA|韋恩堡	Fort Wayne
+2640194	GB	Europe/London	普利茅斯	PLH	Plymouth
+1799471	CN	Asia/Shanghai	海东市	Haidong	Nianbo
+1277082	IN	Asia/Kolkata	巴拉纳加尔		Baranagar
+1164709	PK	Asia/Karachi	斯卡杜	KDU	Skardu
+1701053	PH	Asia/Manila			Marawi City
+1882115	SG	Asia/Singapore	淡滨尼		Tampines New Town
+3464305	BR	America/Sao_Paulo			Embu das Artes
+1512979	UZ	Asia/Tashkent		Kokand|OQN|Qo'qon	Qo‘qon
+11962427	BR	America/Sao_Paulo			Jardim Sao Luis
+1684712	PH	Asia/Manila	独鲁万市	TAC|Tacloban City	Tacloban
+293703	IL	Asia/Jerusalem		Rishon Le Zion|Rishon LeZion|Rishon LeZiyyon|Rishon Letsiyon|Rishon Lsiyon|Rishon le Siyon|Rishon le Ziyon	Rishon LeTsiyyon
+3388441	BR	America/Fortaleza		Sao Jose de Ribamar	São José de Ribamar
+1815669	CN	Asia/Shanghai			Changle
+7302833	IN	Asia/Kolkata	加久瓦卡		Gajuwaka
+2036458	CN	Asia/Shanghai			Jining
+2185964	NZ	Pacific/Auckland	北岸市		North Shore
+1862462	JP	Asia/Tokyo	平冢市	平塚市	Hiratsuka
+2636841	GB	Europe/London	特伦特河畔斯托克	XWH|特倫特河畔斯托克	Stoke-on-Trent
+5110629	US	America/New_York	水牛城	BUF	Buffalo
+3164527	IT	Europe/Rome	维罗纳	VRN	Verona
+1584071	VN	Asia/Ho_Chi_Minh		DLI|Da Lat	Ðà Lạt
+3836564	AR	America/Argentina/Jujuy	圣萨尔瓦多-德胡胡伊	JUJ	San Salvador de Jujuy
+4464368	US	America/New_York	德罕	RDU	Durham
+1795060	CN	Asia/Shanghai	石岐街道		Shiqi
+1271987	IN	Asia/Kolkata		Etawah	Etāwah
+3104499	ES	Europe/Madrid		VIT|Vitoria-Gasteiz	Gasteiz / Vitoria
+10942183	CN	Asia/Shanghai			Rugao
+4005775	MX	America/Monterrey		Gomez Palacio	Gómez Palacio
+4171563	US	America/New_York		SPG|Saint Pete|Saint Petersburg	St. Petersburg
+3120619	ES	Europe/Madrid			L'Hospitalet de Llobregat
+3099424	PL	Europe/Warsaw	格丁尼亚	QYD	Gdynia
+1646559	ID	Asia/Jakarta		CXP	Cilacap
+5359777	US	America/Los_Angeles	尔湾	欧文|歐文|爾灣	Irvine
+5992996	CA	America/Toronto	基秦拿	YKF	Kitchener
+1793899	CN	Asia/Shanghai			Suicheng
+1800234	CN	Asia/Shanghai	儋州市	Danzhou	Nada
+6544489	ES	Europe/Madrid			Latina
+3997479	MX	America/Mazatlan	洛斯莫奇斯	LMM	Los Mochis
+2051523	RU	Asia/Irkutsk	布拉茨克	BTK	Bratsk
+3522210	MX	America/Mexico_City	帕丘卡	Pachuca	Pachuca de Soto
+919009	ZM	Africa/Lusaka	钦戈拉	CGJ|欽戈拉	Chingola
+692194	UA	Europe/Kyiv	苏梅	UMY|蘇梅	Sumy
+2642465	GB	Europe/London	米尔顿凯恩斯	KYN	Milton Keynes
+3461311	BR	America/Sao_Paulo	因达亚图巴		Indaiatuba
+4705349	US	America/Chicago	拉雷多	LRD	Laredo
+3397154	BR	America/Bahia			Juazeiro
+12170526	AO	Africa/Luanda			Vila Flor
+1002108	ZA	Africa/Johannesburg	杰米斯顿	傑米斯頓	Germiston
+3878431	CL	America/Santiago	纽尼奥阿	Nunoa|紐尼奧阿	Ñuñoa
+2392204	BJ	Africa/Porto-Novo	帕拉库	PKO|帕拉庫	Parakou
+215771	CD	Africa/Lubumbashi		IRP	Isiro
+116996	IR	Asia/Tehran	萨里市	SRY|薩里市	Sari
+1624725	ID	Asia/Makassar	塔拉卡恩	TRK	Tarakan
+2407790	SL	Africa/Freetown	凯内马	KEN	Kenema
+3522507	MX	America/Mexico_City	瓦哈卡市	OAX|Oaxaca City	Oaxaca
+99106	IQ	Asia/Baghdad		Al Madinah	Al Madīnah
+3347019	AO	Africa/Luanda	纳米贝	MSZ|納米貝	Mossamedes
+2163355	AU	Australia/Hobart	荷巴特	HBA	Hobart
+2338106	NG	Africa/Lagos			Ikot Ekpene
+1882316	SG	Asia/Singapore	兀兰		Woodlands
+1897007	KR	Asia/Seoul			Hanam
+1608133	TH	Asia/Bangkok		Nonthaburi	Mueang Nonthaburi
+1169692	PK	Asia/Karachi	穆里德盖	穆里德蓋	Muridke
+2246452	SN	Africa/Dakar	圣路易	XLS	Saint-Louis
+1735166	MY	Asia/Kuala_Lumpur			Batu Caves
+3456068	BR	America/Sao_Paulo	新汉堡	QHV|新漢堡	Novo Hamburgo
+1881955	SG	Asia/Singapore	裕廊西		Jurong West
+1626916	ID	Asia/Pontianak		SKJ	Singkawang
+1336134	BD	Asia/Dhaka		CXB|Cox's Bazar	Cox’s Bāzār
+6544493	ES	Europe/Madrid			Carabanchel
+3465284	BR	America/Sao_Paulo			Cotia
+1513243	UZ	Asia/Tashkent		Marg'ilon|Margilan	Marg‘ilon
+1278903	IN	Asia/Kolkata			Ambarnath
+2394092	BJ	Africa/Porto-Novo		Godome	Godomè
+1262131	IN	Asia/Kolkata		Naihati	Naihāti
+683844	RO	Europe/Bucharest		Brasov|XHV	Braşov
+1560565	VN	Asia/Ho_Chi_Minh		Xuan Loc	Xuân Lộc
+962367	ZA	Africa/Johannesburg		RCB	Richards Bay
+350550	EG	Africa/Cairo			Qina
+1276128	IN	Asia/Kolkata	婆罗多布尔	婆羅多布爾	Bharatpur
+632453	FI	Europe/Helsinki	万塔		Vantaa
+2735943	PT	Europe/Lisbon	波图	OPO|波圖	Porto
+2891122	DE	Europe/Berlin	基尔	KEL	Kiel
+379555	SD	Africa/Khartoum		Al-Fashir|ELF	El Fasher
+2244799	SN	Africa/Dakar		Thies Nones	Thiès Nones
+2034655	CN	Asia/Shanghai	绥化	绥化市	Suihua
+3633622	VE	America/Caracas	洛斯特克斯		Los Teques
+3835869	AR	America/Argentina/Cordoba	圣地亚哥-德尔埃斯特罗	SDE	Santiago del Estero
+2481700	DZ	Africa/Algiers	塞提夫	QSF|Setif	Sétif
+1276609	IN	Asia/Kolkata	贝古萨莱	貝古薩萊|贝古萨赖	Begusarai
+140044	IR	Asia/Tehran		Borujerd	Borūjerd
+32767	IR	Asia/Tehran			Qarchak
+325303	TR	Europe/Istanbul	阿菲永卡拉希萨尔	AFY	Afyonkarahisar
+311111	TR	Europe/Istanbul	伊斯肯德伦	Iskenderun|伊斯肯德倫	İskenderun
+3928245	PE	America/Lima			Santiago de Surco
+3395473	BR	America/Fortaleza		Maracanau	Maracanaú
+2325457	NG	Africa/Lagos			Ota
+179330	KE	Africa/Nairobi			Thika
+1690039	PH	Asia/Manila	圣费尔南多	San Fernando City	San Fernando
+3347353	AO	Africa/Luanda	梅农盖	SPP|梅農蓋	Menongue
+248583	JO	Asia/Amman		Hayy Khilda	Ḩayy Khildā
+3460370	BR	America/Sao_Paulo	雅卡雷伊	Jacarei	Jacareí
+333772	ET	Africa/Addis_Ababa	吉马	JIM|吉馬	Jimma
+665087	RO	Europe/Bucharest		TSR|Timisoara|Timișoara	Timişoara
+3537906	CU	America/Havana	圣克拉拉	SNU	Santa Clara
+2336905	NG	Africa/Lagos			Iwo
+3119841	ES	Europe/Madrid	拉科鲁尼亚	A Coruna|LCG|拉科魯尼亞	A Coruña
+1706684	PH	Asia/Manila			Libertad
+2911296	DE	Europe/Berlin	阿尔托纳区		Altona
+4000900	MX	America/Mazatlan		LAP	La Paz
+95005	IQ	Asia/Baghdad			Kelar
+366847	SD	Africa/Khartoum			Singa
+787657	RS	Europe/Belgrade		INI|Nis	Niš
+7280708	MX	America/Mexico_City			Colonia del Valle
+933773	BW	Africa/Gaborone	嘉柏隆里	GBE	Gaborone
+3193044	ME	Europe/Podgorica	波德戈里察	TGD	Podgorica
+3378644	GY	America/Guyana	乔治敦	GEO	Georgetown
+3571824	BS	America/Nassau	拿骚	NAS	Nassau
+3903987	BO	America/La_Paz	苏克雷	SRE	Sucre
+3383330	SR	America/Paramaribo	帕拉马里博	PBM	Paramaribo
+146268	CY	Asia/Nicosia	尼科西亚	NIC|Nicosia (Lefkosia)	Nicosia
+934154	MU	Indian/Mauritius	路易港		Port Louis
+935264	RE	Indian/Reunion		RUN	Saint-Denis
+1645457	TL	Asia/Dili	帝力	DIL	Dili
+290340	BH	Asia/Bahrain	麦纳麦	WGF	Manama
+3374333	CV	Atlantic/Cape_Verde	培亚	RAI|培亞	Praia
+3513090	CW	America/Curacao	威廉斯塔德		Willemstad
+2661552	CH	Europe/Zurich	伯恩	BRN|Berne|伯尔尼	Bern
+3413829	IS	Atlantic/Reykjavik	雷克亚维克	REK|Reykjavik|雷克亞維克|雷克雅維克|雷克雅维克	Reykjavík
+1282027	MV	Indian/Maldives	玛律	MLE|Malé|瑪律|馬累|马累	Male
+1252416	BT	Asia/Thimphu	廷布		Thimphu
+3374036	BB	America/Barbados	布里奇敦	BGI	Bridgetown
+2139521	NC	Pacific/Noumea	努美阿	NOU|Noumea	Nouméa
+3570675	MQ	America/Martinique	法兰西堡	FDF	Fort-de-France
+2198148	FJ	Pacific/Fiji	苏瓦	SUV|蘇瓦	Suva
+2960316	LU	Europe/Luxembourg	卢森堡市	LUX|Luxembourg City|盧森堡市	Luxembourg
+934985	SZ	Africa/Mbabane	墨巴本	QMN	Mbabane
+921772	KM	Indian/Comoro	莫洛尼	YVA	Moroni
+426272	BI	Africa/Bujumbura		GID	Gitega
+1820906	BN	Asia/Brunei	斯里巴加湾市	BWN|斯里巴加灣市	Bandar Seri Begawan
+3382160	GF	America/Cayenne	开云	CAY|開雲	Cayenne
+285787	KW	Asia/Kuwait	科威特市	KWI|Kuwait	Kuwait City
+2108502	SB	Pacific/Guadalcanal	霍尼亚拉	HIR|霍尼亞拉	Honiara
+921815	YT	Indian/Mayotte		Mamoutzou	Mamoudzou
+2410763	ST	Africa/Sao_Tome	圣多美	Sao Tome|TMS	São Tomé
+3576022	AG	America/Antigua	圣约翰市	Saint John's|St John's|St. John's|圣约翰	Saint John’s
+3573890	TT	America/Port_of_Spain	西班牙港	POS	Port of Spain
+7828758	MP	Pacific/Saipan		SPN	Saipan
+4035413	WS	Pacific/Apia	阿皮亚	APW	Apia
+2110257	KI	Pacific/Tarawa		South Tarawa|TRW	Tarawa
+2413876	GM	Africa/Banjul	班竹	BJL|班珠尔	Banjul
+2135171	VU	Pacific/Efate	维拉港	Port Vila|VLI|維拉港	Port-Vila
+2993458	MC	Europe/Monaco		MCM	Monaco
+3577154	AW	America/Aruba	奥拉涅斯塔德		Oranjestad
+3580661	KY	America/Cayman	乔治敦	GCM|喬治敦	George Town
+3042091	JE	Europe/Jersey		JER|St Helier|St. Helier	Saint Helier
+2411585	GI	Europe/Gibraltar	直布罗陀	GIB	Gibraltar
+4033936	PF	Pacific/Tahiti	帕皮提	PPT	Papeete
+3042237	IM	Europe/Isle_of_Man	道格拉斯	Douglas, Isle of Man	Douglas
+2113779	MH	Pacific/Majuro		MAJ	Majuro
+3577887	VC	America/St_Vincent	金斯敦	SVD	Kingstown
+241131	SC	Indian/Mahe	维多利亚		Victoria
+4032402	TO	Pacific/Tongatapu	努库阿洛法	Nuku'alofa|TBU|努库阿洛发|努庫阿洛發	Nuku‘alofa
+3041563	AD	Europe/Andorra	安道尔城	ALV|安道爾城	Andorra la Vella
+3576812	LC	America/St_Lucia	卡斯特里		Castries
+4795467	VI	America/St_Thomas	夏洛特阿马利亚		Charlotte Amalie
+3575635	DM	America/Dominica	罗索	DCB|羅索	Roseau
+3042287	GG	Europe/Guernsey	圣彼得港	GCI|St Peter Port	Saint Peter Port
+3421319	GL	America/Nuuk	努克	GOH	Nuuk
+3582672	BZ	America/Belize	贝尔墨邦	BCV|貝爾墨邦	Belmopan
+4035715	CK	Pacific/Rarotonga	阿瓦鲁阿	RAR	Avarua
+2611396	FO	Atlantic/Faroe	托尔斯港	Torshavn|托爾斯港	Tórshavn
+3575551	KN	America/St_Kitts	巴斯特尔	SKB	Basseterre
+5881576	AS	Pacific/Pago_Pago	帕果帕果	PPG	Pago Pago
+3579732	GP	America/Guadeloupe	巴斯特尔	BBR	Basse-Terre
+3041732	AX	Europe/Mariehamn		MHQ	Mariehamn
+3513563	BQ	America/Kralendijk	克拉伦代克		Kralendijk
+3577430	VG	America/Tortola	罗德城		Road Town
+3579925	GD	America/Grenada		St. George's	Saint George's
+2081986	FM	Pacific/Pohnpei	帕利基尔		Palikir
+2562305	MT	Europe/Malta	瓦莱塔	MLA	Valletta
+2110394	TV	Pacific/Funafuti		FUN	Funafuti
+3424934	PM	America/Miquelon		FSP	Saint-Pierre
+3579132	BL	America/St_Barthelemy	居斯塔维亚		Gustavia
+3578851	MF	America/Marigot	马里戈	XCJ	Marigot
+3042030	LI	Europe/Vaduz	瓦都兹	QVU|瓦都茲	Vaduz
+3168070	SM	Europe/San_Marino	圣马力诺	City of San Marino|聖馬力諾	San Marino
+3576994	TC	America/Grand_Turk	科伯恩城		Cockburn Town
+2729907	SJ	Arctic/Longyearbyen	朗伊尔城	LYR|朗伊爾城	Longyearbyen
+3426691	FK	Atlantic/Stanley	斯坦利	PSY|Port Stanley	Stanley
+3573374	AI	America/Anguilla	瓦利		The Valley
+12226438	GQ	Africa/Malabo	拉巴斯城		Ciudad de la Paz
+3513392	SX	America/Lower_Princes	菲利普斯堡	Filipsburg	Philipsburg
+2078127	CX	Indian/Christmas	飞鱼湾		Flying Fish Cove
+4034821	WF	Pacific/Wallis	马塔乌图		Mata-Utu
+7626461	NR	Pacific/Nauru	亚伦区	INU|Yaren District|亞倫區	Yaren
+4044012	GU	Pacific/Guam	阿加尼亚	Hagatna	Hagåtña
+3573197	BM	Atlantic/Bermuda	哈密尔顿		Hamilton
+2161314	NF	Pacific/Norfolk	金斯敦		Kingston
+6691831	VA	Europe/Vatican		Vatican|Vatican City State	Vatican City
+3370903	SH	Atlantic/St_Helena	詹姆斯敦	HLE	Jamestown
+4036284	NU	Pacific/Niue	阿洛菲		Alofi
+7304591	CC	Indian/Cocos			West Island
+4030723	PN	Pacific/Pitcairn	亚当斯敦		Adamstown
+1546102	TF	Indian/Kerguelen	法兰西港	Port-aux-Francais	Port-aux-Français
+3426466	GS	Atlantic/South_Georgia	古利德维肯	古利德維肯	Grytviken
+3578069	MS	America/Montserrat	普利茅斯		Plymouth
+8063361	PW	Pacific/Palau			Ngerulmud
