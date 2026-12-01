@@ -1,5 +1,8 @@
 """Rebuild the bundled catalog from GeoNames cities15000.zip and alternateNamesV2.zip.
 
+Also rewrites city-profiles.tsv (population, coordinates, and capital flag) beside the catalog.
+Population may be 0. Those rows still carry coordinates and the capital flag.
+
 Download both archives from https://download.geonames.org/export/dump/ and pass
 their paths in that order. Requires Python 3 and ICU's uconv on PATH.
 """
@@ -40,10 +43,13 @@ def main(cities_path, names_path):
     simplified = dict(zip(originals, converted, strict=True))
 
     target = Path(__file__).resolve().parents[1] / "ANY/Resources/world-clock-cities.tsv"
-    with target.open("w", encoding="utf-8") as out:
+    profiles = target.with_name("city-profiles.tsv")
+    with target.open("w", encoding="utf-8") as out, profiles.open("w", encoding="utf-8") as profile:
         print("# Adapted from GeoNames (https://www.geonames.org/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).", file=out)
         print("# Capitals and cities with population >= 250000. Names selected and simplified for search.", file=out)
         print("# GeoNames ID\tcountry\tIANA zone\tChinese name\taliases (pipe-separated)\tname", file=out)
+        print("# GeoNames ID, population, latitude, longitude, capital (1 = PPLC).", file=profile)
+        print("# Adapted from GeoNames (https://www.geonames.org/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).", file=profile)
         # GeoNames gives these names to a different city. Keep them searchable here.
         extra_aliases = {
             "2193733": {"奥克兰"},  # Auckland, not only Oakland
@@ -59,6 +65,7 @@ def main(cities_path, names_path):
             aliases -= {"", city[1], label}
             aliases |= extra_aliases.get(city[0], set())
             print(city[0], city[8], city[17], label, "|".join(sorted(aliases)), city[1], sep="\t", file=out)
+            print(city[0], city[14] or "0", city[4], city[5], "1" if city[7] == "PPLC" else "0", sep="\t", file=profile)
 
 
 if __name__ == "__main__":

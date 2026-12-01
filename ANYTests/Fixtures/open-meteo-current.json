@@ -1,0 +1,16 @@
+{
+  "latitude": 39.9075,
+  "longitude": 116.39723,
+  "current_units": {
+    "time": "iso8601",
+    "interval": "seconds",
+    "temperature_2m": "°C",
+    "weather_code": "wmo code"
+  },
+  "current": {
+    "time": "2026-12-01T20:30",
+    "interval": 900,
+    "temperature_2m": 2.6,
+    "weather_code": 3
+  }
+}

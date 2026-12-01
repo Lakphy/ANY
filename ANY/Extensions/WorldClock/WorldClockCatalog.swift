@@ -9,6 +9,38 @@ nonisolated struct ClockPlace: Identifiable, Sendable {
 
     /// Names that may produce a global instant card. Short aliases stay out of this set.
     let instantNames: Set<String>
+    let countryCode: String
+    let countryName: String
+    let englishName: String
+    let population: Int?
+    let latitude: Double?
+    let longitude: Double?
+    let isCapital: Bool
+
+    var geonamesID: String? {
+        guard id.hasPrefix("city/") else { return nil }
+        return String(id.dropFirst("city/".count))
+    }
+
+    init(
+        id: String, name: String, detail: String, zone: TimeZone, searchNames: Set<String>, instantNames: Set<String>,
+        countryCode: String = "", countryName: String = "", englishName: String = "",
+        population: Int? = nil, latitude: Double? = nil, longitude: Double? = nil, isCapital: Bool = false
+    ) {
+        self.id = id
+        self.name = name
+        self.detail = detail
+        self.zone = zone
+        self.searchNames = searchNames
+        self.instantNames = instantNames
+        self.countryCode = countryCode
+        self.countryName = countryName
+        self.englishName = englishName
+        self.population = population
+        self.latitude = latitude
+        self.longitude = longitude
+        self.isCapital = isCapital
+    }
 
     static func fixed(minutes: Int, name: String? = nil, code: String = "UTC") -> Self {
         let seconds = minutes * 60
@@ -31,6 +63,7 @@ nonisolated struct WorldClockCatalog: Sendable {
 
     init() {
         let locale = Locale(identifier: "zh_Hans")
+        let profiles = Self.loadProfiles()
         let contents = Bundle.main.url(forResource: "world-clock-cities", withExtension: "tsv")
             .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
         cities = contents.split(separator: "\n").compactMap { line in
@@ -45,9 +78,13 @@ nonisolated struct WorldClockCatalog: Sendable {
             // Keep a short token only when it is the place's own name, or NYC.
             let proper = Set([name, fields[5]].map(Self.key))
             let instant = keys.filter { Self.includeInInstant($0, properNames: proper) }
+            let profile = profiles[fields[0]]
             return ClockPlace(id: "city/\(fields[0])", name: name,
                               detail: name == fields[5] ? region : "\(region) · \(fields[5])",
-                              zone: zone, searchNames: keys, instantNames: instant)
+                              zone: zone, searchNames: keys, instantNames: instant,
+                              countryCode: fields[1], countryName: region, englishName: fields[5],
+                              population: profile?.population, latitude: profile?.latitude,
+                              longitude: profile?.longitude, isCapital: profile?.isCapital ?? false)
         }
 
         // Foundation and GeoNames may use different, equally valid IANA identifiers.
@@ -121,6 +158,22 @@ nonisolated struct WorldClockCatalog: Sendable {
         return exact + partial
     }
 
+    /// Exact city-name hits for the root overview card. The catalog is ordered by population,
+    /// so the first city is the one to show; `others` share that name.
+    func cityMatches(named input: String) -> (best: ClockPlace, others: [ClockPlace])? {
+        let query = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty, !query.contains("/") else { return nil }
+        if WorldClockOffset.isPrefixedOffset(query) || WorldClockOffset.abbreviations[query.uppercased()] != nil {
+            return nil
+        }
+        var seen: Set<String> = []
+        let hits = (instantNames[Self.key(query)] ?? []).filter { place in
+            place.id.hasPrefix("city/") && seen.insert(place.id).inserted
+        }
+        guard let best = hits.first else { return nil }
+        return (best, Array(hits.dropFirst()))
+    }
+
     /// NYC is the documented city code. Other 2–3 letter aliases stay on the clock page only.
     private static let promotedInstantCodes: Set<String> = ["nyc"]
 
@@ -134,8 +187,33 @@ nonisolated struct WorldClockCatalog: Sendable {
         key.wholeMatch(of: /[a-z]{2,3}/) != nil
     }
 
+    private static func loadProfiles() -> [String: CityProfile] {
+        guard let url = Bundle.main.url(forResource: "city-profiles", withExtension: "tsv"),
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return [:] }
+        var profiles: [String: CityProfile] = [:]
+        for line in text.split(whereSeparator: \.isNewline) {
+            guard !line.hasPrefix("#") else { continue }
+            let fields = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            // A capital GeoNames does not size still has coordinates. Population 0 is kept so the
+            // card can omit the population line without dropping the capital flag or the weather fix.
+            guard fields.count >= 5, let population = Int(fields[1]), population >= 0,
+                  let latitude = Double(fields[2]), let longitude = Double(fields[3]) else { continue }
+            profiles[fields[0]] = CityProfile(
+                population: population, latitude: latitude, longitude: longitude, isCapital: fields[4] == "1"
+            )
+        }
+        return profiles
+    }
+
     private static func key(_ text: String) -> String {
         text.replacingOccurrences(of: "_", with: " ")
             .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: Locale(identifier: "en_US_POSIX"))
     }
+}
+
+nonisolated private struct CityProfile {
+    var population: Int
+    var latitude: Double
+    var longitude: Double
+    var isCapital: Bool
 }
