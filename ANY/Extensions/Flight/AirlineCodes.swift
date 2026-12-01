@@ -5,7 +5,9 @@ import Foundation
 /// Built from the OpenFlights airline database (https://openflights.org/data.html),
 /// which is published under the Open Database License. Only a designator that maps
 /// to one ICAO code is included. Designators that map to several ICAO codes stay in
-/// `ambiguous` and are not guessed.
+/// `ambiguous` and are not guessed. A few OpenFlights rows still name a defunct
+/// operator for a designator that a current airline uses; those rows are the
+/// current operator, so the callsign sent to adsb.lol is the one in the air.
 enum AirlineCodes {
     struct Airline: Equatable {
         let icao: String
@@ -138,7 +140,7 @@ enum AirlineCodes {
 8F	STP	STP Airways
 8H	HFR	Heli France
 8J	JFU	Jet4You
-8L	CGP	Cargo Plus Aviation
+8L	LKE	Lucky Air
 8N	NKF	Barents AirLink
 8P	PCO	Pacific Coastal Airline
 8Q	OHY	Onur Air
@@ -147,6 +149,7 @@ enum AirlineCodes {
 8V	ACP	Astral Aviation
 8W	PWF	Private Wings Flugcharter
 8Z	WVL	Wizz Air Hungary
+9C	CQH	Spring Airlines
 9E	FLG	Pinnacle Airlines
 9F	TLM	Tramm Airlines
 9I	INE	International Europe
@@ -184,7 +187,7 @@ AM	AMX	AeroMéxico
 AN	AAA	Ansett Australia
 AO	AUZ	Australian Airlines
 AP	ADH	Air One
-AQ	AAH	Aloha Airlines
+AQ	JYH	9 Air
 AR	ARG	Aerolineas Argentinas
 AS	ASA	Alaska Airlines
 AT	RAM	Royal Air Maroc
@@ -280,7 +283,7 @@ DL	DAL	Delta Air Lines
 DN	SGG	Senegal Airlines
 DO	DOA	Dominicana de Aviaci
 DP	FCA	First Choice Airways
-DR	BIE	Air Mediterranee
+DR	RLH	Ruili Airlines
 DT	DTA	TAAG Angola Airlines
 DU	NLH	Norwegian Long Haul AS
 DV	VSV	Scat Air
@@ -310,7 +313,7 @@ EQ	TAE	TAME
 ER	RWW	Fly Europa
 ES	EUV	EuropeSky
 ET	ETH	Ethiopian Airlines
-EU	EEA	Empresa Ecuatoriana De Aviacion
+EU	UEA	Chengdu Airlines
 EV	ASQ	Atlantic Southeast Airlines
 EW	EWG	Eurowings
 EX	SDO	Air Santo Domingo
@@ -353,6 +356,7 @@ G0	GHB	Ghana International Airlines
 G1	IKA	Gorkha Airlines
 G2	VXG	Avirex
 G4	AAY	Allegiant Air
+G5	HXA	China Express Airlines
 G6	BSR	Guine Bissaur Airlines
 G7	GJS	GoJet Airlines
 G8	GOW	Go Air
@@ -365,7 +369,7 @@ GF	GBA	Gulf Air Bahrain
 GG	GUY	Air Guyane
 GH	GLP	Globus
 GI	IKA	Itek Air
-GJ	EEU	Eurofly Service
+GJ	CDC	Loong Air
 GL	GRL	Air Greenland
 GM	GER	German International Air Lines
 GN	AGN	Air Gabon
@@ -373,7 +377,7 @@ GO	KZU	Kuzu Airlines Cargo
 GP	GDR	Gadair European Airlines
 GQ	BSY	Big Sky Airlines
 GR	AUR	Aurigny Air Services
-GS	UPA	Air Foyle
+GS	GCR	Tianjin Airlines
 GT	GBL	GB Airways
 GV	ARF	Aero Flight
 GW	KIL	Kuban Airlines
@@ -444,7 +448,7 @@ J9	JZR	Jazeera Airways
 JA	BON	Air Bosna
 JB	JBA	Helijet
 JC	JEX	JAL Express
-JD	JAS	Japan Air System
+JD	CBJ	Beijing Capital Airlines
 JE	MNO	Mango
 JF	JAF	Jetairfly
 JH	NES	Nordeste Linhas Aereas Regionais
@@ -487,6 +491,7 @@ KJ	LAJ	British Mediterranean Airways
 KK	KKK	Atlasjet
 KL	KLM	KLM Royal Dutch Airlines
 KM	AMC	Air Malta
+KN	CUA	China United Airlines
 KO	AER	Alaska Central Express
 KP	DWA	Dense Airways
 KQ	KQA	Kenya Airways
@@ -761,7 +766,7 @@ TR	TGW	Tiger Airways
 TS	TSC	Air Transat
 TT	TGW	Tiger Airways Australia
 TU	TAR	Tunisair
-TV	VEX	Virgin Express
+TV	TBA	Tibet Airlines
 TW	TWB	Tway Airlines
 TX	FWI	Air Caraïbes
 TY	IWD	Iberworld

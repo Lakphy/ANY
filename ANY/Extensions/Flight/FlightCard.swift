@@ -21,12 +21,17 @@ struct FlightCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .task(id: retry) {
+        .task(id: RefreshKey(query: query, retry: retry)) {
             snapshot = nil
             let next = await service.lookup(query)
             guard !Task.isCancelled else { return }
             snapshot = next
         }
+    }
+
+    private struct RefreshKey: Equatable {
+        let query: FlightQuery
+        let retry: Int
     }
 
     @ViewBuilder private func content(_ snapshot: FlightSnapshot) -> some View {

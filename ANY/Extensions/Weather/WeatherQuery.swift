@@ -142,7 +142,9 @@ struct WeatherQuery: Hashable {
         if query.hasPrefix("天气") {
             let tail = query.dropFirst("天气".count).trimmingCharacters(in: .whitespaces)
             let (when, placeText) = stripChineseDay(String(tail))
-            guard let place = interpretPlace(placeText, emptyIsHere: true) else { return nil }
+            // Bare 「天气」 is what the field contains while a longer query is being typed.
+            // Location starts only for an explicit 「这里」.
+            guard !placeText.isEmpty, let place = interpretPlace(placeText, emptyIsHere: false) else { return nil }
             return Self(place: place, focus: .overview, when: when, units: units)
         }
         let (when, rest) = stripChineseDay(query)
@@ -183,7 +185,6 @@ struct WeatherQuery: Hashable {
             ("weather tomorrow", .tomorrow, true),
             ("weather now", .now, true),
             ("weather here", .now, true),
-            ("weather", .now, true),
         ]
         for (prefix, when, exact) in forms {
             if exact {
@@ -249,6 +250,7 @@ struct WeatherQuery: Hashable {
     private static func interpretPlace(_ raw: String, emptyIsHere: Bool) -> Place? {
         let name = raw.trimmingCharacters(in: .whitespaces)
         if name.isEmpty { return emptyIsHere ? .here : nil }
+        if ["预报", "怎么样", "怎样", "如何", "好吗", "咋样"].contains(name) { return nil }
         if ["here", "这里", "当地", "本地"].contains(name) { return .here }
         guard (2...40).contains(name.count), name.contains(where: \.isLetter) else { return nil }
         let allowed = name.allSatisfy { character in

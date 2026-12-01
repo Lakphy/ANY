@@ -475,6 +475,7 @@ nonisolated final class DeviceWeatherLocator: NSObject, CLLocationManagerDelegat
     private let lock = NSLock()
     private var continuation: CheckedContinuation<Result<WeatherFix, WeatherLocationFailure>, Never>?
     private var manager: CLLocationManager?
+    private var timeout: DispatchWorkItem?
     private var finished = false
 
     func locate() async -> Result<WeatherFix, WeatherLocationFailure> {
@@ -487,7 +488,6 @@ nonisolated final class DeviceWeatherLocator: NSObject, CLLocationManagerDelegat
                 self.lock.unlock()
                 manager.delegate = self
                 manager.desiredAccuracy = kCLLocationAccuracyKilometer
-                DispatchQueue.main.asyncAfter(deadline: .now() + 8) { self.complete(.failure(.timeout)) }
                 guard CLLocationManager.locationServicesEnabled() else {
                     self.complete(.failure(.servicesOff))
                     return
@@ -527,6 +527,9 @@ nonisolated final class DeviceWeatherLocator: NSObject, CLLocationManagerDelegat
     private func handle(_ status: CLAuthorizationStatus, manager: CLLocationManager) {
         switch status {
         case .authorizedAlways, .authorizedWhenInUse:
+            // The permission prompt can sit longer than a location fix. Start the
+            // deadline only once Core Location is allowed to look up a position.
+            armTimeout()
             manager.requestLocation()
         case .denied, .restricted:
             complete(.failure(.denied))
@@ -537,16 +540,31 @@ nonisolated final class DeviceWeatherLocator: NSObject, CLLocationManagerDelegat
         }
     }
 
+    private func armTimeout() {
+        lock.lock()
+        timeout?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.complete(.failure(.timeout))
+        }
+        timeout = work
+        lock.unlock()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8, execute: work)
+    }
+
     private func complete(_ result: Result<WeatherFix, WeatherLocationFailure>) {
         lock.lock()
+        let pending = timeout
+        timeout = nil
         guard !finished, let continuation else {
             lock.unlock()
+            pending?.cancel()
             return
         }
         finished = true
         self.continuation = nil
         let current = self.manager
         lock.unlock()
+        pending?.cancel()
         DispatchQueue.main.async { current?.delegate = nil }
         continuation.resume(returning: result)
     }

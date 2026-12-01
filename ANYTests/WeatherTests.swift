@@ -17,7 +17,7 @@ struct WeatherTests {
         #expect(WeatherQuery.parse("weather here")?.place == .here)
         #expect(WeatherQuery.parse("weather today")?.when == .today)
         #expect(WeatherQuery.parse("weather now")?.when == .now)
-        #expect(WeatherQuery.parse("weather")?.place == .here)
+        #expect(WeatherQuery.parse("weather") == nil)
         #expect(WeatherQuery.parse("weather in 4 hours")?.when == .hoursAhead(4))
         #expect(WeatherQuery.parse("weather in 4 hours")?.place == .here)
         let later = WeatherQuery.parse("weather in 4 hours in London")
@@ -32,7 +32,7 @@ struct WeatherTests {
         #expect(converted?.focus == .temperature && converted?.units.temperature == "fahrenheit")
         #expect(WeatherQuery.parse("London feels like")?.focus == .feelsLike)
         #expect(WeatherQuery.parse("北京天气")?.place == .named("北京"))
-        #expect(WeatherQuery.parse("天气")?.place == .here)
+        #expect(WeatherQuery.parse("天气") == nil)
         #expect(WeatherQuery.parse("明天北京天气")?.when == .tomorrow)
         #expect(WeatherQuery.parse("这里的天气")?.place == .here)
         let soon = WeatherQuery.parse("4小时后伦敦天气")
@@ -41,7 +41,7 @@ struct WeatherTests {
         #expect(WeatherQuery.parse("巴黎最高气温")?.focus == .high)
         #expect(WeatherQuery.parse("伦敦体感")?.focus == .feelsLike)
         #expect(WeatherQuery.geocodeName(for: "sf") == "San Francisco")
-        for text in ["weather in 13 hours", "13小时后天气", "今天天气真好", "safari", "2 + 2", "wind"] {
+        for text in ["weather in 13 hours", "13小时后天气", "今天天气真好", "天气预报", "天气怎么样", "safari", "2 + 2", "wind"] {
             #expect(WeatherQuery.parse(text) == nil)
         }
     }
@@ -141,6 +141,9 @@ struct WeatherTests {
         let card = await engine.sections(for: SearchQuery(raw: "weather in London")).first?.items.first
         #expect(card?.id == "weather/forecast" && card?.card != nil && card?.isInteractive == true)
         #expect(await engine.sections(for: SearchQuery(raw: "北京天气")).first?.items.first?.id == "weather/forecast")
+        for text in ["天气预报", "天气怎么样", "天气"] {
+            #expect(await engine.sections(for: SearchQuery(raw: text)).first?.items.first?.id != "weather/forecast")
+        }
         #expect(await engine.sections(for: SearchQuery(raw: "2 + 3")).first?.items.first?.id == "calculator/result")
         registry.setEnabled(false, for: "weather")
         #expect(await engine.sections(for: SearchQuery(raw: "weather in London")).first?.items.first?.id != "weather/forecast")

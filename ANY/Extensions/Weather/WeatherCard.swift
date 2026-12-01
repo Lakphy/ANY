@@ -20,7 +20,10 @@ struct WeatherCard: View {
             case nil:
                 loading("正在查询天气…")
             case .locationFailed(let failure):
-                Text(failure.message)
+                HStack {
+                    Text(failure.message)
+                    Button("重试") { retry += 1 }
+                }
             case .placeNotFound(let name):
                 Text("找不到地点「\(name)」")
             case .unavailable:
