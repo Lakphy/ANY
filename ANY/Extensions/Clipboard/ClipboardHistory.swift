@@ -13,7 +13,6 @@ final class ClipboardHistory {
     @ObservationIgnored private let preferences: ClipboardPreferences
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var lastChangeCount = NSPasteboard.general.changeCount
-    @ObservationIgnored private var thumbnails: [String: NSImage] = [:]
 
     private static let pollInterval = Duration.milliseconds(500)
 
@@ -93,19 +92,21 @@ final class ClipboardHistory {
         )
     }
 
-    func thumbnail(for entry: ClipboardEntry) -> NSImage? {
+    /// File holding the row thumbnail. PNG when the copy had one, otherwise TIFF.
+    /// Does not read or decode the file.
+    func imageFileURL(for entry: ClipboardEntry) -> URL? {
         guard let name = entry.imageFilename ?? entry.tiffFilename else { return nil }
-        if let cached = thumbnails[name] { return cached }
-        guard let data = blobData(named: name), let image = NSImage(data: data) else { return nil }
-        thumbnails[name] = image
-        return image
+        guard Self.isBlobName(name) else { return nil }
+        return blobsDirectory.appending(path: name)
     }
 
     private func captureFrontmostChange() {
         let pasteboard = NSPasteboard.general
         guard !Pasteboard.isBorrowed, pasteboard.changeCount != lastChangeCount else { return }
         lastChangeCount = pasteboard.changeCount
-        guard lastChangeCount != Pasteboard.restoredChangeCount else { return }
+        if lastChangeCount == Pasteboard.restoredChangeCount || lastChangeCount == Pasteboard.ownChangeCount {
+            return
+        }
         guard pasteboard.accessBehavior != .ask, pasteboard.accessBehavior != .alwaysDeny else { return }
 
         let sample = ClipboardPasteboardReader.sample(from: pasteboard)
@@ -167,16 +168,18 @@ final class ClipboardHistory {
         }
     }
 
+    private static func isBlobName(_ name: String) -> Bool {
+        !name.isEmpty && !name.contains("/") && name != "." && name != ".."
+    }
+
     private func blobData(named name: String?) -> Data? {
-        guard let name, !name.isEmpty, !name.contains("/"), name != ".", name != ".." else { return nil }
+        guard let name, Self.isBlobName(name) else { return nil }
         return try? Data(contentsOf: blobsDirectory.appending(path: name))
     }
 
     private func deleteBlobs(of entry: ClipboardEntry) {
         for name in [entry.imageFilename, entry.tiffFilename] {
-            guard let name else { continue }
-            thumbnails.removeValue(forKey: name)
-            guard !name.contains("/"), name != ".", name != ".." else { continue }
+            guard let name, Self.isBlobName(name) else { continue }
             try? FileManager.default.removeItem(at: blobsDirectory.appending(path: name))
         }
     }

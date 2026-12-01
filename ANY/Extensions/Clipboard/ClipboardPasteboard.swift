@@ -24,6 +24,7 @@ enum ClipboardPasteboardReader {
         sample.plainText = item.string(forType: .string)
         sample.html = string(item, type: .html)
         sample.rtf = nonempty(item.data(forType: .rtf))
+            ?? nonempty(item.data(forType: NSPasteboard.PasteboardType(ClipboardTypes.legacyRTF)))
         if sample.plainText == nil, let rtf = sample.rtf,
            let attributed = NSAttributedString(rtf: rtf, documentAttributes: nil) {
             let derived = attributed.string
@@ -124,16 +125,19 @@ enum ClipboardPasteboardReader {
 /// Writes a stored entry back to the general pasteboard, either in its original types or as text.
 enum ClipboardPasteboardWriter {
     @discardableResult
-    static func writeOriginal(_ entry: ClipboardEntry, images: ClipboardImageBytes) -> Bool {
-        let pasteboard = NSPasteboard.general
+    static func writeOriginal(
+        _ entry: ClipboardEntry,
+        images: ClipboardImageBytes,
+        pasteboard: NSPasteboard = .general,
+        colorWriter: (NSColor, NSPasteboard) -> Bool = { $0.write(to: $1) }
+    ) -> Bool {
         switch entry.kind {
         case .text:
             let item = NSPasteboardItem()
             if let rtf = entry.rtf { item.setData(rtf, forType: .rtf) }
             if let html = entry.html, !html.isEmpty { item.setString(html, forType: .html) }
             item.setString(entry.text, forType: .string)
-            pasteboard.clearContents()
-            return pasteboard.writeObjects([item])
+            return replace(pasteboard, with: [item])
         case .link:
             let items = entry.linkURLs.compactMap { raw -> NSPasteboardItem? in
                 guard let url = URL(string: raw) else { return nil }
@@ -146,30 +150,72 @@ enum ClipboardPasteboardWriter {
                 return item
             }
             guard !items.isEmpty else { return false }
-            pasteboard.clearContents()
-            return pasteboard.writeObjects(items)
+            return replace(pasteboard, with: items)
         case .file:
             let urls: [NSURL] = entry.filePaths.map { NSURL(fileURLWithPath: $0) }
             guard !urls.isEmpty else { return false }
-            pasteboard.clearContents()
-            return pasteboard.writeObjects(urls)
+            return replace(pasteboard, with: urls)
         case .color:
             guard let color = entry.color?.nsColor else { return false }
-            pasteboard.clearContents()
-            color.write(to: pasteboard)
-            return true
+            return writeColor(color, to: pasteboard, write: colorWriter)
         case .image:
             let item = NSPasteboardItem()
             if let png = images.png { item.setData(png, forType: .png) }
             if let tiff = images.tiff { item.setData(tiff, forType: .tiff) }
             guard !item.types.isEmpty else { return false }
-            pasteboard.clearContents()
-            return pasteboard.writeObjects([item])
+            return replace(pasteboard, with: [item])
         }
     }
 
     static func writePlainText(_ text: String) {
         Pasteboard.copy(text)
+        Pasteboard.noteOwnWrite()
+    }
+
+    private static func replace(_ pasteboard: NSPasteboard, with items: [NSPasteboardWriting]) -> Bool {
+        pasteboard.clearContents()
+        guard pasteboard.writeObjects(items) else { return false }
+        Pasteboard.noteOwnWrite(pasteboard)
+        return true
+    }
+
+    /// `NSColor.write(to:)` clears the pasteboard itself. A failed write puts the previous contents back.
+    private static func writeColor(
+        _ color: NSColor,
+        to pasteboard: NSPasteboard,
+        write: (NSColor, NSPasteboard) -> Bool
+    ) -> Bool {
+        let saved = snapshot(pasteboard)
+        let before = pasteboard.changeCount
+        if write(color, pasteboard) {
+            Pasteboard.noteOwnWrite(pasteboard)
+            return true
+        }
+        if pasteboard.changeCount != before {
+            restore(saved, to: pasteboard)
+            Pasteboard.noteOwnWrite(pasteboard)
+        }
+        return false
+    }
+
+    private static func snapshot(_ pasteboard: NSPasteboard) -> [[(NSPasteboard.PasteboardType, Data)]] {
+        (pasteboard.pasteboardItems ?? []).map { item in
+            item.types.compactMap { type in item.data(forType: type).map { (type, $0) } }
+        }
+    }
+
+    private static func restore(_ saved: [[(NSPasteboard.PasteboardType, Data)]], to pasteboard: NSPasteboard) {
+        let items: [NSPasteboardItem] = saved.map { entries in
+            let item = NSPasteboardItem()
+            for (type, data) in entries {
+                item.setData(data, forType: type)
+            }
+            return item
+        }
+        pasteboard.clearContents()
+        if !items.isEmpty {
+            pasteboard.writeObjects(items)
+        }
     }
 }
 

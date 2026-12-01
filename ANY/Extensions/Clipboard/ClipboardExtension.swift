@@ -77,7 +77,7 @@ final class ClipboardExtension: ANYExtension {
             card: AnyView(ClipboardHitCard(
                 entry: entry,
                 query: query,
-                image: history.thumbnail(for: entry)
+                imageURL: history.imageFileURL(for: entry)
             ))
         )
     }
@@ -198,7 +198,7 @@ final class ClipboardHistoryDataSource: ListDataSource {
 private struct ClipboardHitCard: View {
     let entry: ClipboardEntry
     let query: String
-    let image: NSImage?
+    let imageURL: URL?
 
     private static let excerptLead = 60
 
@@ -208,11 +208,8 @@ private struct ClipboardHitCard: View {
                 Text(entry.date, format: .relative(presentation: .named))
             }
 
-            if let image {
-                Image(nsImage: image)
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(maxWidth: .infinity, maxHeight: 120, alignment: .leading)
+            if let imageURL {
+                ClipboardScaledImage(url: imageURL, maxHeight: 120)
             } else if entry.kind == .color, let color = entry.color {
                 RoundedRectangle(cornerRadius: Theme.Radius.tile(44), style: .continuous)
                     .fill(Color(nsColor: color.nsColor))
@@ -281,8 +278,8 @@ private func clipboardIcon(for entry: ClipboardEntry, history: ClipboardHistory)
         }
         return .symbol("circle.fill")
     case .image:
-        if let image = history.thumbnail(for: entry) {
-            return .image(image)
+        if let url = history.imageFileURL(for: entry) {
+            return .imageFile(url)
         }
         return .symbol(entry.qrPayloads.isEmpty ? "photo" : "qrcode")
     }
@@ -337,6 +334,7 @@ private func copyAction(for entry: ClipboardEntry, history: ClipboardHistory) ->
     ItemAction("复制到剪贴板", systemImage: "doc.on.doc", shortcut: .init(.character("c"), modifiers: [.command, .shift])) { context in
         if entry.kind == .text {
             Pasteboard.copy(entry.text)
+            Pasteboard.noteOwnWrite()
         } else {
             let images = history.imageBytes(for: entry)
             guard ClipboardPasteboardWriter.writeOriginal(entry, images: images) else {
@@ -446,11 +444,8 @@ private struct ClipboardDetailContent: View {
                 }
             }
         case .image:
-            if let image = history.thumbnail(for: entry) {
-                Image(nsImage: image)
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(maxWidth: .infinity, maxHeight: 240, alignment: .leading)
+            if let url = history.imageFileURL(for: entry) {
+                ClipboardScaledImage(url: url, maxHeight: 240, fallback: "无法读取图片")
             } else {
                 Text("无法读取图片")
                     .font(Theme.Typography.body)
@@ -464,6 +459,38 @@ private struct ClipboardDetailContent: View {
             .font(Theme.Typography.callout.monospaced())
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Detail and search-card preview. Loaded off the main thread at the size on screen, not as the original bitmap.
+private struct ClipboardScaledImage: View {
+    let url: URL
+    let maxHeight: CGFloat
+    var fallback: String?
+
+    @State private var image: NSImage?
+    @State private var failed = false
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(nsImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(maxWidth: .infinity, maxHeight: maxHeight, alignment: .leading)
+            } else if failed, let fallback {
+                Text(fallback)
+                    .font(Theme.Typography.body)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .task(id: url) {
+            let maxPixelSize = Int((maxHeight * 3).rounded(.up))
+            let loaded = await ImageFileThumbnail.load(url: url, maxPixelSize: maxPixelSize)
+            if Task.isCancelled { return }
+            image = loaded
+            failed = loaded == nil
+        }
     }
 }
 

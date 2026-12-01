@@ -25,6 +25,8 @@ nonisolated enum ClipboardKind: String, Codable, Equatable, Sendable {
 nonisolated enum ClipboardTypes {
     static let plainText = "public.utf8-plain-text"
     static let rtf = "public.rtf"
+    /// Older Office copies still label RTF with this type instead of `public.rtf`.
+    static let legacyRTF = "NeXT Rich Text Format v1.0 pasteboard type"
     static let html = "public.html"
     static let url = "public.url"
     static let urlName = "public.url-name"
@@ -233,6 +235,8 @@ nonisolated enum ClipboardPreview {
 /// Classifies one pasteboard snapshot. File wins over a bitmap preview, a color wins over its
 /// hex text, an image wins over the page URL copied with it, and a link wins over the URL string.
 /// A URL typed or selected as text, with no `public.url` type, stays text.
+/// RTF alongside a PNG or TIFF is a rendered preview (Word and PowerPoint), so the entry stays
+/// rich text and paste restores that text rather than the preview bitmap.
 nonisolated enum ClipboardDetector {
     static func capture(from sample: ClipboardSample, ignoresSensitiveContent: Bool) -> ClipboardCapture? {
         let types = sample.items.reduce(into: sample.types) { $0.formUnion($1.types) }
@@ -253,7 +257,10 @@ nonisolated enum ClipboardDetector {
             return ClipboardCapture(kind: .color, text: color.hex, color: color)
         }
 
-        if let image = sample.items.first(where: { hasImage($0) }) {
+        // A bitmap on the same copy as RTF is the preview of that rich text, including when
+        // Office puts the preview on its own pasteboard item. Keep the RTF so paste restores it.
+        let hasRichText = sample.items.contains { nonempty($0.rtf) != nil }
+        if !hasRichText, let image = sample.items.first(where: { hasImage($0) }) {
             return ClipboardCapture(
                 kind: .image,
                 text: plain(image.plainText) ?? "",
@@ -263,7 +270,7 @@ nonisolated enum ClipboardDetector {
         }
 
         let links = unique(sample.items.compactMap(linkURL))
-        if !links.isEmpty {
+        if !hasRichText, !links.isEmpty {
             let title = sample.items.compactMap(\.linkTitle).first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             return ClipboardCapture(
                 kind: .link,

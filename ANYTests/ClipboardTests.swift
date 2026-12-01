@@ -37,6 +37,36 @@ struct ClipboardTests {
         let image = try captured(imageSample(png: png, text: "https://example.com/a.png", url: "https://example.com/a.png"))
         #expect(image.kind == .image && image.text == "https://example.com/a.png" && image.pngData == png && image.linkURLs.isEmpty)
 
+        let officePreview = try captured(ClipboardSample(items: [
+            .init(
+                types: [ClipboardTypes.plainText, ClipboardTypes.rtf, ClipboardTypes.html, ClipboardTypes.png],
+                plainText: "正文",
+                html: "<p>正文</p>",
+                rtf: Data([7]),
+                pngData: png
+            ),
+        ]))
+        #expect(officePreview.kind == .text)
+        #expect(officePreview.text == "正文" && officePreview.rtf == Data([7]) && officePreview.html == "<p>正文</p>")
+        #expect(officePreview.pngData == nil)
+
+        let splitPreview = try captured(ClipboardSample(items: [
+            .init(types: [ClipboardTypes.plainText, ClipboardTypes.rtf], plainText: "幻灯片", rtf: Data([8])),
+            .init(types: [ClipboardTypes.tiff], tiffData: Data([9])),
+        ]))
+        #expect(splitPreview.kind == .text && splitPreview.text == "幻灯片" && splitPreview.rtf == Data([8]))
+        #expect(splitPreview.tiffData == nil && splitPreview.pngData == nil)
+
+        let webImage = try captured(ClipboardSample(items: [
+            .init(
+                types: [ClipboardTypes.png, ClipboardTypes.html, ClipboardTypes.plainText],
+                plainText: "alt",
+                html: "<img src=\"a.png\">",
+                pngData: png
+            ),
+        ]))
+        #expect(webImage.kind == .image && webImage.pngData == png && webImage.text == "alt")
+
         let emptyImage = try captured(ClipboardSample(items: [
             .init(types: [ClipboardTypes.png, ClipboardTypes.plainText], plainText: "只有字", pngData: Data()),
         ]))
@@ -238,6 +268,19 @@ struct ClipboardTests {
         #expect(image.tiffData?.isEmpty == false)
         #expect(image.pngData?.isEmpty == false)
 
+        let previewItem = NSPasteboardItem()
+        previewItem.setData(tiff, forType: .tiff)
+        previewItem.setString("正文", forType: .string)
+        let attributedPreview = NSAttributedString(string: "正文")
+        let previewRange = NSRange(location: 0, length: attributedPreview.length)
+        let previewRTF = try #require(attributedPreview.rtf(from: previewRange, documentAttributes: [:]))
+        previewItem.setData(previewRTF, forType: .rtf)
+        pasteboard.clearContents()
+        #expect(pasteboard.writeObjects([previewItem]))
+        let preview = try read(pasteboard)
+        #expect(preview.kind == .text && preview.text == "正文" && preview.rtf != nil)
+        #expect(preview.pngData == nil && preview.tiffData == nil)
+
         let attributed = NSAttributedString(string: "富文本")
         let range = NSRange(location: 0, length: attributed.length)
         let rtf = try #require(attributed.rtf(from: range, documentAttributes: [:]))
@@ -256,6 +299,28 @@ struct ClipboardTests {
         let concealed = ClipboardPasteboardReader.sample(from: pasteboard)
         #expect(ClipboardDetector.capture(from: concealed, ignoresSensitiveContent: true) == nil)
         #expect(ClipboardDetector.capture(from: concealed, ignoresSensitiveContent: false)?.text == "secret")
+    }
+
+    @Test("A failed color write leaves the pasteboard as it was")
+    func failedColorWriteRestoresPasteboard() {
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("any.clipboard.test.\(UUID().uuidString)"))
+        defer { pasteboard.clearContents() }
+        pasteboard.clearContents()
+        pasteboard.setString("keep", forType: .string)
+        let marked = Pasteboard.ownChangeCount
+
+        let missing = colorEntry(nil)
+        #expect(ClipboardPasteboardWriter.writeOriginal(missing, images: ClipboardImageBytes(), pasteboard: pasteboard) == false)
+        #expect(pasteboard.string(forType: .string) == "keep")
+
+        let entry = colorEntry(ClipboardColorValue(red: 0, green: 1, blue: 0, alpha: 1))
+        let wrote = ClipboardPasteboardWriter.writeOriginal(entry, images: ClipboardImageBytes(), pasteboard: pasteboard) { _, board in
+            board.clearContents()
+            return false
+        }
+        #expect(wrote == false)
+        #expect(pasteboard.string(forType: .string) == "keep")
+        #expect(Pasteboard.ownChangeCount == marked)
     }
 
     private func read(_ pasteboard: NSPasteboard) throws -> ClipboardCapture {
@@ -336,9 +401,31 @@ private func imageSample(png: Data? = nil, tiff: Data? = nil, text: String? = ni
     return ClipboardSample(items: [.init(types: types, plainText: text, urlString: url, pngData: png, tiffData: tiff)])
 }
 
-private func colorSample(_ color: ClipboardColorValue, text: String) -> ClipboardSample {
-    ClipboardSample(items: [.init(
-        types: [ClipboardTypes.color, ClipboardTypes.plainText],
+private func colorEntry(_ color: ClipboardColorValue?) -> ClipboardEntry {
+    ClipboardEntry(
+        id: UUID(),
+        kind: .color,
+        text: color?.hex ?? "",
+        date: .now,
+        sourceApp: nil,
+        html: nil,
+        rtf: nil,
+        linkURLs: [],
+        linkTitle: nil,
+        filePaths: [],
+        color: color,
+        imageFilename: nil,
+        tiffFilename: nil,
+        qrPayloads: [],
+        dedupeKey: "color:\(color?.hex ?? "")"
+    )
+}
+
+private func colorSample(_ color: ClipboardColorValue, text: String? = nil) -> ClipboardSample {
+    var types: Set<String> = [ClipboardTypes.color]
+    if text != nil { types.insert(ClipboardTypes.plainText) }
+    return ClipboardSample(items: [.init(
+        types: types,
         plainText: text,
         color: color
     )])
