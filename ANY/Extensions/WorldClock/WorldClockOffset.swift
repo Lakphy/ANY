@@ -29,6 +29,15 @@ nonisolated enum WorldClockOffset {
         return (-720...840).contains(total) ? total : nil
     }
 
+    /// Global search only pins a clock for an explicit UTC/GMT offset. Bare hours (`8`),
+    /// decimals (`5.5`), and clock times (`8:30`) stay out of that path.
+    static func isPrefixedOffset(_ query: String) -> Bool {
+        let value = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "−", with: "-")
+            .uppercased()
+        return value.hasPrefix("UTC") || value.hasPrefix("GMT")
+    }
+
     /// These are fixed offsets. Looking up PST in July must still show UTC−08:00.
     static let abbreviations: [String: [(name: String, minutes: Int)]] = [
         "CST": [("中国标准时间", 480), ("北美中部标准时间", -360), ("古巴标准时间", -300)],

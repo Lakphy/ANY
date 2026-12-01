@@ -313,7 +313,7 @@
 1784853	CN	Asia/Shanghai	肇庆市		Zhaoqing
 2326016	NG	Africa/Lagos	奥尼查	QNI|奧尼查	Onitsha
 1800627	CN	Asia/Shanghai	绵阳	MIG|绵阳市	Mianyang
-2193733	NZ	Pacific/Auckland	奥克兰都会区	AKL|奧克蘭都會區	Auckland
+2193733	NZ	Pacific/Auckland	奥克兰都会区	AKL|奥克兰|奧克蘭都會區	Auckland
 418863	IR	Asia/Tehran	伊斯法罕	IFN	Isfahan
 12358576	CN	Asia/Shanghai	万州区		Wanzhou
 1526273	KZ	Asia/Almaty		NQZ	Astana
@@ -616,7 +616,7 @@
 1859307	JP	Asia/Tokyo	北九州市	KKJ	Kitakyushu
 70225	YE	Asia/Aden		TAI	Taiz
 11790342	JP	Asia/Tokyo		Setagaya City	Setagaya
-3489854	JM	America/Jamaica	京斯敦	KIN	Kingston
+3489854	JM	America/Jamaica	京斯敦	KIN|金斯敦	Kingston
 1805701	CN	Asia/Shanghai		Jing'an	Jing’an
 1281673	CN	Asia/Shanghai	保山市	BSD	Baoshan
 4014338	MX	America/Chihuahua	奇瓦瓦市	CUU|Chihuahua City	Chihuahua

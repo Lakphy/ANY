@@ -33,6 +33,52 @@ struct WorldClockTests {
         #expect(catalog.matches("2 + 3", browsing: false).isEmpty)
     }
 
+    @Test("Short aliases and bare offsets do not pin a global clock card")
+    func globalSearchDoesNotHijack() async throws {
+        let catalog = await WorldClockCatalog.shared.value
+        for query in ["git", "san", "los", "the", "for", "can", "8", "5.5", "8:30"] {
+            #expect(catalog.matches(query, browsing: false).isEmpty, "\(query) must not be an instant clock")
+        }
+        // The clock page can still resolve those codes and unprefixed offsets.
+        #expect(catalog.matches("san", browsing: true).contains { $0.zone.identifier == "America/Los_Angeles" })
+        #expect(catalog.matches("git", browsing: true).contains { $0.zone.identifier == "Africa/Dar_es_Salaam" })
+        #expect(catalog.matches("8", browsing: true).contains { $0.id.hasPrefix("offset/") })
+        // A real three-letter city name is not an IATA alias.
+        #expect(catalog.matches("Fes", browsing: false).first?.zone.identifier == "Africa/Casablanca")
+
+        for (query, zone) in [("北京", "Asia/Shanghai"), ("New York", "America/New_York"),
+                              ("NYC", "America/New_York"), ("Asia/Kathmandu", "Asia/Kathmandu")] {
+            #expect(catalog.matches(query, browsing: false).first?.zone.identifier == zone)
+        }
+        let offset = try #require(catalog.matches("UTC+05:45", browsing: false).first)
+        #expect(offset.zone.secondsFromGMT() == 5 * 3600 + 45 * 60)
+
+        let services = makeIsolatedServices()
+        let host = SpyExtensionHost()
+        let registry = ExtensionRegistry(services: services)
+        let ext = try #require(BuiltinExtensions.all.first { $0.manifest.id == "world-clock" })
+        registry.register(ext)
+        registry.activateEnabled(host: host)
+        let engine = SearchEngine(capabilities: services.capabilities, commands: services.commands,
+                                  usage: UsageStore(defaults: services.defaults))
+        for query in ["git", "san", "los", "the", "for", "can", "8", "5.5", "8:30"] {
+            let items = await engine.sections(for: SearchQuery(raw: query)).flatMap(\.items)
+            #expect(!items.contains { $0.card != nil }, "\(query) must not copy a clock on Return")
+        }
+        for query in ["北京", "New York", "NYC", "Asia/Kathmandu", "UTC+05:45"] {
+            let item = try #require(await engine.sections(for: SearchQuery(raw: query)).first?.items.first)
+            #expect(item.id.hasPrefix("world-clock/"))
+            #expect(item.card != nil)
+        }
+    }
+
+    @Test("金斯敦 reaches Kingston, Jamaica and 奥克兰 reaches Auckland")
+    func ambiguousChineseCapitals() async throws {
+        let catalog = await WorldClockCatalog.shared.value
+        #expect(catalog.matches("金斯敦", browsing: false).contains { $0.zone.identifier == "America/Jamaica" })
+        #expect(catalog.matches("奥克兰", browsing: false).contains { $0.zone.identifier == "Pacific/Auckland" })
+    }
+
     @Test("A city follows daylight saving transitions while numeric and abbreviated offsets stay fixed")
     func daylightSaving() async throws {
         let catalog = await WorldClockCatalog.shared.value

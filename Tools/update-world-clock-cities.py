@@ -44,6 +44,11 @@ def main(cities_path, names_path):
         print("# Adapted from GeoNames (https://www.geonames.org/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).", file=out)
         print("# Capitals and cities with population >= 250000. Names selected and simplified for search.", file=out)
         print("# GeoNames ID\tcountry\tIANA zone\tChinese name\taliases (pipe-separated)\tname", file=out)
+        # GeoNames gives these names to a different city. Keep them searchable here.
+        extra_aliases = {
+            "2193733": {"奥克兰"},  # Auckland, not only Oakland
+            "3489854": {"金斯敦"},  # Kingston, Jamaica, not only Kingstown / Norfolk
+        }
         for city in sorted(cities.values(), key=lambda r: (-int(r[14] or 0), int(r[0]))):
             translations = names[city[0]]
             local_names = {n[1] for n in translations}
@@ -52,6 +57,7 @@ def main(cities_path, names_path):
             label = simplified[zh[0][1]] if zh else ""
             aliases = {n[1] for n in translations} | {simplified[n[1]] for n in zh} | {city[2]}
             aliases -= {"", city[1], label}
+            aliases |= extra_aliases.get(city[0], set())
             print(city[0], city[8], city[17], label, "|".join(sorted(aliases)), city[1], sep="\t", file=out)
 
 
