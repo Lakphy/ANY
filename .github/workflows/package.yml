@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   macos:
-    name: macOS
+    name: macOS 27 (arm64)
     runs-on: xcode-27
     steps:
       - name: Checkout
@@ -19,13 +19,24 @@ jobs:
       - name: Bundle document runtime
         working-directory: Runtime
         run: |
-          npm ci
+          npm ci --no-audit --no-fund
           npm run build
 
-      - name: Select Xcode 27.2
-        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - name: Select Xcode 27
+        run: |
+          set -euo pipefail
+          if [ -d "/Applications/Xcode_27.2.app" ]; then
+            xcode_app="/Applications/Xcode_27.2.app"
+          else
+            xcode_app="$(find /Applications -maxdepth 1 -name 'Xcode_27*.app' -type d | sort -V | tail -n 1)"
+          fi
+          if [ -z "${xcode_app:-}" ]; then
+            echo "Xcode 27 is required on the runner"
+            exit 1
+          fi
+          sudo xcode-select -s "$xcode_app"
 
-      - name: Build unsigned Release
+      - name: Build unsigned Release (arm64)
         run: |
           xcodebuild \
             -project ANY.xcodeproj \
@@ -34,6 +45,9 @@ jobs:
             -destination 'generic/platform=macOS' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             build \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            MACOSX_DEPLOYMENT_TARGET=27.0 \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -45,13 +59,19 @@ jobs:
         run: |
           set -euo pipefail
           app="$RUNNER_TEMP/DerivedData/Build/Products/Release/ANY.app"
-          binary="$app/Contents/MacOS/ANY"
-          minos="$(xcrun vtool -show-build "$binary" | awk '/minos/ { print $2; exit }')"
-          major="${minos%%.*}"
-          if [ "${major:-0}" -lt 27 ]; then
-            echo "ANY.app minimum system is ${minos:-unknown}; expected macOS 27 or newer"
-            exit 1
-          fi
+          for binary in "$app/Contents/MacOS/ANY" "$app/Contents/MacOS/ANYFanControl"; do
+            archs="$(lipo -archs "$binary")"
+            if [ "$archs" != "arm64" ]; then
+              echo "$binary architectures are ${archs:-unknown}; expected arm64 only"
+              exit 1
+            fi
+            minos="$(xcrun vtool -show-build "$binary" | awk '/minos/ { print $2; exit }')"
+            major="${minos%%.*}"
+            if [ "${major:-0}" -lt 27 ]; then
+              echo "$binary minimum system is ${minos:-unknown}; expected macOS 27 or newer"
+              exit 1
+            fi
+          done
           plist_min="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$app/Contents/Info.plist")"
           plist_major="${plist_min%%.*}"
           if [ "${plist_major:-0}" -lt 27 ]; then
@@ -69,11 +89,11 @@ jobs:
             echo "ANY.app has a Developer Team; this package must not be signed"
             exit 1
           fi
-          ditto -c -k --keepParent --norsrc "$app" "$RUNNER_TEMP/ANY-macos.zip"
+          ditto -c -k --keepParent --norsrc "$app" "$RUNNER_TEMP/ANY-macos-arm64.zip"
 
       - name: Upload
         uses: actions/upload-artifact@v7
         with:
-          path: ${{ runner.temp }}/ANY-macos.zip
+          path: ${{ runner.temp }}/ANY-macos-arm64.zip
           if-no-files-found: error
           archive: false
