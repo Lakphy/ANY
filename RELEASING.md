@@ -24,16 +24,16 @@ ANY 只面向 **macOS 27+（Apple Silicon / `arm64`）** 构建与发布，不�
 
 如需本地进行 Developer ID 签名与公证：
 
-1. 在本地钥匙串安装 `Developer ID Application` 证书（Team ID 需为 `Z262GH82B2`，见下方「风扇控制守护进程签名要求」）。
+1. 在本地钥匙串安装 `Developer ID Application` 证书。
 2. 配置 `notarytool` 钥匙串凭证：
    ```sh
    xcrun notarytool store-credentials NOTARY \
      --apple-id you@example.com \
-     --team-id Z262GH82B2
+     --team-id YOUR_APPLE_TEAM_ID
    ```
 3. 在仓库根目录创建 `.env`（已加入 `.gitignore`）或在命令行传入环境变量：
    ```sh
-   ANY_SIGNING_IDENTITY="Developer ID Application: Your Name (Z262GH82B2)"
+   ANY_SIGNING_IDENTITY="Developer ID Application: Your Name (YOUR_APPLE_TEAM_ID)"
    ```
 
 ### GitHub Repository Secrets
@@ -47,9 +47,9 @@ ANY 只面向 **macOS 27+（Apple Silicon / `arm64`）** 构建与发布，不�
 | `APPLE_CERTIFICATE_PASSWORD` | `.p12` 证书导出密码 |
 | `APPLE_ID` | Apple 公证账号（以下三个公证密钥需同时配置，否则跳过公证） |
 | `APPLE_APP_SPECIFIC_PASSWORD` | Apple ID 的 App 专用密码 |
-| `APPLE_TEAM_ID` | Apple Developer Team ID（`Z262GH82B2`） |
+| `APPLE_TEAM_ID` | Apple Developer Team ID |
 
-> **风扇控制守护进程签名要求**：[`FanControlHelper/main.swift`](FanControlHelper/main.swift) 中的 XPC 校验要求主应用由 Team `Z262GH82B2` 签名（`certificate leaf[subject.OU] = "Z262GH82B2"`）。正式发布时请使用该 Team 的 `Developer ID Application` 证书；ad-hoc 签名包仅用于本地基础验证。
+> **风扇控制守护进程签名要求**：[`FanControlHelper/main.swift`](FanControlHelper/main.swift) 启动时会动态读取自身签名的 Team ID，并要求连接它的主应用 `com.lakphy.any` 使用相同的 Team ID 签名（不硬编码 Team ID）。打包脚本会自动用同一证书依次签名 `ANYFanControl` 和 `ANY.app` 并校验两者 Team ID 一致；ad-hoc 签名包无 Team ID，仅用于本地基础验证。
 
 ---
 

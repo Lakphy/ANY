@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import os
 
 private let shuttingDown = OSAllocatedUnfairLock(initialState: false)
@@ -61,9 +62,29 @@ private nonisolated final class Delegate: NSObject, NSXPCListenerDelegate {
     }
 }
 
-guard geteuid() == 0 else { exit(EXIT_FAILURE) }
+private nonisolated func currentSigningTeamID() -> String? {
+    var selfCode: SecCode?
+    guard SecCodeCopySelf(SecCSFlags(), &selfCode) == errSecSuccess, let selfCode else {
+        return nil
+    }
+    var staticCode: SecStaticCode?
+    guard SecCodeCopyStaticCode(selfCode, SecCSFlags(), &staticCode) == errSecSuccess, let staticCode else {
+        return nil
+    }
+    var info: CFDictionary?
+    guard SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
+          let dict = info as? [String: Any],
+          let teamID = dict[kSecCodeInfoTeamIdentifier as String] as? String,
+          teamID.count == 10,
+          teamID.allSatisfy({ $0.isASCII && ($0.isUppercase || $0.isNumber) }) else {
+        return nil
+    }
+    return teamID
+}
+
+guard geteuid() == 0, let teamID = currentSigningTeamID() else { exit(EXIT_FAILURE) }
 private let listener = NSXPCListener(machServiceName: FanServiceID.name)
-listener.setConnectionCodeSigningRequirement("anchor apple generic and identifier \"com.lakphy.any\" and certificate leaf[subject.OU] = \"Z262GH82B2\"")
+listener.setConnectionCodeSigningRequirement("anchor apple generic and identifier \"com.lakphy.any\" and certificate leaf[subject.OU] = \"\(teamID)\"")
 private let delegate = Delegate()
 listener.delegate = delegate
 signal(SIGTERM, SIG_IGN)

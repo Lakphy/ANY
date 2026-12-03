@@ -19,7 +19,6 @@ import { extractReleaseNotes } from "./changelog.mjs";
 
 const appName = "ANY";
 const schemeName = "ANY";
-const expectedTeamID = "Z262GH82B2";
 const helperExecutableName = "ANYFanControl";
 const helperBundleID = "com.lakphy.any.fan-control";
 const launchDaemonPlistName = "com.lakphy.any.fan-control.plist";
@@ -550,14 +549,22 @@ try {
   verifyNoGetTaskAllow(stagedApp, `${appName}.app`);
 
   if (!adhoc) {
-    const sigDetails = run("codesign", ["-dv", stagedApp], { capture: true }).stderr;
-    const teamMatch = sigDetails.match(/^TeamIdentifier=(.+)$/m);
-    const actualTeam = teamMatch?.[1]?.trim();
-    if (actualTeam && actualTeam !== expectedTeamID) {
-      console.warn(
-        `Warning: signed TeamIdentifier is "${actualTeam}", while FanControlHelper requires "${expectedTeamID}".`,
+    const readTeamID = (targetPath, label) => {
+      const details = run("codesign", ["-dv", targetPath], { capture: true }).stderr;
+      const team = details.match(/^TeamIdentifier=(.+)$/m)?.[1]?.trim();
+      if (!team || team === "not set") {
+        throw new Error(`${label} is missing a valid TeamIdentifier after Developer ID signing.`);
+      }
+      return team;
+    };
+    const appTeam = readTeamID(stagedApp, `${appName}.app`);
+    const helperTeam = readTeamID(stagedHelper, helperExecutableName);
+    if (appTeam !== helperTeam) {
+      throw new Error(
+        `TeamIdentifier mismatch between ${appName}.app (${appTeam}) and ${helperExecutableName} (${helperTeam}).`,
       );
     }
+    console.log(`  verified signing TeamIdentifier matches across app and helper`);
   }
 
   // Stage into a dedicated folder for create-dmg so the DMG contains only ANY.app + Applications link.
