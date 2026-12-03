@@ -1,29 +1,71 @@
 import SwiftUI
 
-/// Something ANY can do with text selected in any app, registered by an extension via
-/// `context.capabilities.register(selectionTool:)`. The selection popup shows matching tools,
-/// ordered by `relevance`, with a switcher in its header when several apply.
+/// An extension resolves a selection using local data. Only the active match starts a session.
 struct SelectionTool: Identifiable {
+    /// Higher scores appear first. Translation uses 0.5, with explicit formats above it.
+    struct Match: Identifiable {
+        let id: String
+        let title: String
+        let symbol: String
+        let score: Double
+        var decisionTitle: String? = nil
+        var alwaysAvailable = false
+        var isDirectAnswer = false
+        let makeSession: @MainActor (SelectionContext) -> any SelectionSession
+    }
+
     let id: String
-    let title: String
-    let symbol: String
-    /// How well this tool fits the selected text: `0` hides it, `0.5` is a general-purpose tool
-    /// (such as translation), and `> 0.5` indicates a specific match (math, JSON, URL, color).
-    let relevance: @MainActor (TextSelection) -> Double
-    let makeSession: @MainActor (SelectionContext) -> any SelectionSession
+    let match: @MainActor (_ qualifiedID: String, _ selection: TextSelection) async -> Match?
 
     init(
         id: String,
         title: String,
         symbol: String,
+        alwaysAvailable: Bool = false,
         relevance: @escaping @MainActor (TextSelection) -> Double = { _ in 0.5 },
         makeSession: @escaping @MainActor (SelectionContext) -> any SelectionSession
     ) {
         self.id = id
-        self.title = title
-        self.symbol = symbol
-        self.relevance = relevance
-        self.makeSession = makeSession
+        match = { qualifiedID, selection in
+            let score = relevance(selection)
+            guard score > 0 else { return nil }
+            return Match(id: qualifiedID, title: title, symbol: symbol, score: score, alwaysAvailable: alwaysAvailable, makeSession: makeSession)
+        }
+    }
+
+    /// Reuses local search results and actions. Network-backed cards fetch in their view's task.
+    init(
+        id: String, manifest: ExtensionManifest, score: Double,
+        canHandle: (@MainActor (SearchQuery) -> Bool)? = nil,
+        items: @escaping @MainActor (SearchQuery) async -> [ResultItem]
+    ) {
+        let symbol: String
+        if case .symbol(let name) = manifest.icon {
+            symbol = name
+        } else {
+            symbol = "square.grid.2x2"
+        }
+        self.init(id: id, title: manifest.title, symbol: symbol, score: score, canHandle: canHandle, items: items)
+    }
+
+    init(
+        id: String, title: String, symbol: String, score: Double, alwaysAvailable: Bool = false,
+        canHandle: (@MainActor (SearchQuery) -> Bool)? = nil,
+        items: @escaping @MainActor (SearchQuery) async -> [ResultItem]
+    ) {
+        self.id = id
+        match = { qualifiedID, selection in
+            let query = SearchQuery(raw: selection.text)
+            guard score > 0, !query.isEmpty, canHandle?(query) != false else { return nil }
+            let results = await items(query)
+            guard !results.isEmpty else { return nil }
+            let decisionTitle = results.count == 1 ? results[0].decisionTitle : nil
+            return Match(id: qualifiedID, title: title, symbol: symbol, score: score,
+                         decisionTitle: decisionTitle, alwaysAvailable: alwaysAvailable,
+                         isDirectAnswer: results.contains(where: \.isDirectAnswer)) { _ in
+                SelectionCardSession(items: results)
+            }
+        }
     }
 }
 
@@ -56,4 +98,66 @@ extension SelectionSession {
     var copyableText: String? { nil }
     func moveSelection(by delta: Int) -> Bool { false }
     func end() {}
+}
+
+/// A card can publish its current output as it loads or its controls change.
+struct SelectionResultText: PreferenceKey {
+    static let defaultValue: String? = nil
+    static func reduce(value: inout String?, nextValue: () -> String?) { value = nextValue() ?? value }
+}
+
+@Observable
+private final class SelectionCardSession: SelectionSession {
+    private let items: [ResultItem]
+    private var index = 0
+    private(set) var copyableText: String?
+
+    init(items: [ResultItem]) {
+        self.items = items
+    }
+
+    private var item: ResultItem { items[index] }
+
+    var actions: [ItemAction] {
+        let actions = item.actions.filter { $0.confirmation == nil && $0.style == .regular }
+        guard let copyableText else { return actions }
+        return [.copy(copyableText, title: "复制结果", shortcut: nil), .paste(copyableText)] + actions
+    }
+
+    var accessory: AnyView? {
+        guard items.count > 1 else { return nil }
+        return AnyView(Picker("选择结果", selection: Binding(get: { self.index }, set: { self.index = $0 })) {
+            ForEach(items.indices, id: \.self) { i in Text(self.items[i].title).tag(i) }
+        }.labelsHidden().controlSize(.small))
+    }
+
+    func moveSelection(by delta: Int) -> Bool {
+        let next = index + delta
+        guard items.indices.contains(next) else { return false }
+        index = next
+        return true
+    }
+
+    var content: AnyView {
+        AnyView(Group {
+            if let card = item.card {
+                card
+            } else {
+                HStack(spacing: Theme.Space.m) {
+                    ItemIconView(icon: item.icon, size: Theme.IconSize.hero)
+                    VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                        Text(item.title).font(Theme.Typography.headline)
+                        if let subtitle = item.subtitle {
+                            Text(subtitle).font(Theme.Typography.callout).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }
+        .id(item.id)
+        .padding(Theme.Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.fill.quaternary, in: Theme.itemShape(radius: Theme.Radius.card))
+        .onPreferenceChange(SelectionResultText.self) { [weak self] text in self?.copyableText = text })
+    }
 }

@@ -128,6 +128,10 @@ final class LauncherViewModel {
         reload(preservingSelection: !resetToRoot)
     }
 
+    func cancelSearch() {
+        searchTask?.cancel()
+    }
+
     func reloadCurrent(preservingSelection: Bool = true) {
         reload(preservingSelection: preservingSelection)
     }

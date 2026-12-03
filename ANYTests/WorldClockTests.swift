@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 import Testing
 @testable import ANY
 
@@ -61,7 +61,7 @@ struct WorldClockTests {
         registry.activateEnabled(host: host)
         let engine = SearchEngine(capabilities: services.capabilities, commands: services.commands,
                                   usage: UsageStore(defaults: services.defaults))
-        for query in ["git", "san", "los", "the", "for", "can", "8", "5.5", "8:30"] {
+        for query in ["git", "san", "los", "the", "for", "can", "8", "5.5", "25:70"] {
             let items = await engine.sections(for: SearchQuery(raw: query)).flatMap(\.items)
             #expect(!items.contains { $0.card != nil }, "\(query) must not copy a clock on Return")
         }
@@ -70,6 +70,112 @@ struct WorldClockTests {
             #expect(item.id.hasPrefix("world-clock/"))
             #expect(item.card != nil)
         }
+    }
+
+    @Test func localTimeGrammar() {
+        for value in ["16:45", "16:45 PM", "PM 16:45", "4:45 pm", "下午 4:45", "１６：４５", "PM4:45"] {
+            #expect(LocalClockTime.extract(value) == LocalClockTime(hour: 16, minute: 45, isStandalone: true))
+        }
+        #expect(LocalClockTime.extract("开会时间下午 4:45。") == LocalClockTime(hour: 16, minute: 45, isStandalone: false))
+        #expect(LocalClockTime.extract("12:00 AM")?.hour == 0)
+        #expect(LocalClockTime.extract("12:00 PM")?.hour == 12)
+        for value in ["24:00", "16:99", "16:5", "16:45 AM", "UTC+08:30", "UTC + 05:30", "GMT 08:30", "+05:45", "10:15–12:30", "10:15-12:30", "17:45:59", "2026", "v3:20"] {
+            #expect(LocalClockTime.extract(value) == nil)
+        }
+    }
+
+    @Test func editAndConvertAcrossDates() async throws {
+        let catalog = await WorldClockCatalog.shared.value
+        let shanghai = try #require(TimeZone(identifier: "Asia/Shanghai"))
+        let date = try Date("2026-07-01T04:00:00Z", strategy: .iso8601)
+        let time = try #require(LocalClockTime.extract("16:45"))
+        let model = ClockConversion(time: time, catalog: catalog, day: date, sourceZone: shanghai)
+        #expect(model.selectedOffset == 8 * 3600)
+        #expect(model.regions[8 * 3600]?.prefix(3).map { $0 } == ["北京", "上海", "新加坡"])
+        #expect(model.regions[-4 * 3600]?.contains("纽约") == true)
+        #expect(model.offsets.contains(345 * 60) && model.offsets.contains(330 * 60))
+        model.selectedOffset = 345 * 60
+        #expect(model.destinationTime == "14:30")
+        model.selectedOffset = -12 * 3600
+        #expect(model.destinationTime == "20:45" && model.dayLabel == "前一日")
+        model.input = "晚上 11:30"
+        model.selectedOffset = 14 * 3600
+        #expect(model.destinationTime == "05:30" && model.dayLabel == "次日")
+        model.input = "33:20"
+        #expect(model.copyText == nil)
+        model.input = "1:15 PM"
+        #expect(model.destinationTime == "19:15")
+        let ny = try #require(TimeZone(identifier: "America/New_York"))
+        let gap = try Date("2026-03-08T12:00:00Z", strategy: .iso8601)
+        #expect(LocalClockTime.extract("02:30")?.instant(on: gap, in: ny) == nil)
+    }
+
+    @Test func explicitTimeRoutesToClockWithDecisionsEnabled() async throws {
+        let services = makeIsolatedServices()
+        let host = SpyExtensionHost()
+        let registry = ExtensionRegistry(services: services)
+        registry.register(WorldClockExtension())
+        registry.register(TranslateExtension(storage: services.storage(for: "translate")))
+        registry.register(WebSearchExtension(storage: services.storage(for: "web-search")))
+        registry.activateEnabled(host: host)
+        defer { registry.deactivateAll() }
+        let decisions = CardDecisionService(defaults: services.defaults, secretStore: InMemorySecretStore(),
+                                           client: SystemOneClient { _ in
+            Issue.record("Explicit time and universal tools do not need a remote decision")
+            throw URLError(.badServerResponse)
+        })
+        decisions.apiKey = "fixture"
+        decisions.selectionEnabled = true
+        decisions.searchEnabled = true
+        let engine = SearchEngine(capabilities: services.capabilities, commands: services.commands,
+                                  usage: UsageStore(defaults: services.defaults), decisions: decisions)
+        let first = try #require(await engine.sections(for: SearchQuery(raw: "17:45")).first?.items.first)
+        #expect(first.id == "world-clock/convert-time" && first.isInteractive)
+        let matches = await services.capabilities.matchingSelectionTools(for: TextSelection(text: "17:45", bounds: nil))
+        let tools = await decisions.selectionTools(for: "17:45", matches: matches)
+        #expect(tools?.map(\.id) == ["world-clock/convert-time", "translate/translate", "web-search/engines"])
+        let page = WorldClockDataSource(initialQuery: "")
+        let item = try #require(await page.sections(for: SearchQuery(raw: "8:30")).first?.items.first)
+        #expect(item.id == "convert-time" && page.detail(for: item) != nil)
+    }
+
+    @Test func draggingZoneScaleAndEditingTime() async throws {
+        let time = try #require(LocalClockTime.extract("17:45"))
+        let model = ClockConversion(time: time, catalog: await WorldClockCatalog.shared.value,
+                                    sourceZone: try #require(TimeZone(identifier: "Asia/Shanghai")))
+        let frame = NSRect(x: -1200, y: 0, width: SelectionPopupLayout.width, height: 200)
+        let panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.contentView = NSHostingView(rootView: ClockConversionCard(conversion: model).padding())
+        panel.orderBack(nil)
+        defer { panel.orderOut(nil); panel.contentView = nil }
+        try await Task.sleep(for: .milliseconds(250))
+        func descendant<T: NSView>(_ type: T.Type, in view: NSView) -> T? {
+            if let match = view as? T { return match }
+            return view.subviews.lazy.compactMap { descendant(type, in: $0) }.first
+        }
+        let view = try #require(panel.contentView)
+        let scroll = try #require(descendant(NSScrollView.self, in: view))
+        let center = scroll.convert(CGPoint(x: scroll.bounds.midX, y: scroll.bounds.midY), to: nil)
+        #expect(model.selectedOffset == 8 * 3600)
+        for (type, delta) in [(NSEvent.EventType.leftMouseDown, 0), (.leftMouseDragged, -70), (.leftMouseDragged, -125), (.leftMouseUp, -125)] {
+            let event = try #require(NSEvent.mouseEvent(with: type, location: CGPoint(x: center.x + CGFloat(delta), y: center.y),
+                modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber,
+                context: nil, eventNumber: 1, clickCount: 1, pressure: 1))
+            panel.sendEvent(event)
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(model.selectedOffset > 8 * 3600)
+        #expect(model.destinationTime != "17:45")
+        let offset = model.selectedOffset
+        let originalInstant = try #require(model.instant)
+        let field = try #require(descendant(NSTextField.self, in: view))
+        #expect(panel.makeFirstResponder(field))
+        let editor = try #require(field.currentEditor() as? NSTextView)
+        editor.selectAll(nil)
+        editor.insertText("4:45 PM", replacementRange: editor.selectedRange())
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(model.input == "4:45 PM" && model.selectedOffset == offset)
+        #expect(model.instant == originalInstant.addingTimeInterval(-3600))
     }
 
     @Test("金斯敦 reaches Kingston, Jamaica and 奥克兰 reaches Auckland")

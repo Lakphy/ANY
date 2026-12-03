@@ -41,7 +41,7 @@ struct GeneralSettingsView: View {
             } header: {
                 Text("划词")
             } footer: {
-                Text("在任意应用中选中文字后按下 \(settings.hotKey.hotKey.displayText)，匹配的划词工具（如翻译、计算）会直接显示在选区旁边；没有选中文字时照常打开 ANY。读取选中的文字需要辅助功能权限。")
+                Text("在任意应用中选中文字后按下 \(settings.hotKey.hotKey.displayText)，可在选区旁查看匹配的卡片。例如，选中 100USD 可查看汇率，普通文本可查看翻译。没有选中文字时照常打开 ANY。读取选中的文字需要辅助功能权限。")
                     .foregroundStyle(.secondary)
             }
 
@@ -58,6 +58,105 @@ struct GeneralSettingsView: View {
 /// Platform-wide AI configuration shared by all AI-powered extensions.
 struct AISettingsView: View {
     @Bindable var ai: AIService
+    @Bindable var decisions: CardDecisionService
+
+    var body: some View {
+        SettingsForm {
+            Section {
+                ModelConfigurationFields(ai: ai)
+            } header: {
+                Text("默认语言模型")
+            } footer: {
+                Text("供翻译等 AI 扩展使用。Base URL 可填写到 /v1 或完整接口地址，留空使用官方地址。API Key 保存在系统钥匙串中。")
+            }
+            Section {
+                LabeledContent("接口协议", value: "TypeSafe System One")
+                TextField("决策接口地址", text: $decisions.endpoint, prompt: Text(CardDecisionService.defaultEndpoint))
+                ModelAPIKeyField(key: $decisions.apiKey)
+                TextField("模型", text: $decisions.model, prompt: Text(CardDecisionService.defaultModel))
+                ModelConnectionTest(canTest: decisions.configuration != nil, run: decisions.testConnection)
+                    .id(decisions.configuration)
+                Toggle("用于搜索框", isOn: $decisions.searchEnabled)
+                Toggle("用于划词", isOn: $decisions.selectionEnabled)
+            } header: {
+                Text("决策模型")
+            } footer: {
+                Text("开启后，ANY 会将对应入口的文本、候选卡片的标识和名称发送到此接口，按相关性评分筛选、排列卡片。请填写完整的 System One 接口地址。连接失败时使用本地排序。自建免鉴权接口可留空 API Key。")
+            }
+        }
+    }
+}
+
+private struct ModelConfigurationFields: View {
+    @Bindable var ai: AIService
+
+    var body: some View {
+        Group {
+            Picker("接口协议", selection: $ai.api) {
+                ForEach(LanguageModelAPI.allCases) { api in
+                    Text("\(api.name)（\(api.vendor)）").tag(api)
+                }
+            }
+            TextField("Base URL", text: $ai.baseURL, prompt: Text(ai.api.defaultBaseURL))
+            ModelAPIKeyField(key: $ai.apiKey)
+            TextField("模型", text: $ai.model, prompt: Text("模型名称"))
+            ModelConnectionTest(canTest: ai.isConfigured, run: ai.testConnection)
+                .id(ai.configurationSignature)
+        }
+    }
+}
+
+private struct ModelAPIKeyField: View {
+    private enum FocusTarget { case entry, visibility }
+
+    @Binding var key: String
+    @State private var isRevealed = false
+    @State private var isHovering = false
+    @FocusState private var focus: FocusTarget?
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+
+    private var visibilityAction: String { isRevealed ? "隐藏 API Key" : "显示 API Key" }
+    private var showsIcon: Bool { isHovering || focus != nil || isRevealed || voiceOverEnabled }
+
+    var body: some View {
+        LabeledContent("API Key") {
+            HStack(spacing: Theme.Space.xs) {
+                Group {
+                    if isRevealed {
+                        TextField("API Key", text: $key, prompt: Text("未设置"))
+                    } else {
+                        SecureField("API Key", text: $key, prompt: Text("未设置"))
+                    }
+                }
+                .labelsHidden()
+                .focused($focus, equals: .entry)
+                if !key.isEmpty || isRevealed {
+                    Button {
+                        isRevealed.toggle()
+                    } label: {
+                        Image(systemName: isRevealed ? "eye.slash" : "eye")
+                            .font(Theme.Typography.caption)
+                            .foregroundStyle(.secondary)
+                            .opacity(showsIcon ? 1 : 0)
+                            .frame(width: Theme.Space.xxl, height: Theme.Space.xxl)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .focused($focus, equals: .visibility)
+                    .accessibilityLabel(visibilityAction)
+                    .help(visibilityAction)
+                }
+            }
+        }
+        .contentShape(Rectangle())
+        .onHover { isHovering = $0 }
+        .onDisappear { isRevealed = false }
+    }
+}
+
+private struct ModelConnectionTest: View {
+    let canTest: Bool
+    let run: () async throws -> String
 
     @State private var testState = TestState.idle
 
@@ -69,29 +168,11 @@ struct AISettingsView: View {
     }
 
     var body: some View {
-        SettingsForm {
-            Section {
-                Picker("接口协议", selection: $ai.api) {
-                    ForEach(LanguageModelAPI.allCases) { api in
-                        Text("\(api.name)（\(api.vendor)）").tag(api)
-                    }
-                }
-                TextField("Base URL", text: $ai.baseURL, prompt: Text(ai.api.defaultBaseURL))
-                SecureField("API Key", text: $ai.apiKey, prompt: Text("未设置"))
-                TextField("模型", text: $ai.model, prompt: Text("模型名称"))
-                LabeledContent("连接") {
-                    HStack(spacing: Theme.Space.s) {
-                        status
-                        Button("测试", action: test)
-                            .disabled(isTesting || !ai.isConfigured)
-                    }
-                }
-                .onChange(of: ai.configurationSignature) { testState = .idle }
-            } header: {
-                Text("默认语言模型")
-            } footer: {
-                Text("全局 AI 配置可供翻译及未来所有 AI 扩展共享。Base URL 留空使用官方地址，可填到 /v1 或完整接口地址；API Key 保存在系统钥匙串中。")
-                    .foregroundStyle(.secondary)
+        LabeledContent("连接") {
+            HStack(spacing: Theme.Space.s) {
+                status
+                Button("测试", action: test)
+                    .disabled(isTesting || !canTest)
             }
         }
     }
@@ -123,7 +204,7 @@ struct AISettingsView: View {
         testState = .testing
         Task {
             do {
-                let reply = try await ai.testConnection()
+                let reply = try await run()
                 testState = .succeeded(reply.isEmpty ? "已连接" : reply)
             } catch {
                 testState = .failed((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)

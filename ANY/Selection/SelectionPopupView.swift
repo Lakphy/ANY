@@ -57,7 +57,7 @@ struct SelectionPopupView: View {
             }
             if let session = model.session {
                 session.content
-                    .id(model.toolID)
+                    .id(ObjectIdentifier(session))
                     .transition(.opacity)
             }
         }
@@ -96,7 +96,16 @@ private struct SelectionPopupHeader: View {
 
     var body: some View {
         HStack(spacing: Theme.Space.xs) {
-            ToolSwitcher(model: model)
+            if model.isLoading {
+                ProgressView()
+                    .controlSize(.small)
+                    .frame(width: Theme.Metrics.leadingGlyphWidth)
+                    .accessibilityLabel("加载中")
+            } else if model.tools.isEmpty {
+                Text("没有匹配的卡片").font(Theme.Typography.body)
+            } else {
+                ToolSwitcher(model: model)
+            }
 
             Group {
                 if let accessory = model.session?.accessory {
@@ -163,7 +172,7 @@ private struct ToolSwitcher: View {
 }
 
 private struct ToolButton: View {
-    let tool: SelectionTool
+    let tool: SelectionTool.Match
     let shortcut: String?
     let isSelected: Bool
     let selection: Namespace.ID
@@ -231,21 +240,25 @@ private struct SelectionPopupFooter: View {
     let actions: [ItemAction]
     let perform: (ItemAction) -> Void
 
-    private var trailing: (ItemAction, KeyShortcut)? {
-        for action in actions.dropFirst(2) {
-            if let shortcut = action.shortcut { return (action, shortcut) }
-        }
-        return nil
-    }
-
     var body: some View {
         HStack(spacing: Theme.Space.xxs) {
             ForEach(Array(actions.prefix(2).enumerated()), id: \.element.id) { index, action in
                 KeyHintButton(title: action.title, keys: index == 0 ? "↩" : "⌘↩") { perform(action) }
             }
             Spacer(minLength: Theme.Space.s)
-            if let (action, shortcut) = trailing {
+            let extra = actions.dropFirst(2)
+            if extra.count == 1, let action = extra.first, let shortcut = action.shortcut {
                 KeyHintButton(title: action.title, keys: shortcut.displayText) { perform(action) }
+            } else if !extra.isEmpty {
+                Menu {
+                    ForEach(extra) { action in Button(action.title) { perform(action) } }
+                } label: {
+                    Label("更多操作", systemImage: "ellipsis.circle")
+                }
+                .labelStyle(.iconOnly)
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help("更多操作")
             }
         }
         .padding(.horizontal, Theme.Space.xs + Theme.Space.xxs)

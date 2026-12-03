@@ -25,7 +25,7 @@ final class AppCoordinator {
     private var suppressesLauncherHotKey = false
     private lazy var launcher = makeLauncher()
     private lazy var settingsPage = SettingsDataSource(settings: settings, registry: registry)
-    private lazy var selection = SelectionController(settings: settings, capabilities: services.capabilities, host: self)
+    private lazy var selection = SelectionController(settings: settings, capabilities: services.capabilities, decisions: services.cardDecisions, host: self)
 
     private static let launcherHotKeyID = "launcher.toggle"
 
@@ -96,7 +96,8 @@ final class AppCoordinator {
         let root = SearchEngine(
             capabilities: services.capabilities,
             commands: services.commands,
-            usage: usage
+            usage: usage,
+            decisions: services.cardDecisions
         )
         let model = LauncherViewModel(root: root, usage: usage)
         model.host = self

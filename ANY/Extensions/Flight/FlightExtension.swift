@@ -23,7 +23,7 @@ final class FlightExtension: ANYExtension {
         ) { _ in
             .setQuery("航班 ")
         })
-        context.capabilities.register(instantProvider: InstantAnswerProvider(id: "status", mode: .fast) { [self] query in
+        context.capabilities.registerCardProvider(id: "status", manifest: manifest) { [self] query in
             guard let parsed = FlightQuery.parse(query.text) else { return [] }
             return [ResultItem(
                 id: "status",
@@ -35,7 +35,7 @@ final class FlightExtension: ANYExtension {
                 card: AnyView(FlightCard(query: parsed, service: service).id(parsed)),
                 isInteractive: true
             )]
-        })
+        }
     }
 
     func makeSettingsView(context: SettingsContext) -> AnyView? {

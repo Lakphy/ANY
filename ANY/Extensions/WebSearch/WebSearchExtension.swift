@@ -45,8 +45,13 @@ final class WebSearchExtension: ANYExtension {
     }
 
     func activate(context: ExtensionContext) {
-        context.capabilities.register(instantProvider: InstantAnswerProvider(id: "url", mode: .fast) { [weak self] query in
+        context.capabilities.registerCardProvider(id: "url", manifest: manifest) { [weak self] query in
             self?.urlItems(for: query) ?? []
+        }
+        context.capabilities.register(selectionTool: SelectionTool(
+            id: "engines", title: "网页搜索", symbol: "magnifyingglass", score: 0.1, alwaysAvailable: true
+        ) { [weak self] query in
+            self?.fallbackItems(for: query) ?? []
         })
         context.capabilities.register(fallbackProvider: FallbackProvider(id: "engines") { [weak self] query in
             self?.fallbackItems(for: query) ?? []

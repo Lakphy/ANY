@@ -150,7 +150,7 @@ struct CapabilityAndLifecycleTests {
     }
 
     @Test("Selection tools filter out zero-relevance matches and sort descending by relevance")
-    func selectionToolRelevanceRanking() {
+    func selectionToolRelevanceRanking() async {
         let registry = CapabilityRegistry()
         registry.register(selectionTool: SelectionTool(
             id: "general",
@@ -167,11 +167,11 @@ struct CapabilityAndLifecycleTests {
             makeSession: { _ in StubSelectionSession() }
         ), for: "calc")
 
-        let mathMatches = registry.matchingSelectionTools(for: TextSelection(text: "2 + 2", bounds: nil))
-        #expect(mathMatches.map(\.tool.id) == ["math", "general"])
+        let mathMatches = await registry.matchingSelectionTools(for: TextSelection(text: "2 + 2", bounds: nil))
+        #expect(mathMatches.map(\.id) == ["calc/math", "translate/general"])
 
-        let proseMatches = registry.matchingSelectionTools(for: TextSelection(text: "hello world", bounds: nil))
-        #expect(proseMatches.map(\.tool.id) == ["general"])
+        let proseMatches = await registry.matchingSelectionTools(for: TextSelection(text: "hello world", bounds: nil))
+        #expect(proseMatches.map(\.id) == ["translate/general"])
     }
 
     @Test("Root sections and menu bar items maintain deterministic priority ordering")

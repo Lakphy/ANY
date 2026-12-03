@@ -48,6 +48,7 @@ final class ServiceContainer {
     let defaults: UserDefaults
     let secretStore: any SecretStore
     let ai: AIService
+    let cardDecisions: CardDecisionService
     let hotKeys: HotKeyManager
     let commands: CommandStore
     let capabilities: CapabilityRegistry
@@ -63,6 +64,7 @@ final class ServiceContainer {
         self.defaults = defaults
         self.secretStore = secretStore
         self.ai = ai ?? AIService(defaults: defaults, secretStore: secretStore)
+        self.cardDecisions = CardDecisionService(defaults: defaults, secretStore: secretStore)
         self.hotKeys = hotKeys
         self.commands = commands ?? CommandStore(defaults: defaults)
         self.capabilities = capabilities

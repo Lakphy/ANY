@@ -57,17 +57,44 @@ struct CurrencyQuery: Hashable {
         }
     }
 
+    private static let currencyNames = [
+        "₩": "KRW", "원": "KRW", "韩元": "KRW", "韓元": "KRW", "韩币": "KRW", "韓幣": "KRW",
+        "€": "EUR", "£": "GBP", "₹": "INR",
+    ]
+
+    private static func currencyCode(for token: String) -> String? {
+        let code = token.uppercased()
+        return knownCodes.contains(code) ? code : currencyNames[token]
+    }
+
     static func parse(_ text: String) -> Self? {
         let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard input.utf8.count <= 80,
-              let match = input.wholeMatch(of: /(?:([+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))\h*)?([a-zA-Z]{3})(?:\h*\/\h*([a-zA-Z]{3}))?/) else { return nil }
-        let source = match.2.uppercased()
-        let target = match.3?.uppercased()
-        guard knownCodes.contains(source), target.map(knownCodes.contains) ?? true,
-              match.1 != nil || target != nil else { return nil }
-        let digits = match.1.map(String.init) ?? "1"
-        guard digits.filter(\.isNumber).count <= 38,
+        guard !input.isEmpty, input.utf8.count <= 80 else { return nil }
+        let parts = input.folding(options: .widthInsensitive, locale: nil)
+            .components(separatedBy: "/").map { $0.trimmingCharacters(in: .whitespaces) }
+        guard parts.count <= 2 else { return nil }
+        let target = parts.count == 2 ? currencyCode(for: parts[1]) : nil
+        guard parts.count == 1 || target != nil else { return nil }
+        let expression = parts[0]
+        if let source = currencyCode(for: expression), target != nil {
+            return Self(amount: 1, source: source, target: target, isUnitRate: true)
+        }
+
+        // Validate grouping before stripping commas. Any unconsumed text must be exactly one currency.
+        guard let match = expression.firstMatch(of: /[+-]?(?:(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?|\.[0-9]+)/)
+        else { return nil }
+        var prefix = expression[..<match.range.lowerBound].trimmingCharacters(in: .whitespaces)
+        let suffix = expression[match.range.upperBound...].trimmingCharacters(in: .whitespaces)
+        var digits = match.output.replacingOccurrences(of: ",", with: "")
+        // The sign may precede the currency marker, as in -₩30,000.
+        if let sign = prefix.first, sign == "-" || sign == "+" {
+            guard digits.first != "-", digits.first != "+" else { return nil }
+            prefix.removeFirst()
+            digits.insert(sign, at: digits.startIndex)
+        }
+        guard prefix.isEmpty != suffix.isEmpty, let source = currencyCode(for: prefix.isEmpty ? suffix : prefix),
+              digits.filter(\.isNumber).count <= 38,
               let amount = Decimal(string: digits, locale: Locale(identifier: "en_US_POSIX")) else { return nil }
-        return Self(amount: amount, source: source, target: target, isUnitRate: match.1 == nil)
+        return Self(amount: amount, source: source, target: target, isUnitRate: false)
     }
 }

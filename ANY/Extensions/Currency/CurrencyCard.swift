@@ -36,49 +36,48 @@ struct CurrencyCard: View {
     var body: some View {
         let current = target.flatMap { currency in result.flatMap { $0.target == currency ? $0 : nil } }
         VStack(alignment: .leading, spacing: Theme.Space.m) {
-            CardHeader(symbol: "arrow.left.arrow.right", title: "汇率转换") {
-                Picker("目标币种", selection: Binding(get: { target ?? "" }, set: { if !$0.isEmpty { override = $0 } })) {
-                    if target == nil {
-                        Text("未支持").tag("")
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                Text(verbatim: "\(query.amount.formatted(.number.locale(locale))) \(query.source)")
+                    .font(Theme.Typography.body.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
+                    if let target, let quote = current?.quote {
+                        let amount = query.amount * quote.rate
+                        if amount.isNaN {
+                            Text("金额超出可计算范围")
+                        } else {
+                            let value = formatted(amount, currency: target)
+                            Text(verbatim: value)
+                                .font(Theme.Typography.display.monospacedDigit())
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.5)
+                                .textSelection(.enabled)
+                                .preference(key: SelectionResultText.self, value: "\(value) \(target)")
+                        }
+                    } else if let target, current == nil {
+                        ProgressView().controlSize(.small)
+                        Text("正在获取汇率…").foregroundStyle(.secondary)
+                            .accessibilityLabel("正在获取 \(target) 汇率")
                     }
-                    CurrencyOptions()
+                    targetMenu
+                    Spacer(minLength: 0)
                 }
-                .labelsHidden()
-                .fixedSize()
-                .controlSize(.small)
             }
-            Text(verbatim: "\(query.amount.formatted()) \(query.source)")
-                .font(Theme.Typography.title.monospacedDigit())
-                .foregroundStyle(.secondary)
+
             if case .unsupportedDevice(let code) = resolution {
                 Text(CurrencyQuery.unsupportedMessage(for: code))
                     .font(Theme.Typography.body)
                     .foregroundStyle(.secondary)
             } else if let target, let quote = current?.quote {
-                let amount = query.amount * quote.rate
-                if amount.isNaN {
-                    Text("金额超出可计算范围")
-                } else {
-                    Text(verbatim: "\(formatted(amount, currency: target)) \(target)")
-                        .font(Theme.Typography.display.monospacedDigit())
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                        .textSelection(.enabled)
-                }
                 if let table = quote.table {
-                    HStack(spacing: Theme.Space.s) {
-                        if !query.isUnitRate {
-                            Text(verbatim: "1 \(query.source) ≈ \(rateText(quote.rate)) \(target)")
-                        }
-                        Spacer()
-                        if quote.isStale { Text("历史缓存") }
-                        Text(quote.sourceLabel)
-                        Link(table.source.rawValue, destination: table.source.website)
-                        Text(table.published.formatted(date: .abbreviated, time: .shortened))
+                    if !query.isUnitRate {
+                        Text(verbatim: "1 \(query.source) ≈ \(rateText(quote.rate)) \(target)")
+                            .font(Theme.Typography.callout.monospacedDigit())
+                            .foregroundStyle(.secondary)
                     }
-                    .font(Theme.Typography.caption)
-                    .foregroundStyle(.secondary)
                     trendContent(target: target, source: table.source)
+                    Divider()
+                    quoteDetails(quote, table: table)
                 } else {
                     Text("相同币种，汇率为 1").font(Theme.Typography.caption).foregroundStyle(.secondary)
                 }
@@ -89,11 +88,6 @@ struct CurrencyCard: View {
                         result = nil
                         retry += 1
                     }
-                }
-            } else {
-                HStack {
-                    ProgressView().controlSize(.small)
-                    Text("正在获取汇率…")
                 }
             }
         }
@@ -129,13 +123,54 @@ struct CurrencyCard: View {
         }
     }
 
+    /// Show just the currency code beside the amount; the menu lists the full currency names.
+    private var targetMenu: some View {
+        Menu {
+            Picker("目标币种", selection: Binding(get: { target ?? "" }, set: { override = $0 })) {
+                CurrencyOptions()
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Text(target ?? "选择币种")
+                .font(Theme.Typography.lead)
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .accessibilityLabel("目标币种，\(target ?? "未选择")")
+        .help("更改目标币种")
+    }
+
+    private func quoteDetails(_ quote: ExchangeQuote, table: RateTable) -> some View {
+        let source = HStack(spacing: Theme.Space.xs) {
+            Text(quote.sourceLabel)
+            Link(table.source.rawValue, destination: table.source.website)
+        }
+        let published = Text(table.published, format: .dateTime.year().month().day().hour().minute())
+        return VStack(alignment: .leading, spacing: Theme.Space.xs) {
+            if quote.isStale { Text("历史缓存") }
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    source.fixedSize()
+                    Spacer(minLength: Theme.Space.s)
+                    published.fixedSize()
+                }
+                VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                    source
+                    published
+                }
+            }
+        }
+        .font(Theme.Typography.caption)
+        .foregroundStyle(.secondary)
+    }
+
     private struct RefreshKey: Equatable {
         let target: String
         let active: Bool
         let retry: Int
     }
 
-    /// Drawn under the rate and the source line. A source with no history gets a sentence.
+    /// Drawn between the rate and its attribution. A source with no history gets a sentence.
     @ViewBuilder
     private func trendContent(target: String, source: RateSource) -> some View {
         if query.includesTrend(to: target) {

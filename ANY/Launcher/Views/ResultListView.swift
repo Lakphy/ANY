@@ -10,7 +10,7 @@ struct ResultListView: View {
     @Namespace private var selection
 
     var body: some View {
-        if !model.current.hasLoaded && model.items.isEmpty && !model.query.isEmpty {
+        if (!model.current.hasLoaded || model.isLoading) && model.items.isEmpty && !model.query.isEmpty {
             ProgressView()
                 .controlSize(.small)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

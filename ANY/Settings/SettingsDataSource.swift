@@ -43,7 +43,7 @@ final class SettingsDataSource: ListDataSource {
             return AnyView(GeneralSettingsView(settings: settings))
         case "permissions": return AnyView(PermissionsView())
         case "ai":
-            return AnyView(AISettingsView(ai: registry.services.ai))
+            return AnyView(AISettingsView(ai: registry.services.ai, decisions: registry.services.cardDecisions))
         case "about":
             return AnyView(ScrollView { AboutView().padding(Theme.Metrics.contentInset).frame(maxWidth: .infinity, alignment: .leading) })
         default:
@@ -67,7 +67,7 @@ final class SettingsDataSource: ListDataSource {
                 id: "ai",
                 title: "AI",
                 icon: .symbol("sparkles"),
-                keywords: ["ai", "llm", "model", "openai", "anthropic", "claude", "api key", "模型"],
+                keywords: ["ai", "llm", "model", "openai", "anthropic", "claude", "api key", "模型", "决策模型", "卡片排序"],
                 actions: []
             ),
             ResultItem(

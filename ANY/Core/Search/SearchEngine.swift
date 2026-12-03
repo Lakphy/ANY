@@ -9,6 +9,7 @@ final class SearchEngine: ListDataSource {
 
     private let capabilities: CapabilityRegistry
     private let commands: CommandStore
+    private let decisions: CardDecisionService?
     private let usage: UsageStore
     private let matcher = FuzzyMatcher()
 
@@ -21,7 +22,8 @@ final class SearchEngine: ListDataSource {
     /// Exact match on a user-assigned or default command alias outranks coincidental title prefixes.
     private static let exactAliasBonus: Double = 50
 
-    init(capabilities: CapabilityRegistry, commands: CommandStore, usage: UsageStore) {
+    init(capabilities: CapabilityRegistry, commands: CommandStore, usage: UsageStore, decisions: CardDecisionService? = nil) {
+        self.decisions = decisions
         self.capabilities = capabilities
         self.commands = commands
         self.usage = usage
@@ -36,6 +38,26 @@ final class SearchEngine: ListDataSource {
     }
 
     func sectionStream(for query: SearchQuery) -> AsyncStream<ListSnapshot> {
+        let local = localSectionStream(for: query)
+        guard !query.isEmpty, let decisions, decisions.isEnabled(for: .search) else { return local }
+        return AsyncStream { continuation in
+            let routing = SearchCardRouting(decisions: decisions, query: query.text, output: continuation)
+            let task = Task {
+                for await snapshot in local {
+                    guard !Task.isCancelled else { break }
+                    routing.update(snapshot)
+                }
+                await routing.pending?.value
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in
+                task.cancel()
+                Task { @MainActor in routing.pending?.cancel() }
+            }
+        }
+    }
+
+    private func localSectionStream(for query: SearchQuery) -> AsyncStream<ListSnapshot> {
         AsyncStream { continuation in
             let task = Task {
                 if query.isEmpty {
@@ -340,5 +362,63 @@ final class SearchEngine: ListDataSource {
         var copy = item
         copy.id = "\(extensionID)/\(item.id)"
         return copy
+    }
+}
+
+/// Keeps a decision across progressive snapshots with the same candidate IDs. New cards
+/// supersede an outstanding request. Ordinary rows and updated card contents always stay live.
+private final class SearchCardRouting {
+    let decisions: CardDecisionService
+    let query: String
+    let output: AsyncStream<ListSnapshot>.Continuation
+    private(set) var pending: Task<Void, Never>?
+    private var candidates: Set<String> = []
+    private var snapshot = ListSnapshot(sections: [], isLoading: false)
+    private var order: [String]?
+
+    init(decisions: CardDecisionService, query: String, output: AsyncStream<ListSnapshot>.Continuation) {
+        self.decisions = decisions
+        self.query = query
+        self.output = output
+    }
+
+    func update(_ snapshot: ListSnapshot) {
+        self.snapshot = snapshot
+        let cards = snapshot.sections.flatMap(\.items).filter { $0.card != nil }
+        let optional = cards.filter { !$0.isDirectAnswer }
+        let ids = Set(optional.map(\.id))
+        if ids != candidates {
+            pending?.cancel()
+            pending = nil
+            candidates = ids
+            order = nil
+            if !optional.isEmpty {
+                let choices = optional.map { CardDecisionService.Candidate(id: $0.id, title: $0.decisionTitle) }
+                pending = Task {
+                    let ids = await decisions.order(for: .search, text: query, candidates: choices)
+                    guard !Task.isCancelled else { return }
+                    order = ids
+                    pending = nil
+                    publish()
+                }
+            }
+        }
+        publish()
+    }
+
+    private func publish() {
+        // nil after a failed decision restores the latest local ranking, including non-card rows.
+        guard let ids = pending == nil ? order : [] else {
+            output.yield(snapshot)
+            return
+        }
+        let cards = snapshot.sections.flatMap(\.items).filter { $0.card != nil }
+        let byID = Dictionary(cards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var ordered = (cards.filter(\.isDirectAnswer) + ids.compactMap { byID[$0] }).makeIterator()
+        let sections: [ResultSection] = snapshot.sections.compactMap { section in
+            let items = section.items.compactMap { $0.card == nil ? $0 : ordered.next() }
+            return items.isEmpty ? nil : ResultSection(id: section.id, title: section.title, items: items)
+        }
+        output.yield(ListSnapshot(sections: sections, isLoading: pending != nil || snapshot.isLoading))
     }
 }

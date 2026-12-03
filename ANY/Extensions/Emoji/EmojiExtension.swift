@@ -17,6 +17,21 @@ final class EmojiExtension: ANYExtension {
 
     func activate(context: ExtensionContext) {
         let library = library
+        context.capabilities.register(selectionTool: SelectionTool(id: "glyph", manifest: manifest, score: 1) { query in
+            let glyph = query.text
+            guard glyph.count == 1, glyph.unicodeScalars.contains(where: { $0.properties.isEmoji }) else { return [] }
+            let identity = EmojiText.identity(glyph)
+            let catalog = await EmojiCatalog.shared.value
+            guard let entry = catalog.entry(glyph) ?? catalog.entries.first(where: { $0.identity == identity }) else { return [] }
+            var actions = [ItemAction.copy(glyph, title: "复制表情"), .copy(entry.name, title: "复制名称")]
+            if entry.supportsSkinTone {
+                actions.append(ItemAction("选择肤色", systemImage: "person") { _ in
+                    .push(.list(EmojiSkinToneList(entry: entry)))
+                })
+            }
+            return [ResultItem(id: entry.id, title: entry.name, subtitle: entry.englishName,
+                               icon: .emoji(glyph), actions: actions)]
+        })
         context.capabilities.register(command: CommandDescriptor(
             id: "search",
             title: manifest.title,

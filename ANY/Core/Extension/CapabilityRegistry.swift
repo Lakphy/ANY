@@ -144,17 +144,15 @@ final class CapabilityRegistry {
         commands.first { $0.qualifiedID == qualifiedID }
     }
 
-    struct MatchedSelectionTool {
-        let tool: SelectionTool
-        let score: Double
-    }
-
-    /// Selection tools applicable to `selection`, ranked from highest relevance to lowest.
-    func matchingSelectionTools(for selection: TextSelection) -> [MatchedSelectionTool] {
-        selectionTools
-            .map { MatchedSelectionTool(tool: $0.tool, score: $0.tool.relevance(selection)) }
-            .filter { $0.score > 0 }
-            .sorted { $0.score > $1.score }
+    func matchingSelectionTools(for selection: TextSelection) async -> [SelectionTool.Match] {
+        var matches: [SelectionTool.Match] = []
+        for registered in selectionTools {
+            guard !Task.isCancelled else { return [] }
+            if let match = await registered.tool.match(registered.qualifiedID, selection) {
+                matches.append(match)
+            }
+        }
+        return matches.sorted { $0.score > $1.score }
     }
 
     /// Routes `any://commands/<extID>/<cmdID>` and `any://extensions/<extID>/<path>` URLs.
@@ -213,6 +211,17 @@ struct ExtensionCapabilityRegistrar {
 
     func register(instantProvider: InstantAnswerProvider) {
         registry.register(instantProvider: instantProvider, for: extensionID)
+    }
+
+    /// Registers a locally recognized answer for both root search and the selection popup.
+    func registerCardProvider(
+        id: String, manifest: ExtensionManifest, selectionScore: Double = 1,
+        canHandle: (@MainActor (SearchQuery) -> Bool)? = nil,
+        items: @escaping @MainActor (SearchQuery) async -> [ResultItem]
+    ) {
+        register(instantProvider: InstantAnswerProvider(id: id, mode: .fast, canHandle: canHandle, items: items))
+        register(selectionTool: SelectionTool(id: id, manifest: manifest, score: selectionScore,
+                                             canHandle: canHandle, items: items))
     }
 
     func register(fallbackProvider: FallbackProvider) {

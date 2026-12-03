@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import ANY
 
@@ -25,6 +26,19 @@ struct CurrencyTests {
         #expect(Set(CurrencyQuery.codes).count == CurrencyQuery.codes.count)
     }
 
+    @Test func wonAmountsAndGrouping() throws {
+        for text in ["₩30,000", "￦３０，０００", "KRW 30,000", "30,000원", "30,000 韩元", "30,000₩"] {
+            let parsed = try #require(CurrencyQuery.parse(text))
+            #expect(parsed.source == "KRW" && parsed.amount == 30000)
+            #expect(!parsed.isUnitRate && parsed.target == nil)
+        }
+        #expect(CurrencyQuery.parse("-₩30,000.50/CNY") == CurrencyQuery.parse("-30000.50 KRW/CNY"))
+        #expect(CurrencyQuery.parse("₩-30,000")?.amount == -30000)
+        for text in ["₩", "₩30,00", "₩30,,000", "30,000", "₩30,000USD", "₩30,000 shipping", "₩30,000/", "-₩-30,000"] {
+            #expect(CurrencyQuery.parse(text) == nil)
+        }
+    }
+
     @Test func rootSearchReturnsCurrencyCard() async {
         let services = makeIsolatedServices()
         let host = SpyExtensionHost()
@@ -35,13 +49,47 @@ struct CurrencyTests {
         registry.activateEnabled(host: host)
         let engine = SearchEngine(capabilities: services.capabilities, commands: services.commands,
                                   usage: UsageStore(defaults: services.defaults))
-        for text in ["123USD", "USD/CNY"] {
+        for text in ["123USD", "USD/CNY", "₩30,000"] {
             let first = await engine.sections(for: SearchQuery(raw: text)).first?.items.first
             #expect(first?.id == "currency/conversion" && first?.card != nil && first?.isInteractive == true)
         }
         #expect(await engine.sections(for: SearchQuery(raw: "12/3")).first?.items.first?.id == "calculator/result")
         registry.deactivateAll()
         #expect(await engine.sections(for: SearchQuery(raw: "123USD")).isEmpty)
+    }
+
+    @Test(arguments: [("100USD", "700.00 CNY"), ("₩30,000", "150.00 CNY")])
+    func selectedAmountRendersAndPublishesItsConversion(text: String, expected: String) async throws {
+        let services = makeIsolatedServices()
+        let storage = services.storage(for: "currency")
+        storage.set("CNY", forKey: "targetCurrency")
+        storage.set(RateTable(source: .hourly, published: .now, rates: ["USD": 1, "CNY": 7, "KRW": 1400]),
+                    forKey: RateSource.hourly.rawValue)
+        let host = SpyExtensionHost()
+        CurrencyExtension(storage: storage).activate(context: ExtensionContext(
+            extensionID: "currency", services: services, host: host
+        ))
+        let selection = TextSelection(text: text, bounds: nil)
+        let match = try #require(await services.capabilities.matchingSelectionTools(for: selection).first)
+        if text == "₩30,000" { #expect(match.decisionTitle?.contains("30000 KRW") == true) }
+        let session = match.makeSession(SelectionContext(selection: selection, host: host))
+
+        // Render at popup width without taking keyboard focus or using the system pasteboard.
+        let frame = NSRect(x: -10000, y: -10000, width: SelectionPopupLayout.width, height: 240)
+        let panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel],
+                            backing: .buffered, defer: false)
+        panel.contentView = NSHostingView(rootView: session.content.environment(\.locale, Locale(identifier: "en_US")))
+        panel.orderBack(nil)
+        defer {
+            panel.orderOut(nil)
+            panel.contentView = nil
+        }
+        let deadline = ContinuousClock.now + .seconds(3)
+        while session.copyableText == nil, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(session.copyableText == expected)
+        #expect(session.actions.prefix(2).map(\.title) == ["复制结果", "粘贴到当前应用"])
     }
 
     @Test func providerPayloadsAndCrossRates() throws {

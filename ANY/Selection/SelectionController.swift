@@ -3,16 +3,18 @@ import OSLog
 
 /// Decides what the launcher's hotkey opens: the selection popup beside text selected in the
 /// frontmost app, or the launcher when nothing is selected. Its tools come from `CapabilityRegistry`,
-/// filtered and ranked by each tool's `relevance(selection)`.
+/// filtered and ranked using the selected text.
 final class SelectionController {
     private let settings: AppSettings
+    private let decisions: CardDecisionService
     private let capabilities: CapabilityRegistry
     private let popup = SelectionPopupController()
     private var readTask: Task<Void, Never>?
     private static let maxLength = 5000
     private static let log = Logger(subsystem: "com.lakphy.any", category: "selection")
 
-    init(settings: AppSettings, capabilities: CapabilityRegistry, host: any ExtensionHost) {
+    init(settings: AppSettings, capabilities: CapabilityRegistry, decisions: CardDecisionService, host: any ExtensionHost) {
+        self.decisions = decisions
         self.settings = settings
         self.capabilities = capabilities
         popup.host = host
@@ -26,6 +28,7 @@ final class SelectionController {
     /// Shows the popup when text is selected in the frontmost app, and calls `otherwise` (opening
     /// the launcher) when nothing is, or the check isn't possible.
     func handleHotKey(otherwise: @escaping () -> Void) {
+        readTask?.cancel()
         let hasRegisteredTools = !capabilities.selectionTools.isEmpty
         let wantsSelection = settings.hotKeyUsesSelection && hasRegisteredTools
         let hasAccess = SelectionReader.hasAccess(prompt: false)
@@ -37,7 +40,6 @@ final class SelectionController {
         }
 
         let shown = popup.selection
-        readTask?.cancel()
         let result = SelectionReader.accessibilitySelection()
         Self.log.info("frontmost=\(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "-", privacy: .public) result=\(String(describing: result), privacy: .public)")
         switch result {
@@ -46,7 +48,8 @@ final class SelectionController {
             if truncated(selection) == shown {
                 popup.close()
             } else {
-                presentOrFallback(selection, otherwise: otherwise)
+                popup.close(animated: false)
+                present(selection)
             }
         case .empty:
             popup.close()
@@ -55,35 +58,29 @@ final class SelectionController {
             // A synthesized ⌘C has to reach the app, not the popup.
             popup.close(animated: false)
             readTask = Task {
-                guard let text = await SelectionReader.copySelection() else {
+                let copied = await SelectionReader.copySelection()
+                guard !Task.isCancelled else { return }
+                guard let text = copied else {
                     Self.log.info("copy fallback: nothing copied")
                     otherwise()
                     return
                 }
                 let selection = TextSelection(text: text, bounds: nil)
                 guard truncated(selection) != shown else { return }
-                presentOrFallback(selection, otherwise: otherwise)
+                present(selection)
             }
         }
     }
 
-    private func presentOrFallback(_ raw: TextSelection, otherwise: () -> Void) {
+    private func present(_ raw: TextSelection) {
         let selection = truncated(raw)
-        let matched = capabilities.matchingSelectionTools(for: selection)
-        guard !matched.isEmpty else {
-            otherwise()
-            return
-        }
-        // If a specialized tool strongly matches (e.g. Calculator on a math expression), lead with it;
-        // otherwise keep the user's last-used tool.
-        let preferredToolID: String?
-        if let top = matched.first, top.score > 0.5 {
-            preferredToolID = top.tool.id
-        } else {
-            preferredToolID = popup.lastToolID
-        }
         let anchor = Self.anchor(for: selection.bounds, pointer: NSEvent.mouseLocation)
-        popup.show(selection, tools: matched.map(\.tool), toolID: preferredToolID, near: anchor)
+        popup.show(selection, near: anchor, toolID: popup.lastToolID) { [capabilities] in
+            await capabilities.matchingSelectionTools(for: selection)
+        } decide: { [decisions] matches in
+            guard decisions.isEnabled(for: .selection) else { return nil }
+            return await decisions.selectionTools(for: selection.text, matches: matches)
+        }
     }
 
     private func truncated(_ selection: TextSelection) -> TextSelection {

@@ -2,7 +2,7 @@ import SwiftUI
 
 final class WorldClockExtension: ANYExtension {
     let manifest = ExtensionManifest(
-        id: "world-clock", title: "世界时钟", subtitle: "按城市、UTC 时差或时区编码查看当地时间",
+        id: "world-clock", title: "世界时钟", subtitle: "换算本地时间，或按城市、时区查看当地时间",
         icon: .symbol("globe")
     )
 
@@ -11,14 +11,18 @@ final class WorldClockExtension: ANYExtension {
         context.capabilities.register(command: CommandDescriptor(
             id: "open", title: manifest.title, subtitle: manifest.subtitle, icon: manifest.icon,
             keywords: ["world clock", "timezone", "时区", "世界时间"],
-            defaultAlias: "tz", argument: CommandArgument(placeholder: "城市或时区"),
+            defaultAlias: "tz", argument: CommandArgument(placeholder: "时间、城市或时区"),
             actionTitle: "浏览世界时钟"
         ) { invocation in
             .push(.list(WorldClockDataSource(initialQuery: invocation.argument ?? "")))
         })
 
         let capabilities = context.services.capabilities
-        context.capabilities.register(instantProvider: InstantAnswerProvider(id: "time", mode: .fast) { query in
+        context.capabilities.registerCardProvider(id: "convert-time", manifest: manifest, selectionScore: 1.1) { query in
+            guard let time = LocalClockTime.extract(query.text) else { return [] }
+            return [Self.conversionItem(time, catalog: await catalog.value)]
+        }
+        context.capabilities.registerCardProvider(id: "time", manifest: manifest) { query in
             let value = await catalog.value
             // When the city overview is active it owns bare city names. Offsets, abbreviations,
             // IANA ids, and the tz page keep this clock. Disabling that extension restores these cards.
@@ -27,7 +31,8 @@ final class WorldClockExtension: ANYExtension {
             let places = value.matches(query.text, browsing: false)
             return places.enumerated().map { index, place in
                 ResultItem(
-                    id: place.id, title: place.name, subtitle: place.detail, icon: self.manifest.icon,
+                    id: place.id, title: place.name, decisionTitle: "\(place.name) · \(place.detail)",
+                    subtitle: place.detail, icon: self.manifest.icon,
                     kind: .instant(score: SearchEngine.strongInstantScore + 10 - Double(index)),
                     actions: [
                         place.copyTime,
@@ -38,7 +43,22 @@ final class WorldClockExtension: ANYExtension {
                     card: AnyView(WorldClockCard(place: place)), allowsTextSelection: true
                 )
             }
-        })
+        }
+    }
+
+    static func conversionItem(_ time: LocalClockTime, catalog: WorldClockCatalog) -> ResultItem {
+        let conversion = ClockConversion(time: time, catalog: catalog)
+        var item = ResultItem(
+            id: "convert-time", title: "世界时钟", decisionTitle: "将本地时间 \(time.label) 换算为全球时区",
+            subtitle: time.label, icon: .symbol("globe"), kind: .instant(score: time.isStandalone ? 1500 : 110),
+            actions: [ItemAction("复制换算时间", systemImage: "doc.on.doc") { context in
+                guard let text = conversion.copyText else { return .keepOpen }
+                return await ItemAction.copy(text).handler(context)
+            }],
+            card: AnyView(ClockConversionCard(conversion: conversion)), isInteractive: true
+        )
+        item.isDirectAnswer = time.isStandalone
+        return item
     }
 }
 
@@ -126,7 +146,7 @@ private extension ClockPlace {
 final class WorldClockDataSource: ListDataSource {
     let title = "世界时钟"
     let icon = ItemIcon.symbol("globe")
-    let searchPlaceholder = "搜索城市或时区，如 北京、UTC+8、NYC…"
+    let searchPlaceholder = "输入时间、城市或时区，如 16:45、北京、UTC+8…"
     let showsDetail = true
     let initialQuery: String
     private var browseCities = false
@@ -137,6 +157,9 @@ final class WorldClockDataSource: ListDataSource {
 
     func sections(for query: SearchQuery) async -> [ResultSection] {
         let catalog = await WorldClockCatalog.shared.value
+        if let time = LocalClockTime.extract(query.text) {
+            return [ResultSection(id: "conversion", title: nil, items: [WorldClockExtension.conversionItem(time, catalog: catalog)])]
+        }
         let places = query.isEmpty && browseCities ? catalog.cities : catalog.matches(query.text, browsing: true)
         guard !places.isEmpty else { return [] }
         let items = places.map { place in

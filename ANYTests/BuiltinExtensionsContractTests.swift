@@ -55,6 +55,56 @@ struct BuiltinExtensionsContractTests {
         #expect(services.capabilities.selectionTools.isEmpty)
     }
 
+    @Test("Selection cards rank specific answers ahead of translation and follow enabled extensions")
+    func selectionCardRouting() async throws {
+        let services = makeIsolatedServices()
+        let registry = ExtensionRegistry(services: services)
+        let host = SpyExtensionHost()
+        let modules: [any ANYExtension] = [
+            CurrencyExtension(storage: services.storage(for: "currency")), FlightExtension(),
+            WeatherExtension(storage: services.storage(for: "weather")), CityExtension(), WorldClockExtension(),
+            ColorConversionExtension(), CalculatorExtension(storage: services.storage(for: "calculator")),
+            EmojiExtension(storage: services.storage(for: "emoji")),
+            TranslateExtension(storage: services.storage(for: "translate")),
+            WebSearchExtension(storage: services.storage(for: "web-search")),
+        ]
+        modules.forEach(registry.register)
+        registry.activateEnabled(host: host)
+        defer { registry.deactivateAll() }
+
+        func matches(_ text: String) async -> [SelectionTool.Match] {
+            await services.capabilities.matchingSelectionTools(for: TextSelection(text: text, bounds: nil))
+        }
+        for (text, id) in [
+            (" 100USD ", "currency/convert"), ("USD/CNY", "currency/convert"), ("₩30,000", "currency/convert"),
+            ("#FF6363", "color-conversion/convert"), ("BA1444", "flight/status"),
+            ("北京天气", "weather/forecast"), ("北京", "city/overview"),
+            ("UTC+05:45", "world-clock/time"), ("sin(x)", "calculator/plot"),
+            ("10ft in m", "calculator/calculator"), ("👍🏽", "emoji/glyph"),
+            ("github.com", "web-search/url"),
+        ] {
+            let ids = await matches(text).map(\.id)
+            #expect(ids.first == id)
+            #expect(ids.contains("translate/translate"))
+        }
+
+        let prose = "The total is 100USD including delivery."
+        let general = await matches(prose)
+        #expect(general.map(\.id) == ["translate/translate", "web-search/engines"])
+        let web = try #require(general.last)
+        let session = web.makeSession(SelectionContext(selection: TextSelection(text: prose, bounds: nil), host: host))
+        #expect(session.actions.first?.title == "在 Google 中搜索")
+        #expect(session.moveSelection(by: 1))
+        #expect(session.actions.first?.title == "在 Bing 中搜索")
+
+        registry.setEnabled(false, for: "currency")
+        #expect(await matches("100USD").first?.id == "translate/translate")
+        registry.setEnabled(false, for: "city")
+        #expect(await matches("北京").first?.id == "world-clock/time")
+        registry.setEnabled(true, for: "currency")
+        #expect(await matches("100USD").first?.id == "currency/convert")
+    }
+
     @Test("CalculatorExtension evaluates expressions, plots functions, and only claims math selections")
     func calculatorCapabilities() async {
         let services = makeIsolatedServices()
@@ -72,10 +122,10 @@ struct BuiltinExtensionsContractTests {
         #expect(plot.first?.items.first?.id == "calculator/plot")
 
         // Selection relevance: matches math, ignores plain words
-        let mathMatch = services.capabilities.matchingSelectionTools(for: TextSelection(text: "128 * 64", bounds: nil))
+        let mathMatch = await services.capabilities.matchingSelectionTools(for: TextSelection(text: "128 * 64", bounds: nil))
         #expect(mathMatch.count == 1 && mathMatch[0].score > 0.5)
 
-        let textMatch = services.capabilities.matchingSelectionTools(for: TextSelection(text: "hello world", bounds: nil))
+        let textMatch = await services.capabilities.matchingSelectionTools(for: TextSelection(text: "hello world", bounds: nil))
         #expect(textMatch.isEmpty)
     }
 

@@ -41,10 +41,10 @@ final class ClipboardExtension: ANYExtension {
             return .push(.list(ClipboardHistoryDataSource(history: history, initialQuery: invocation.argument ?? "")))
         })
 
-        context.capabilities.register(instantProvider: InstantAnswerProvider(id: "hit", mode: .fast) { [weak self] query in
+        context.capabilities.registerCardProvider(id: "hit", manifest: manifest, selectionScore: 0.2) { [weak self] query in
             guard let self, let history = self.history, let hit = self.bestMatch(for: query, in: history) else { return [] }
             return [self.hitItem(for: hit, query: query.text, history: history)]
-        })
+        }
     }
 
     func deactivate() {

@@ -84,6 +84,7 @@ final class TranslateExtension: ANYExtension {
             id: manifest.id,
             title: "翻译",
             symbol: "translate",
+            alwaysAvailable: true,
             relevance: { _ in 0.5 }
         ) { selectionContext in
             TranslationSelectionSession(ext: self, context: selectionContext)

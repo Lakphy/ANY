@@ -10,14 +10,14 @@ final class ColorConversionExtension: ANYExtension {
     )
 
     func activate(context: ExtensionContext) {
-        context.capabilities.register(instantProvider: InstantAnswerProvider(
+        context.capabilities.registerCardProvider(
             id: "convert",
-            mode: .fast,
+            manifest: manifest,
             canHandle: { ColorConversion.canHandle($0) }
         ) { query in
             guard let color = ColorConversion.parse(query.text) else { return [] }
             return [Self.item(for: color)]
-        })
+        }
     }
 
     func makeSettingsView(context: SettingsContext) -> AnyView? {

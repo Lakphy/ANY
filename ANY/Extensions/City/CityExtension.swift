@@ -14,12 +14,13 @@ final class CityExtension: ANYExtension {
 
     func activate(context: ExtensionContext) {
         let weather = self.weather
-        context.capabilities.register(instantProvider: InstantAnswerProvider(id: "overview", mode: .fast) { query in
+        context.capabilities.registerCardProvider(id: "overview", manifest: manifest) { query in
             guard let match = await WorldClockCatalog.shared.value.cityMatches(named: query.text) else { return [] }
             let overview = CityOverview.make(best: match.best, others: match.others)
             return [ResultItem(
                 id: "overview/\(overview.geonamesID)",
                 title: overview.name,
+                decisionTitle: overview.name,
                 subtitle: overview.identityLine,
                 icon: self.manifest.icon,
                 kind: .instant(score: SearchEngine.strongInstantScore + 20),
@@ -35,6 +36,6 @@ final class CityExtension: ANYExtension {
                 card: AnyView(CityOverviewCard(overview: overview, weather: weather).id(overview.geonamesID)),
                 allowsTextSelection: true
             )]
-        })
+        }
     }
 }

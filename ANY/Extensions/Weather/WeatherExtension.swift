@@ -25,7 +25,7 @@ final class WeatherExtension: ANYExtension {
         ) { _ in
             .setQuery("天气 ")
         })
-        context.capabilities.register(instantProvider: InstantAnswerProvider(id: "forecast", mode: .fast) { [self] query in
+        context.capabilities.registerCardProvider(id: "forecast", manifest: manifest) { [self] query in
             guard let parsed = WeatherQuery.parse(query.text) else { return [] }
             return [ResultItem(
                 id: "forecast",
@@ -40,7 +40,7 @@ final class WeatherExtension: ANYExtension {
                 card: AnyView(WeatherCard(query: parsed, preference: preference, service: service).id(parsed)),
                 isInteractive: true
             )]
-        })
+        }
     }
 
     func makeSettingsView(context: SettingsContext) -> AnyView? {

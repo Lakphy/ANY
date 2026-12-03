@@ -30,9 +30,10 @@ final class SelectionPopupModel {
     }
 
     fileprivate(set) var selection: TextSelection?
-    fileprivate(set) var tools: [SelectionTool] = []
+    fileprivate(set) var tools: [SelectionTool.Match] = []
     fileprivate(set) var toolID: String?
     fileprivate(set) var session: (any SelectionSession)?
+    fileprivate(set) var isLoading = false
     fileprivate(set) var isPresented = false
     fileprivate(set) var placement = Placement.below
     /// Where the glass scales from: the start of the selection.
@@ -46,7 +47,7 @@ final class SelectionPopupModel {
     @ObservationIgnored fileprivate var onPerform: ((ItemAction) -> Void)?
     @ObservationIgnored fileprivate var onClose: (() -> Void)?
 
-    var tool: SelectionTool? { tools.first { $0.id == toolID } }
+    var tool: SelectionTool.Match? { tools.first { $0.id == toolID } }
 
     func reportHeight(_ height: CGFloat) { onHeightChange?(height) }
     func selectTool(_ id: String) { onSelectTool?(id) }
@@ -66,6 +67,7 @@ final class SelectionPopupController: NSObject, NSWindowDelegate {
     private var keyMonitor: Any?
     private var isClosing = false
     private var closeTask: Task<Void, Never>?
+    private var loadTask: Task<Void, Never>?
     private var resizeTask: Task<Void, Never>?
     /// Set while ANY moves or resizes the panel, so only the user's drags count as moving it.
     private var isPositioning = false
@@ -97,17 +99,17 @@ final class SelectionPopupController: NSObject, NSWindowDelegate {
 
     // MARK: - Presenting
 
-    func show(_ selection: TextSelection, tools: [SelectionTool], toolID: String?, near anchor: NSRect) {
-        guard !tools.isEmpty else { return }
+    func show(_ selection: TextSelection, near anchor: NSRect, toolID: String?,
+              matches: @escaping () async -> [SelectionTool.Match],
+              decide: @escaping ([SelectionTool.Match]) async -> [SelectionTool.Match]?) {
         close(animated: false)
         closeTask?.cancel()
         resizeTask?.cancel()
         isClosing = false
 
         model.selection = selection
-        model.tools = tools
         model.isPinned = false
-        startSession(tools.first { $0.id == toolID } ?? tools[0])
+        model.isLoading = true
         place(near: anchor)
 
         var transaction = Transaction()
@@ -123,19 +125,45 @@ final class SelectionPopupController: NSObject, NSWindowDelegate {
         panel.makeKeyAndOrderFront(nil)
         installKeyMonitor()
 
-        Task {
+        loadTask = Task {
+            guard !Task.isCancelled, isVisible else { return }
             withAnimation(.spring(duration: 0.34, bounce: 0.2)) { model.isPresented = true }
+
+            let local = await matches()
+            guard !Task.isCancelled else { return }
+            let ranked = local.count > 1 ? await decide(local) : nil
+            guard !Task.isCancelled, isVisible else { return }
+
+            if let ranked, !ranked.isEmpty {
+                model.tools = ranked
+                startSession(ranked[0])
+            } else {
+                model.tools = local
+                let preferred = local.first { $0.id == toolID && $0.score == local.first?.score }
+                if let tool = preferred ?? local.first { startSession(tool) }
+            }
+            model.isLoading = false
+            loadTask = nil
         }
     }
 
     func close(animated: Bool = true) {
-        guard panel.isVisible, !isClosing else { return }
-        removeKeyMonitor()
-        model.session?.end()
+        loadTask?.cancel()
+        loadTask = nil
+        guard panel.isVisible else { clearSession(); return }
+        if isClosing {
+            guard !animated else { return }
+            closeTask?.cancel()
+            isClosing = false
+        } else {
+            removeKeyMonitor()
+            model.session?.end()
+        }
 
         guard animated else {
             panel.orderOut(nil)
             model.isPresented = false
+            clearSession()
             return
         }
         isClosing = true
@@ -147,13 +175,22 @@ final class SelectionPopupController: NSObject, NSWindowDelegate {
                 context.timingFunction = CAMediaTimingFunction(name: .easeIn)
                 panel.animator().alphaValue = 0
             }
-            guard isClosing else { return }
+            guard !Task.isCancelled, isClosing else { return }
             isClosing = false
             panel.orderOut(nil)
+            clearSession()
         }
     }
 
-    private func startSession(_ tool: SelectionTool) {
+    private func clearSession() {
+        model.isLoading = false
+        model.session = nil
+        model.tools = []
+        model.selection = nil
+        model.toolID = nil
+    }
+
+    private func startSession(_ tool: SelectionTool.Match) {
         guard let selection = model.selection else { return }
         model.session?.end()
         model.toolID = tool.id
@@ -167,10 +204,13 @@ final class SelectionPopupController: NSObject, NSWindowDelegate {
     }
 
     private func perform(_ action: ItemAction) {
-        guard let selection = model.selection else { return }
+        guard let selection = model.selection, let session = model.session else { return }
         let context = ActionContext(query: selection.text, host: popupHost)
         Task {
-            switch await action.handler(context) {
+            guard isVisible, model.session === session else { return }
+            let outcome = await action.handler(context)
+            guard isVisible, model.session === session else { return }
+            switch outcome {
             case .dismiss:
                 close()
             case .push(let page):

@@ -123,6 +123,34 @@ nonisolated struct WorldClockCatalog: Sendable {
         instantNames = instantIndex
     }
 
+    /// Use offsets at the input instant so a city moves with its own daylight-saving rules.
+    func regionsByOffset(at date: Date) -> [Int: [String]] {
+        var byZone: [String: Int] = [:]
+        var regions: [Int: [String]] = [:]
+        for zone in zones {
+            let offset = zone.zone.secondsFromGMT(for: date)
+            byZone[zone.zone.identifier] = offset
+            if regions[offset] == nil { regions[offset] = [] }
+        }
+        // These cities share one offset but users commonly look for each by name.
+        let featured = ["Beijing", "Shanghai", "Singapore", "Tokyo", "London", "Paris", "New York City", "Los Angeles"]
+        var shown: [Int: Set<String>] = [:]
+        func add(_ city: ClockPlace) {
+            guard let offset = byZone[city.zone.identifier], (regions[offset]?.count ?? 0) < 4,
+                  shown[offset, default: []].insert(city.name).inserted else { return }
+            regions[offset, default: []].append(city.name)
+        }
+        for name in featured {
+            if let city = cities.first(where: { $0.englishName == name }) { add(city) }
+        }
+        for city in cities where city.isCapital { add(city) }
+        for city in cities { add(city) }
+        for zone in zones where regions[byZone[zone.zone.identifier] ?? 0]?.isEmpty == true {
+            if !zone.zone.identifier.hasPrefix("Etc/") { add(zone) }
+        }
+        return regions
+    }
+
     func matches(_ input: String, browsing: Bool, at date: Date = .now) -> [ClockPlace] {
         let query = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return browsing ? zones : [] }

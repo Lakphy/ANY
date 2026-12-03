@@ -24,6 +24,11 @@ struct ResultItem: Identifiable {
 
     var id: String
     var title: String
+    /// Optional public label for the decision API when an opaque ID needs context. Display
+    /// titles may contain clipboard contents or translations, so they are never sent implicitly.
+    var decisionTitle: String?
+    /// An explicit input format opens this card before optional model recommendations.
+    var isDirectAnswer = false
     var subtitle: String?
     var icon: ItemIcon
     var accessory: String?
@@ -43,6 +48,7 @@ struct ResultItem: Identifiable {
     init(
         id: String,
         title: String,
+        decisionTitle: String? = nil,
         subtitle: String? = nil,
         icon: ItemIcon,
         accessory: String? = nil,
@@ -55,6 +61,7 @@ struct ResultItem: Identifiable {
     ) {
         self.id = id
         self.title = title
+        self.decisionTitle = decisionTitle
         self.subtitle = subtitle
         self.icon = icon
         self.accessory = accessory

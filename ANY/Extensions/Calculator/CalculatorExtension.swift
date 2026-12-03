@@ -44,6 +44,10 @@ final class CalculatorExtension: ANYExtension {
         context.capabilities.register(instantProvider: InstantAnswerProvider(id: "eval", mode: .fast) { [weak self] query in
             self?.evaluate(query: query) ?? []
         })
+        context.capabilities.register(selectionTool: SelectionTool(id: "plot", manifest: manifest, score: 1) { [self] query in
+            guard let function = ExpressionEvaluator.functionOfX(query.text) else { return [] }
+            return [plotItem(for: function)]
+        })
         context.capabilities.register(selectionTool: SelectionTool(
             id: "calculator",
             title: "计算",

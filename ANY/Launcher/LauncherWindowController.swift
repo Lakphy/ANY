@@ -203,6 +203,7 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
     }
 
     private func finishHiding() {
+        model.cancelSearch()
         panel.alphaValue = 1
         panel.orderOut(nil)
         ScaleAnimation.reset(hostingView)

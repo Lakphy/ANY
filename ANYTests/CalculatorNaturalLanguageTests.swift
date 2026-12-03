@@ -177,16 +177,16 @@ struct CalculatorNaturalLanguageTests {
         let travel = await engine.sections(for: SearchQuery(raw: "time from paris to lyon")).flatMap(\.items).map(\.id)
         #expect(!travel.contains("calculator/result"))
 
-        let selection = services.capabilities.matchingSelectionTools(for: TextSelection(text: "10ft in m", bounds: nil))
+        let selection = await services.capabilities.matchingSelectionTools(for: TextSelection(text: "10ft in m", bounds: nil))
         #expect(selection.count == 1 && selection[0].score > 0.5)
-        let words = services.capabilities.matchingSelectionTools(for: TextSelection(text: "hello world", bounds: nil))
+        let words = await services.capabilities.matchingSelectionTools(for: TextSelection(text: "hello world", bounds: nil))
         #expect(words.isEmpty)
 
         for word in ["today", "now", "time", "tomorrow", "yesterday"] {
-            let match = services.capabilities.matchingSelectionTools(for: TextSelection(text: word, bounds: nil))
+            let match = await services.capabilities.matchingSelectionTools(for: TextSelection(text: word, bounds: nil))
             #expect(match.count == 1 && match[0].score <= 0.5)
         }
-        let workday = services.capabilities.matchingSelectionTools(for: TextSelection(text: "9 to 5", bounds: nil))
+        let workday = await services.capabilities.matchingSelectionTools(for: TextSelection(text: "9 to 5", bounds: nil))
         #expect(workday.isEmpty)
     }
 }

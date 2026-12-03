@@ -31,12 +31,13 @@ final class CurrencyExtension: ANYExtension {
                 return .setQuery("USD/EUR")
             }
         })
-        context.capabilities.register(instantProvider: InstantAnswerProvider(id: "convert", mode: .fast) { [self] query in
+        context.capabilities.registerCardProvider(id: "convert", manifest: manifest) { [self] query in
             guard let parsed = CurrencyQuery.parse(query.text) else { return [] }
             let card = CurrencyCard(query: parsed, preference: preference, service: service)
             return [ResultItem(
                 id: "conversion",
                 title: manifest.title,
+                decisionTitle: "汇率转换 · \(parsed.amount) \(parsed.source) → \(parsed.target ?? "默认币种")",
                 icon: manifest.icon,
                 kind: .instant(score: 1000),
                 actions: [ItemAction("设置默认币种", systemImage: "gearshape") { context in
@@ -46,7 +47,7 @@ final class CurrencyExtension: ANYExtension {
                 card: AnyView(card.id(parsed)),
                 isInteractive: true
             )]
-        })
+        }
     }
 
     func makeSettingsView(context: SettingsContext) -> AnyView? {
