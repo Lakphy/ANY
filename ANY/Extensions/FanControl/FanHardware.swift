@@ -14,7 +14,6 @@ nonisolated struct FanReading: Identifiable, Equatable, Sendable {
     }
 
     var canSetSpeed: Bool { limits != nil && target != nil && [0, 1, 3].contains(mode) }
-    var isManual: Bool { mode == 1 }
 }
 
 nonisolated enum FanControlError: LocalizedError {
@@ -43,13 +42,13 @@ nonisolated protocol FanSMC {
 
 extension AppleSMC: FanSMC {}
 
-nonisolated struct FanHardware {
+nonisolated final class FanHardware {
     static let sessionDuration: Duration = .seconds(300)
 
     private let smc: any FanSMC
 
     init(smc: any FanSMC) { self.smc = smc }
-    init() throws { self.init(smc: try AppleSMC()) }
+    convenience init() throws { self.init(smc: try AppleSMC()) }
 
     func readings() throws -> [FanReading] {
         try fanIndices().map { index in
@@ -66,54 +65,76 @@ nonisolated struct FanHardware {
         }
     }
 
-    func runManual(fan index: Int, rpm: Int, checkSession: () throws -> Void) throws {
+    // Only the helper's serial worker mutates a hardware session.
+    private struct Target {
+        let mode: AppleSMC.Key
+        let key: AppleSMC.Key
+        let rpm: Int
+    }
+    private var targets: [Int: Target] = [:]
+    private var ownedDiagnostic: AppleSMC.Key?
+
+    var hasManualTargets: Bool { !targets.isEmpty }
+
+    func setTarget(fan index: Int, rpm: Int, checkSession: () throws -> Void) throws {
         let fans = try readings()
         guard let fan = fans.first(where: { $0.id == index }), fan.canSetSpeed, let limits = fan.limits,
               let mode = try modeKey(index) else { throw FanControlError.unsupported }
         guard limits.contains(rpm) else { throw FanControlError.outOfRange }
 
         let target = try smc.key(fanKey(index, "Tg"))
-        // Verify the wire formats before enabling manual mode.
         _ = try AppleSMC.encode(rpm, key: target)
-        _ = try AppleSMC.encode(0, key: mode)
+        _ = try AppleSMC.encode(1, key: mode)
         let diagnostic = try smc.optionalKey("Ftst")
-        guard !fans.contains(where: { $0.mode == 1 || $0.mode == 2 }),
-              try (diagnostic.map(smc.read) ?? 0) == 0 else {
+        guard !fans.contains(where: { targets[$0.id] == nil && ($0.mode == 1 || $0.mode == 2) }),
+              try ownedDiagnostic != nil || (diagnostic.map(smc.read) ?? 0) == 0 else {
             throw FanControlError.alreadyManual
         }
         try checkSession()
-
-        var manualEnabled = false
-        var diagnosticEnabled = false
-        let result = Result {
-            do {
-                try smc.write(1, to: mode)
-                manualEnabled = true
-            } catch SMCError.firmware(_, 0x82) where diagnostic != nil {
-                // Some firmware waits for thermalmonitord to yield after Ftst changes.
-                if let diagnostic {
-                    try smc.write(1, to: diagnostic)
-                    diagnosticEnabled = true
+        let previous = targets[index]
+        do {
+            if previous == nil {
+                do {
+                    try smc.write(1, to: mode)
+                } catch SMCError.firmware(_, 0x82) {
+                    guard let diagnostic else { throw SMCError.firmware(mode.name, 0x82) }
+                    if ownedDiagnostic == nil {
+                        try smc.write(1, to: diagnostic)
+                        ownedDiagnostic = diagnostic
+                    }
+                    try retryModeWrite(mode, checkSession: checkSession)
                 }
-                try retryModeWrite(mode, checkSession: checkSession)
-                manualEnabled = true
             }
+            targets[index] = Target(mode: mode, key: target, rpm: rpm)
             try smc.write(rpm, to: target)
             try waitForTarget(rpm, mode: mode, target: target, checkSession: checkSession)
+        } catch {
+            // A refused update can leave the previous target fully intact.
+            if let previous, (try? targetMatches(previous.rpm, mode: mode, target: target)) == true {
+                targets[index] = previous
+            } else {
+                let modes = targets[index].map { [$0.mode] } ?? []
+                let lastFan = targets.keys.allSatisfy { $0 == index }
+                try returnToSystem(modes: modes, diagnostic: lastFan ? ownedDiagnostic : nil)
+                targets.removeValue(forKey: index)
+                if lastFan { ownedDiagnostic = nil }
+            }
+            throw error
+        }
+    }
 
-            let clock = ContinuousClock()
-            let end = clock.now + Self.sessionDuration
-            while clock.now < end {
-                Thread.sleep(forTimeInterval: 0.4)
-                try checkSession()
-                guard try targetMatches(rpm, mode: mode, target: target) else { throw FanControlError.reclaimed }
+    func verifyTargets() throws {
+        for target in targets.values {
+            guard try targetMatches(target.rpm, mode: target.mode, target: target.key) else {
+                throw FanControlError.reclaimed
             }
         }
+    }
 
-        if manualEnabled || diagnosticEnabled {
-            try returnToSystem(modes: manualEnabled ? [mode] : [], diagnostic: diagnosticEnabled ? diagnostic : nil)
-        }
-        try result.get()
+    func releaseTargets() throws {
+        try returnToSystem(modes: targets.values.map(\.mode), diagnostic: ownedDiagnostic)
+        targets.removeAll()
+        ownedDiagnostic = nil
     }
 
     func restoreAutomatic() throws {

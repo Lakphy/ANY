@@ -5,7 +5,8 @@ nonisolated enum FanServiceID {
 }
 
 @objc nonisolated protocol FanServiceProtocol {
-    func setFan(_ index: Int, rpm: Int, reply: @escaping @Sendable (String?) -> Void)
-    func stop()
+    // The session reply arrives after the helper has released its manual controls.
+    func beginSession(reply: @escaping @Sendable (String?) -> Void)
+    func updateFan(_ index: Int, rpm: Int, reply: @escaping @Sendable (String?) -> Void)
     func restore(reply: @escaping @Sendable (String?) -> Void)
 }

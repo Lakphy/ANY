@@ -20,7 +20,9 @@ struct FanControlView: View {
                     Text("这台 Mac 没有风扇。").foregroundStyle(.secondary)
                 case .success(let fans):
                     ForEach(fans) { fan in
-                        FanSpeedRow(fan: fan, canSet: control.operation == nil && !hasManualFan) { rpm in
+                        FanSpeedRow(fan: fan, pendingRPM: control.pendingRPM[fan.id],
+                                    appliedRPM: control.appliedRPM[fan.id], error: control.errors[fan.id],
+                                    isRestoring: control.isRestoring) { rpm in
                             control.set(rpm, for: fan)
                         }
                     }
@@ -39,36 +41,27 @@ struct FanControlView: View {
         }
     }
 
-    private var hasManualFan: Bool { fans.contains { $0.mode == 1 || $0.mode == 2 } }
-
     private var status: some View {
         HStack(alignment: .top, spacing: Theme.Space.m) {
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
                 if !control.isEnabled {
                     Text("风扇控制扩展已停用。")
-                } else if case .set(let id, let rpm) = control.operation {
-                    if let fan = fans.first(where: { $0.id == id }), fan.isManual,
-                       let target = fan.target, abs(target - Double(rpm)) <= 1 {
-                        Text("风扇 \(id + 1) 的目标转速已设为 \(rpm) RPM。")
-                    } else {
-                        Text("正在应用转速…")
-                    }
-                } else if control.operation == .restore {
+                } else if control.isRestoring {
                     Text("正在恢复系统自动控制…")
                 } else if let message = control.message {
-                    Text(message).foregroundStyle(control.hasError ? .primary : .secondary)
+                    Text(message)
                 }
 
                 if fans.contains(where: \.canSetSpeed), control.isEnabled {
-                    Text("手动调速最长持续 5 分钟。")
+                    Text("每次手动控制最长 5 分钟，所有风扇共用这段时间。")
                         .foregroundStyle(.secondary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            if control.isEnabled && (control.operation != nil || fans.contains { $0.mode != nil }) {
+            if control.isEnabled && (control.isRestoring || !control.pendingRPM.isEmpty || !control.appliedRPM.isEmpty || fans.contains { $0.mode != nil }) {
                 Button("恢复系统自动") { control.restore() }
-                    .disabled(control.operation == .restore)
+                    .disabled(control.isRestoring)
             }
         }
     }
@@ -76,15 +69,13 @@ struct FanControlView: View {
 
 private struct FanSpeedRow: View {
     let fan: FanReading
-    let canSet: Bool
+    let pendingRPM: Int?
+    let appliedRPM: Int?
+    let error: String?
+    let isRestoring: Bool
     let setSpeed: (Int) -> Void
-    @State private var input = ""
-
-    private var validRPM: Int? {
-        guard let rpm = Int(input.trimmingCharacters(in: .whitespacesAndNewlines)),
-              fan.limits?.contains(rpm) == true else { return nil }
-        return rpm
-    }
+    @State private var draft: Int?
+    @State private var isDragging = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
@@ -100,23 +91,36 @@ private struct FanSpeedRow: View {
 
             if let limits = fan.limits, fan.canSetSpeed {
                 Divider()
+                let rpm = displayedRPM(in: limits)
                 HStack(spacing: Theme.Space.s) {
-                    Text("\(limits.lowerBound)–\(limits.upperBound) RPM")
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    TextField("目标 RPM", text: $input)
-                        .textFieldStyle(.roundedBorder)
+                    if limits.lowerBound < limits.upperBound {
+                        Text("\(limits.lowerBound)").font(Theme.Typography.caption)
+                        Slider(value: Binding(
+                            get: { Double(rpm) },
+                            set: { draft = Int($0.rounded()) }
+                        ), in: Double(limits.lowerBound)...Double(limits.upperBound)) { editing in
+                            isDragging = editing
+                            if !editing { submitDraft() }
+                        }
+                        .accessibilityLabel("风扇 \(fan.id + 1) 的目标转速")
+                        .accessibilityValue("\(rpm) RPM")
+                        .onChange(of: draft) {
+                            // Keyboard and accessibility adjustments can arrive without a drag.
+                            if !isDragging { submitDraft() }
+                        }
+                        Text("\(limits.upperBound)").font(Theme.Typography.caption)
+                    } else {
+                        Button("设为 \(rpm) RPM") { setSpeed(rpm) }
+                    }
+                    Spacer(minLength: Theme.Space.s)
+                    Text(pendingRPM == nil ? "\(rpm) RPM" : "正在设定 \(rpm) RPM…")
                         .monospacedDigit()
-                        .frame(width: 98)
-                        .accessibilityLabel("风扇 \(fan.id + 1) 的目标 RPM")
-                        .disabled(!canSet)
-                        .onSubmit(apply)
-                    Button("设定转速", action: apply)
-                        .disabled(!canSet || validRPM == nil)
                 }
+                .disabled(pendingRPM != nil || isRestoring)
             } else {
                 Text("此风扇目前无法调速。").foregroundStyle(.secondary)
             }
+            if let error { Text(error).foregroundStyle(.secondary) }
         }
         .padding(Theme.Metrics.cardPadding)
         .background(.fill.quaternary, in: Theme.itemShape(radius: Theme.Radius.card))
@@ -126,6 +130,7 @@ private struct FanSpeedRow: View {
         switch fan.mode {
         case 0, 3: "系统自动"
         case 1: "手动控制"
+        case 2: "模式 2（暂不可调）"
         default: "模式未知"
         }
     }
@@ -140,8 +145,15 @@ private struct FanSpeedRow: View {
         .frame(minWidth: 90, alignment: .trailing)
     }
 
-    private func apply() {
-        guard canSet, let validRPM else { return }
-        setSpeed(validRPM)
+    private func displayedRPM(in limits: ClosedRange<Int>) -> Int {
+        let measured = (fan.target ?? fan.actual).flatMap { Int(exactly: $0.rounded()) }
+        return min(limits.upperBound, max(limits.lowerBound, draft ?? pendingRPM ?? appliedRPM ?? measured ?? limits.lowerBound))
+    }
+
+    private func submitDraft() {
+        guard let draft else { return }
+        self.draft = nil
+        guard pendingRPM == nil, !isRestoring else { return }
+        setSpeed(draft)
     }
 }

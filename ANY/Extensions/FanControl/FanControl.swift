@@ -4,21 +4,20 @@ import Observation
 @Observable
 final class FanControl {
     private(set) var isEnabled = false
-    private(set) var operation: Operation?
+    private(set) var isRestoring = false
+    private(set) var pendingRPM: [Int: Int] = [:]
+    private(set) var appliedRPM: [Int: Int] = [:]
+    private(set) var errors: [Int: String] = [:]
     private(set) var message: String?
-    private(set) var hasError = false
     @ObservationIgnored private var connection: NSXPCConnection?
-    private var requestID: UUID?
-
-    enum Operation: Equatable {
-        case set(fan: Int, rpm: Int)
-        case restore
-    }
+    @ObservationIgnored private var connectionID: UUID?
 
     func activate() { isEnabled = true }
+
     func deactivate() {
-        connection?.invalidate()
         isEnabled = false
+        disconnect()
+        message = nil
     }
 
     func readings() async -> Result<[FanReading], Error> {
@@ -26,54 +25,79 @@ final class FanControl {
     }
 
     func set(_ rpm: Int, for fan: FanReading) {
-        guard fan.canSetSpeed, fan.limits?.contains(rpm) == true else { return }
-        launch(.set(fan: fan.id, rpm: rpm))
+        guard isEnabled, !isRestoring, pendingRPM[fan.id] == nil,
+              fan.canSetSpeed, fan.limits?.contains(rpm) == true else { return }
+        let needsSession = connection == nil
+        guard let (proxy, id) = service() else { return }
+        pendingRPM[fan.id] = rpm
+        errors[fan.id] = nil
+        message = nil
+        if needsSession {
+            let finish = completion(for: id, sessionEnded: true)
+            proxy.beginSession(reply: finish)
+        }
+        proxy.updateFan(fan.id, rpm: rpm) { [weak self] error in
+            Task { @MainActor in
+                guard let self, self.connectionID == id else { return }
+                self.pendingRPM[fan.id] = nil
+                self.appliedRPM[fan.id] = error == nil ? rpm : nil
+                self.errors[fan.id] = error
+            }
+        }
     }
 
     func restore() {
-        if case .set = operation, let connection {
-            operation = .restore
-            (connection.remoteObjectProxy as? FanServiceProtocol)?.stop()
-        } else {
-            launch(.restore)
-        }
+        guard isEnabled, !isRestoring else { return }
+        guard let (proxy, id) = service() else { return }
+        isRestoring = true
+        message = nil
+        proxy.restore(reply: completion(for: id))
     }
 
-    private func launch(_ request: Operation) {
-        guard isEnabled, operation == nil else { return }
-        guard Permissions.fan.status == .enabled else {
-            hasError = true
-            message = "请先在 ANY 设置的「权限」中启用风扇控制服务。"
-            return
-        }
-        let id = UUID()
-        let connection = NSXPCConnection(machServiceName: FanServiceID.name, options: .privileged)
-        self.connection = connection
-        requestID = id
-        operation = request
-        message = nil
-        let finish: @Sendable (String?) -> Void = { [weak self] error in
+    private func disconnect() {
+        connectionID = nil
+        connection?.invalidate()
+        connection = nil
+        isRestoring = false
+        pendingRPM.removeAll()
+        appliedRPM.removeAll()
+        errors.removeAll()
+    }
+
+    private func completion(for id: UUID, sessionEnded: Bool = false) -> @Sendable (String?) -> Void {
+        { [weak self] error in
             Task { @MainActor in
-                guard let self, self.requestID == id else { return }
-                self.requestID = nil
-                self.connection?.invalidate()
-                self.connection = nil
-                self.operation = nil
-                self.hasError = error != nil
+                guard let self, self.connectionID == id else { return }
+                if sessionEnded && self.isRestoring { return }
+                self.disconnect()
                 self.message = error ?? "已恢复系统自动控制。"
             }
         }
-        connection.remoteObjectInterface = NSXPCInterface(with: FanServiceProtocol.self)
-        connection.invalidationHandler = { finish("风扇服务连接已关闭，请检查权限设置。") }
-        connection.interruptionHandler = { finish("风扇服务连接已中断。") }
-        connection.resume()
-        guard let proxy = connection.remoteObjectProxyWithErrorHandler({ finish($0.localizedDescription) }) as? FanServiceProtocol else {
-            finish("无法连接风扇服务。")
-            return
+    }
+
+    private func service() -> (FanServiceProtocol, UUID)? {
+        if connection == nil {
+            guard Permissions.fan.status == .enabled else {
+                message = "请先在 ANY 设置的「权限」中启用风扇控制服务。"
+                return nil
+            }
+            let id = UUID()
+            let connection = NSXPCConnection(machServiceName: FanServiceID.name, options: .privileged)
+            connectionID = id
+            self.connection = connection
+            let finish = completion(for: id)
+            connection.remoteObjectInterface = NSXPCInterface(with: FanServiceProtocol.self)
+            connection.invalidationHandler = { @Sendable in finish("风扇服务连接已关闭，请检查权限设置。") }
+            connection.interruptionHandler = { @Sendable in finish("风扇服务连接已中断。") }
+            connection.resume()
         }
-        switch request {
-        case let .set(fan, rpm): proxy.setFan(fan, rpm: rpm, reply: finish)
-        case .restore: proxy.restore(reply: finish)
+        guard let connection, let id = connectionID else { return nil }
+        let finish = completion(for: id)
+        guard let proxy = connection.remoteObjectProxyWithErrorHandler({ @Sendable error in finish(error.localizedDescription) }) as? FanServiceProtocol else {
+            disconnect()
+            message = "无法连接风扇服务。"
+            return nil
         }
+        return (proxy, id)
     }
 }

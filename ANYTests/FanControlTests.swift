@@ -42,7 +42,7 @@ struct FanControlTests {
     func targetValidation() throws {
         let smc = TestFanSMC()
         #expect(throws: FanControlError.outOfRange) {
-            try FanHardware(smc: smc).runManual(fan: 0, rpm: 900, checkSession: {})
+            try FanHardware(smc: smc).setTarget(fan: 0, rpm: 900, checkSession: {})
         }
         #expect(smc.writes.isEmpty)
     }
@@ -55,17 +55,82 @@ struct FanControlTests {
         smc.rejectedKey = "F0Tg"
 
         #expect(throws: SMCError.self) {
-            try FanHardware(smc: smc).runManual(fan: 0, rpm: 3600, checkSession: {})
+            try FanHardware(smc: smc).setTarget(fan: 0, rpm: 3600, checkSession: {})
         }
         #expect(smc.writes == ["Ftst=1", "F0Md=1", "F0Md=0", "Ftst=0"])
         #expect(try FanHardware(smc: smc).isAutomatic(fan: 0))
+    }
+
+    @Test("Both fans can be adjusted repeatedly in one diagnostic session")
+    func independentTargets() throws {
+        let smc = TestFanSMC()
+        smc.addSecondFan()
+        smc.values["Ftst"] = 0
+        smc.rejectManualUntilDiagnostic = true
+        let hardware = FanHardware(smc: smc)
+
+        try hardware.setTarget(fan: 0, rpm: 4000) {}
+        try hardware.setTarget(fan: 1, rpm: 3100) {}
+        try hardware.setTarget(fan: 0, rpm: 3700) {}
+        try hardware.verifyTargets()
+        #expect(smc.writes == ["Ftst=1", "F0Md=1", "F0Tg=4000", "F1Md=1", "F1Tg=3100", "F0Tg=3700"])
+
+        try hardware.releaseTargets()
+        #expect(try hardware.isAutomatic(fan: 0))
+        #expect(try hardware.isAutomatic(fan: 1))
+        #expect(smc.writes.last == "Ftst=0")
+    }
+
+    @Test("A failed second fan and a rejected retune leave the first target intact")
+    func isolatedRollback() throws {
+        let smc = TestFanSMC()
+        smc.addSecondFan()
+        smc.values["Ftst"] = 0
+        smc.rejectManualUntilDiagnostic = true
+        let hardware = FanHardware(smc: smc)
+        try hardware.setTarget(fan: 0, rpm: 3600) {}
+        smc.rejectedKey = "F1Tg"
+        #expect(throws: SMCError.self) { try hardware.setTarget(fan: 1, rpm: 3000) {} }
+        #expect(smc.values["F1Md"] == 0)
+        #expect(smc.values["Ftst"] == 1)
+        smc.rejectedKey = "F0Tg"
+        #expect(throws: SMCError.self) { try hardware.setTarget(fan: 0, rpm: 4000) {} }
+        #expect(smc.values["F0Tg"] == 3600)
+        try hardware.verifyTargets()
+        try hardware.releaseTargets()
+        #expect(try hardware.isAutomatic(fan: 0))
+    }
+
+    @Test("Manual control owned elsewhere is preserved")
+    func externalControl() throws {
+        let smc = TestFanSMC()
+        smc.addSecondFan()
+        smc.values["F1Md"] = 1
+        let hardware = FanHardware(smc: smc)
+        #expect(throws: FanControlError.alreadyManual) { try hardware.setTarget(fan: 0, rpm: 4000) {} }
+        try hardware.releaseTargets()
+        #expect(smc.writes.isEmpty)
+    }
+
+    @Test("Monitoring detects either target being reclaimed")
+    func reclaimedTarget() throws {
+        let smc = TestFanSMC()
+        smc.addSecondFan()
+        let hardware = FanHardware(smc: smc)
+        try hardware.setTarget(fan: 0, rpm: 3300) {}
+        try hardware.setTarget(fan: 1, rpm: 3100) {}
+        smc.values["F0Tg"] = 3000
+        #expect(throws: FanControlError.reclaimed) { try hardware.verifyTargets() }
+        try hardware.releaseTargets()
+        #expect(try hardware.isAutomatic(fan: 0))
+        #expect(try hardware.isAutomatic(fan: 1))
     }
 
     @Test("Ending a manual session returns mode to automatic without writing an idle target")
     func restoreAfterInterruption() throws {
         let smc = TestFanSMC()
         #expect(throws: FanControlError.interrupted) {
-            try FanHardware(smc: smc).runManual(fan: 0, rpm: 4000) {
+            try FanHardware(smc: smc).setTarget(fan: 0, rpm: 4000) {
                 if smc.values["F0Tg"] == 4000 { throw FanControlError.interrupted }
             }
         }
@@ -78,6 +143,11 @@ private nonisolated final class TestFanSMC: FanSMC {
     var values: [String: Double] = [
         "FNum": 1, "F0Ac": 1800, "F0Tg": 1800, "F0Mn": 1200, "F0Mx": 5700, "F0Md": 0,
     ]
+    func addSecondFan() {
+        values["FNum"] = 2
+        values.merge(["F1Ac": 1600, "F1Tg": 1600, "F1Mn": 1000, "F1Mx": 3400, "F1Md": 0]) { _, new in new }
+    }
+
     var writes: [String] = []
     var rejectManualUntilDiagnostic = false
     var rejectedKey: String?

@@ -6,46 +6,117 @@ private let shuttingDown = OSAllocatedUnfairLock(initialState: false)
 private let jobs = DispatchGroup()
 
 private nonisolated final class FanSession: NSObject, FanServiceProtocol, Sendable {
-    private let stopped = OSAllocatedUnfairLock(initialState: false)
+    private typealias Reply = @Sendable (String?) -> Void
+    private struct Update: Sendable {
+        let fan: Int
+        let rpm: Int
+        let reply: Reply
+    }
+    private struct Requests: Sendable {
+        var started = false
+        var stopped = false
+        var updates: [Update] = []
+    }
+    private let requests = OSAllocatedUnfairLock(initialState: Requests())
     private let worker = DispatchQueue(label: "fan-session")
 
-    func stop() { stopped.withLock { $0 = true } }
+    func stop() { requests.withLock { $0.stopped = true } }
 
-    private func perform(_ reply: @escaping @Sendable (String?) -> Void, work: @escaping @Sendable () throws -> Void) {
-        worker.async(group: jobs) {
-            let fd = open("/var/run/com.lakphy.any.fan-control.lock", O_CREAT | O_WRONLY | O_NOFOLLOW | O_CLOEXEC, 0o600)
-            guard fd >= 0 else { reply("无法锁定风扇设备。"); return }
-            defer { close(fd) }
-            guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { reply(FanControlError.busy.localizedDescription); return }
-            do {
-                try work()
-                reply(nil)
-            } catch FanControlError.interrupted {
-                reply(nil)
-            } catch {
-                reply(error.localizedDescription)
+    private func withDeviceLock(_ work: () throws -> Void) throws {
+        let fd = open("/var/run/com.lakphy.any.fan-control.lock", O_CREAT | O_WRONLY | O_NOFOLLOW | O_CLOEXEC, 0o600)
+        guard fd >= 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
+        defer { close(fd) }
+        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { throw FanControlError.busy }
+        try work()
+    }
+
+    func beginSession(reply: @escaping @Sendable (String?) -> Void) {
+        let canStart = requests.withLock {
+            guard !$0.started, !$0.stopped else { return false }
+            $0.started = true
+            return true
+        }
+        guard canStart else { reply(FanControlError.busy.localizedDescription); return }
+        worker.async(group: jobs) { [self] in
+            let result = Result { try withDeviceLock { try runSession() } }
+            let remaining = requests.withLock {
+                $0.stopped = true
+                let updates = $0.updates
+                $0.updates.removeAll()
+                return updates
+            }
+            for update in remaining { update.reply(FanControlError.interrupted.localizedDescription) }
+            switch result {
+            case .success, .failure(FanControlError.interrupted): reply(nil)
+            case .failure(let error): reply(error.localizedDescription)
             }
         }
     }
 
-    func setFan(_ index: Int, rpm: Int, reply: @escaping @Sendable (String?) -> Void) {
-        perform(reply) { [self] in
-            let start = ContinuousClock.now
-            let awake = SuspendingClock.now
-            try FanHardware().runManual(fan: index, rpm: rpm) {
-                guard !stopped.withLock({ $0 }), !shuttingDown.withLock({ $0 }),
-                      start.duration(to: .now) - awake.duration(to: .now) < .seconds(1) else {
-                    throw FanControlError.interrupted
-                }
-                guard ProcessInfo.processInfo.thermalState.rawValue < ProcessInfo.ThermalState.serious.rawValue else {
-                    throw FanControlError.temperature
+    private func runSession() throws {
+        let hardware = try FanHardware()
+        let start = ContinuousClock.now
+        let awake = SuspendingClock.now
+        func checkSession() throws {
+            let elapsed = start.duration(to: .now)
+            guard !requests.withLock({ $0.stopped }), !shuttingDown.withLock({ $0 }),
+                  elapsed < FanHardware.sessionDuration,
+                  elapsed - awake.duration(to: .now) < .seconds(1) else {
+                throw FanControlError.interrupted
+            }
+            guard ProcessInfo.processInfo.thermalState.rawValue < ProcessInfo.ThermalState.serious.rawValue else {
+                throw FanControlError.temperature
+            }
+        }
+
+        let result = Result<Void, Error> {
+            while true {
+                try checkSession()
+                try hardware.verifyTargets()
+                let update = requests.withLock { $0.updates.isEmpty ? nil : $0.updates.removeFirst() }
+                if let update {
+                    do {
+                        try hardware.setTarget(fan: update.fan, rpm: update.rpm, checkSession: checkSession)
+                        update.reply(nil)
+                    } catch {
+                        update.reply(error.localizedDescription)
+                        if case FanControlError.restoreFailed = error { throw error }
+                        if !hardware.hasManualTargets {
+                            let endIdleSession = requests.withLock {
+                                guard $0.updates.isEmpty else { return false }
+                                $0.stopped = true
+                                return true
+                            }
+                            if endIdleSession { throw error }
+                        }
+                        try checkSession()
+                    }
+                } else {
+                    Thread.sleep(forTimeInterval: 0.2)
                 }
             }
         }
+        try hardware.releaseTargets()
+        try result.get()
+    }
+
+    func updateFan(_ index: Int, rpm: Int, reply: @escaping @Sendable (String?) -> Void) {
+        let accepted = requests.withLock {
+            guard $0.started, !$0.stopped else { return false }
+            $0.updates.append(Update(fan: index, rpm: rpm, reply: reply))
+            return true
+        }
+        if !accepted { reply(FanControlError.interrupted.localizedDescription) }
     }
 
     func restore(reply: @escaping @Sendable (String?) -> Void) {
-        perform(reply) { try FanHardware().restoreAutomatic() }
+        stop()
+        worker.async(group: jobs) { [self] in
+            do {
+                try withDeviceLock { try FanHardware().restoreAutomatic() }
+                reply(nil)
+            } catch { reply(error.localizedDescription) }
+        }
     }
 }
 
