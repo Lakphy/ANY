@@ -76,8 +76,14 @@ final class SpyExtensionHost: ExtensionHost {
         invokedCommands.append((commandID, argument))
     }
 
-    func setSuppressesLauncherHotKey(_ suppressed: Bool) {
-        suppressesLauncherHotKey = suppressed
+    func beginScreenSelection() -> Bool {
+        guard !suppressesLauncherHotKey else { return false }
+        suppressesLauncherHotKey = true
+        return true
+    }
+
+    func endScreenSelection() {
+        suppressesLauncherHotKey = false
     }
 
     func showToast(_ toast: Toast) {

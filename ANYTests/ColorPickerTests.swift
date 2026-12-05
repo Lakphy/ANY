@@ -14,7 +14,7 @@ struct ColorPickerTests {
             NSColor(white: 0, alpha: 1),
         ]
         var copies: [String] = []
-        let picker = ColorPickerExtension(waitForResignation: {}, activate: { true }, sample: {
+        let picker = ColorPickerExtension(waitForResignation: {}, sample: {
             #expect(host.lastHideAnimated == false)
             #expect(host.suppressesLauncherHotKey)
             return samples.removeFirst()
@@ -49,7 +49,7 @@ struct ColorPickerTests {
         let registry = ExtensionRegistry(services: services)
         let invocation = CommandInvocation(argument: nil, query: "", host: host)
         var sampleCount = 0
-        let picker = ColorPickerExtension(waitForResignation: {}, activate: { true }, sample: {
+        let picker = ColorPickerExtension(waitForResignation: {}, sample: {
             sampleCount += 1
             if sampleCount == 1 {
                 let command = services.capabilities.command(qualifiedID: "color-picker/pick")
@@ -69,8 +69,8 @@ struct ColorPickerTests {
         #expect(!host.suppressesLauncherHotKey)
     }
 
-    @Test("Sampling waits until the launcher has resigned, then activates before the loupe")
-    func activatesAfterTheLauncherResigns() async throws {
+    @Test("Sampling starts after the launcher has resigned")
+    func samplesAfterTheLauncherResigns() async throws {
         let host = SpyExtensionHost()
         let services = makeIsolatedServices()
         var order: [String] = []
@@ -79,10 +79,6 @@ struct ColorPickerTests {
                 #expect(host.hideLauncherCount == 1)
                 #expect(host.lastHideAnimated == false)
                 order.append("resign")
-            },
-            activate: {
-                order.append("activate")
-                return true
             },
             sample: {
                 #expect(host.suppressesLauncherHotKey)
@@ -96,36 +92,7 @@ struct ColorPickerTests {
         registry.activateEnabled(host: host)
         let command = try #require(services.capabilities.command(qualifiedID: "color-picker/pick"))
         _ = await command.descriptor.run(CommandInvocation(argument: nil, query: "", host: host))
-        #expect(order == ["resign", "activate", "sample"])
-        #expect(!host.suppressesLauncherHotKey)
-    }
-
-    @Test("Failing to activate reports an error and is not a silent cancel")
-    func activationFailureIsNotACancel() async throws {
-        let host = SpyExtensionHost()
-        let services = makeIsolatedServices()
-        var sampled = false
-        let picker = ColorPickerExtension(
-            waitForResignation: {},
-            activate: { false },
-            sample: {
-                sampled = true
-                return nil
-            },
-            copy: { _ in Issue.record("A failed activation copied a color") }
-        )
-        let registry = ExtensionRegistry(services: services)
-        registry.register(picker)
-        registry.activateEnabled(host: host)
-        let command = try #require(services.capabilities.command(qualifiedID: "color-picker/pick"))
-        let invocation = CommandInvocation(argument: nil, query: "", host: host)
-        _ = await command.descriptor.run(invocation)
-        #expect(!sampled)
-        #expect(host.toasts.map(\.message) == ["无法打开取色器"])
-        guard case .failure = host.toasts.first?.style else {
-            Issue.record("Expected a failure toast, got \(String(describing: host.toasts.first?.style))")
-            return
-        }
+        #expect(order == ["resign", "sample"])
         #expect(!host.suppressesLauncherHotKey)
     }
 }

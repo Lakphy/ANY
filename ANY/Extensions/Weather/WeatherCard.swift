@@ -33,6 +33,9 @@ struct WeatherCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onChange(of: query.place == .here && Permissions.location.isGranted) { _, granted in
+            if granted, case .locationFailed = outcome { retry += 1 }
+        }
         .task(id: RefreshKey(query: query, unit: preference.value, retry: retry)) {
             copied = false
             outcome = nil

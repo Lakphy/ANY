@@ -10,14 +10,22 @@ final class ColorConversionExtension: ANYExtension {
     )
 
     func activate(context: ExtensionContext) {
+        context.capabilities.registerQueryCommand(
+            manifest: manifest, keywords: ["color conversion", "颜色转换"],
+            placeholder: "输入 HEX、RGB 或其他色值…",
+            examples: ["#FF6363", "rgb(255 128 0 / 40%)", "oklch(0.65 0.08 250)"],
+            results: Self.items
+        )
         context.capabilities.registerCardProvider(
             id: "convert",
             manifest: manifest,
-            canHandle: { ColorConversion.canHandle($0) }
-        ) { query in
-            guard let color = ColorConversion.parse(query.text) else { return [] }
-            return [Self.item(for: color)]
-        }
+            canHandle: { ColorConversion.canHandle($0) }, items: Self.items
+        )
+    }
+
+    private static func items(for query: SearchQuery) -> [ResultItem] {
+        guard let color = ColorConversion.parse(query.text) else { return [] }
+        return [item(for: color)]
     }
 
     func makeSettingsView(context: SettingsContext) -> AnyView? {

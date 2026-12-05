@@ -28,6 +28,7 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
     private let registry: ExtensionRegistry
     private let settings: AppSettings
     private let chrome: LauncherChrome
+    private let onCaptureText: () -> Void
     private var keyMonitor: Any?
     private var resignObserver: NSObjectProtocol?
     private let dismissFade = AlphaFade()
@@ -36,15 +37,16 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
 
     var onOpenSettings: (() -> Void)?
 
-    init(model: LauncherViewModel, registry: ExtensionRegistry, settings: AppSettings) {
+    init(model: LauncherViewModel, registry: ExtensionRegistry, settings: AppSettings, onCaptureText: @escaping () -> Void) {
         self.model = model
         self.registry = registry
         self.settings = settings
+        self.onCaptureText = onCaptureText
         let chrome = LauncherChrome()
         let panel = LauncherPanel(contentRect: NSRect(origin: .zero, size: LauncherLayout.windowSize))
         self.chrome = chrome
         self.panel = panel
-        self.hostingView = NSHostingView(rootView: LauncherView(model: model, chrome: chrome))
+        self.hostingView = PanelHostingView(rootView: LauncherView(model: model, chrome: chrome, onCaptureText: onCaptureText))
         super.init()
 
         model.onShowActionMenu = { [weak self] in self?.showActionMenu() }
@@ -87,6 +89,12 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
         present()
     }
 
+    /// Always return to root search after a capture, independent of the normal reopen policy.
+    func show(rootQuery: String) {
+        prepare(resetToRoot: true, rootQuery: rootQuery)
+        present()
+    }
+
     /// Shows the launcher already on `page`, or slides to it if the launcher is open.
     func open(_ page: LauncherPage, selecting itemID: String? = nil) {
         Task {
@@ -112,9 +120,9 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
         return Date.now.timeIntervalSince(lastHiddenAt) >= interval
     }
 
-    private func prepare(resetToRoot: Bool) {
+    private func prepare(resetToRoot: Bool, rootQuery: String = "") {
         registry.enabledExtensions.forEach { $0.launcherWillAppear() }
-        model.prepareForPresentation(resetToRoot: resetToRoot)
+        model.prepareForPresentation(resetToRoot: resetToRoot, rootQuery: rootQuery)
         placeForPresentation()
     }
 
@@ -285,6 +293,13 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
         let keyCode = Int(event.keyCode)
         let modifiers = event.modifierFlags.intersection(KeyShortcut.relevantModifiers)
         let isReturn = keyCode == kVK_Return || keyCode == kVK_ANSI_KeypadEnter
+
+        if keyCode == kVK_Tab, modifiers.isEmpty, !model.canGoBack, model.pendingConfirmation == nil,
+           model.query.isEmpty, let editor = panel.firstResponder as? NSTextView,
+           editor.delegate is LauncherSearchNSTextField, editor.string.isEmpty {
+            if !event.isARepeat { onCaptureText() }
+            return true
+        }
 
         // Selecting card text took focus from the search field. Anything but copying it gives
         // focus back first, so the keystroke still lands in the search.

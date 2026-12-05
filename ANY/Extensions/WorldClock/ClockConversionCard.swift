@@ -48,6 +48,7 @@ struct ClockConversionCard: View {
 private struct OffsetScale: View {
     let offsets: [Int]
     @Binding var selected: Int
+    @State private var viewportWidth: CGFloat = 0
     @State private var dragStart: Int?
     private let step: CGFloat = 62
 
@@ -58,52 +59,50 @@ private struct OffsetScale: View {
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            ScrollView(.horizontal) {
-                HStack(spacing: 0) {
-                    ForEach(offsets, id: \.self) { offset in
-                        Button {
-                            selected = offset
-                        } label: {
-                            VStack(spacing: Theme.Space.xs) {
-                                HStack(alignment: .bottom, spacing: 0) {
-                                    ForEach(-2...2, id: \.self) { tick in
-                                        Rectangle()
-                                            .fill(tick == 0 && offset == selected ? Color.primary : Color.secondary.opacity(0.45))
-                                            .frame(width: 1, height: tick == 0 ? 14 : 6)
-                                            .frame(maxWidth: .infinity)
-                                    }
+        ScrollView(.horizontal) {
+            HStack(spacing: 0) {
+                ForEach(offsets, id: \.self) { offset in
+                    Button {
+                        selected = offset
+                    } label: {
+                        VStack(spacing: Theme.Space.xs) {
+                            HStack(alignment: .bottom, spacing: 0) {
+                                ForEach(-2...2, id: \.self) { tick in
+                                    Rectangle()
+                                        .fill(tick == 0 && offset == selected ? Color.primary : Color.secondary.opacity(0.45))
+                                        .frame(width: 1, height: tick == 0 ? 14 : 6)
+                                        .frame(maxWidth: .infinity)
                                 }
-                                Text(verbatim: label(offset))
-                                    .font(Theme.Typography.caption.monospacedDigit())
-                                    .foregroundStyle(offset == selected ? .primary : .secondary)
                             }
-                            .frame(width: step, height: 42)
-                            .contentShape(Rectangle())
+                            Text(verbatim: label(offset))
+                                .font(Theme.Typography.caption.monospacedDigit())
+                                .foregroundStyle(offset == selected ? .primary : .secondary)
                         }
-                        .buttonStyle(.plain)
-                        .focusable(false)
-                        .id(offset)
+                        .frame(width: step, height: 42)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .focusable(false)
+                    .id(offset)
                 }
-                .scrollTargetLayout()
             }
-            .safeAreaPadding(.horizontal, max(0, (geometry.size.width - step) / 2))
-            .scrollPosition(id: Binding<Int?>(get: { selected }, set: { if let value = $0 { selected = value } }), anchor: .center)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollIndicators(.hidden)
-            .simultaneousGesture(DragGesture(minimumDistance: 4).onChanged { drag in
+            .scrollTargetLayout()
+            .simultaneousGesture(DragGesture(minimumDistance: 4, coordinateSpace: .global).onChanged { drag in
                 guard let current = offsets.firstIndex(of: selected) else { return }
                 let start = dragStart ?? current
                 dragStart = start
                 let index = start - Int((drag.translation.width / step).rounded())
                 selected = offsets[min(max(0, index), offsets.count - 1)]
             }.onEnded { _ in dragStart = nil })
-            .overlay(alignment: .top) {
-                Capsule().fill(.primary).frame(width: 8, height: 2).allowsHitTesting(false)
-            }
         }
-        .frame(height: 44)
+        .safeAreaPadding(.horizontal, max(0, (viewportWidth - step) / 2))
+        .scrollPosition(id: Binding<Int?>(get: { selected }, set: { if let value = $0 { selected = value } }), anchor: .center)
+        .scrollTargetBehavior(.viewAligned)
+        .overlay(alignment: .top) {
+            Capsule().fill(.primary).frame(width: 8, height: 2).allowsHitTesting(false)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { viewportWidth = $0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("目标时区")
         .accessibilityValue(WorldClockOffset.label(seconds: selected))

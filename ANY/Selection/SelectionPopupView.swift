@@ -29,7 +29,6 @@ struct SelectionPopupView: View {
                 scrollContent
                     .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { scrollContentHeight = $0 }
             }
-            .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             .scrollEdgeEffectStyle(.soft, for: .vertical)
             .frame(height: min(scrollContentHeight, scrollMaxHeight))

@@ -31,7 +31,7 @@ final class SelectionController {
         readTask?.cancel()
         let hasRegisteredTools = !capabilities.selectionTools.isEmpty
         let wantsSelection = settings.hotKeyUsesSelection && hasRegisteredTools
-        let hasAccess = SelectionReader.hasAccess(prompt: false)
+        let hasAccess = Permissions.accessibilityGranted
         guard wantsSelection, hasAccess else {
             Self.log.info("launcher: enabled=\(self.settings.hotKeyUsesSelection) tools=\(self.capabilities.selectionTools.count) accessibility=\(hasAccess)")
             popup.close()

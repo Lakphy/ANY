@@ -201,6 +201,15 @@ struct ExtensionCapabilityRegistrar {
         registry.register(command: command, for: extensionID)
     }
 
+    func registerQueryCommand(manifest: ExtensionManifest, keywords: [String], placeholder: String,
+                              examples: [String], results: @escaping (SearchQuery) async -> [ResultItem]) {
+        register(command: CommandDescriptor(
+            id: "open", title: manifest.title, subtitle: manifest.subtitle, icon: manifest.icon, keywords: keywords
+        ) { _ in
+            .push(.list(QueryExamplesPage(manifest: manifest, placeholder: placeholder, examples: examples, results: results)))
+        })
+    }
+
     func register(commands: [CommandDescriptor]) {
         commands.forEach { registry.register(command: $0, for: extensionID) }
     }

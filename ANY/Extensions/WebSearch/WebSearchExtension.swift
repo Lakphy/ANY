@@ -45,6 +45,19 @@ final class WebSearchExtension: ANYExtension {
     }
 
     func activate(context: ExtensionContext) {
+        context.capabilities.registerQueryCommand(
+            manifest: manifest, keywords: ["web search", "搜索引擎"],
+            placeholder: "输入搜索词或网址…", examples: ["SwiftUI", "github.com"]
+        ) { [self] query in
+            let items = urlItems(for: query) + fallbackItems(for: query)
+            guard items.isEmpty else { return items }
+            return [ResultItem(id: "engines-settings", title: "启用搜索引擎", icon: manifest.icon, actions: [
+                ItemAction("打开网页搜索设置", systemImage: "gearshape") { context in
+                    context.host.openSettings(extensionID: self.manifest.id)
+                    return .keepOpen
+                },
+            ])]
+        }
         context.capabilities.registerCardProvider(id: "url", manifest: manifest) { [weak self] query in
             self?.urlItems(for: query) ?? []
         }

@@ -55,7 +55,6 @@ struct GridPageView: View {
             }
             .contentMargins(.horizontal, Theme.Metrics.contentInset, for: .scrollContent)
             .contentMargins(.vertical, Theme.Space.m, for: .scrollContent)
-            .scrollIndicators(.hidden)
             .scrollEdgeEffectStyle(.soft, for: .vertical)
             .onChange(of: model.scrollRequest) {
                 guard let id = model.current.selectedID else { return }

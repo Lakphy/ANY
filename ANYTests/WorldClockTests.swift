@@ -145,7 +145,7 @@ struct WorldClockTests {
                                     sourceZone: try #require(TimeZone(identifier: "Asia/Shanghai")))
         let frame = NSRect(x: -1200, y: 0, width: SelectionPopupLayout.width, height: 200)
         let panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.contentView = NSHostingView(rootView: ClockConversionCard(conversion: model).padding())
+        panel.contentView = PanelHostingView(rootView: ClockConversionCard(conversion: model).padding())
         panel.orderBack(nil)
         defer { panel.orderOut(nil); panel.contentView = nil }
         try await Task.sleep(for: .milliseconds(250))
@@ -155,6 +155,9 @@ struct WorldClockTests {
         }
         let view = try #require(panel.contentView)
         let scroll = try #require(descendant(NSScrollView.self, in: view))
+        let scroller = try #require(scroll.horizontalScroller)
+        #expect(scroller.controlSize == .small)
+        #expect(scroll.contentView.bounds.height >= 42)
         let center = scroll.convert(CGPoint(x: scroll.bounds.midX, y: scroll.bounds.midY), to: nil)
         #expect(model.selectedOffset == 8 * 3600)
         for (type, delta) in [(NSEvent.EventType.leftMouseDown, 0), (.leftMouseDragged, -70), (.leftMouseDragged, -125), (.leftMouseUp, -125)] {

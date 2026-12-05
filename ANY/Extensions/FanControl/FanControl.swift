@@ -76,11 +76,12 @@ final class FanControl {
     }
 
     private func service() -> (FanServiceProtocol, UUID)? {
+        guard Permissions.fan.status == .enabled else {
+            disconnect()
+            message = nil
+            return nil
+        }
         if connection == nil {
-            guard Permissions.fan.status == .enabled else {
-                message = "请先在 ANY 设置的「权限」中启用风扇控制服务。"
-                return nil
-            }
             let id = UUID()
             let connection = NSXPCConnection(machServiceName: FanServiceID.name, options: .privileged)
             connectionID = id

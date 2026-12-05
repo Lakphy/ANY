@@ -59,6 +59,7 @@ struct MacInformationView: View {
             .padding(Theme.Metrics.contentInset)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .onChange(of: category == .network && Permissions.location.isGranted) { revision += 1 }
         .task(id: revision) {
             loading = true
             error = nil

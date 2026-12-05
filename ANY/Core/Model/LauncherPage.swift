@@ -107,6 +107,37 @@ extension ListDataSource {
     var showsDetail: Bool { false }
 }
 
+/// A tool opened from the command list. Its examples can be run without typing.
+final class QueryExamplesPage: ListDataSource {
+    let title: String
+    let icon: ItemIcon
+    let searchPlaceholder: String
+    private let examples: [String]
+    private let results: (SearchQuery) async -> [ResultItem]
+
+    init(manifest: ExtensionManifest, placeholder: String, examples: [String],
+         results: @escaping (SearchQuery) async -> [ResultItem]) {
+        title = manifest.title
+        icon = manifest.icon
+        searchPlaceholder = placeholder
+        self.examples = examples
+        self.results = results
+    }
+
+    func sections(for query: SearchQuery) async -> [ResultSection] {
+        if query.isEmpty {
+            let items = examples.map { example in
+                ResultItem(id: example, title: example, icon: icon, actions: [
+                    ItemAction("使用示例", systemImage: "arrow.turn.down.left") { _ in .setQuery(example) },
+                ])
+            }
+            return [ResultSection(id: "examples", title: "示例", items: items)]
+        }
+        let items = await results(query)
+        return items.isEmpty ? [] : [ResultSection(id: "results", title: nil, items: items)]
+    }
+}
+
 /// A searchable grid page (e.g. emojis, icons, color swatches, image clipboard history).
 /// Supports ←/→/↑/↓ keyboard navigation and full action menus.
 protocol GridDataSource: AnyObject {

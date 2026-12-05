@@ -108,6 +108,27 @@ struct ClipboardTests {
         }
     }
 
+    @Test("Granting clipboard access consumes a pending change once in the same monitor")
+    func grantDuringMonitoring() throws {
+        let fixture = try ClipboardFixture(limit: 10)
+        let board = NSPasteboard.withUniqueName()
+        defer {
+            board.releaseGlobally()
+            fixture.cleanup()
+        }
+        board.setString("pending copy", forType: .string)
+        let history = fixture.history
+        history.captureChange(from: board, access: .alwaysDeny)
+        history.captureChange(from: board, access: .ask)
+        #expect(history.entries.isEmpty)
+        history.captureChange(from: board, access: .alwaysAllow)
+        let entry = try #require(history.entries.first)
+        #expect(entry.text == "pending copy")
+        #expect(entry.sourceApp == nil)
+        history.captureChange(from: board, access: .alwaysAllow)
+        #expect(history.entries.map(\.id) == [entry.id])
+    }
+
     @Test("Newest copies stay first, a repeat moves forward, and the limit drops the oldest")
     func ordering() throws {
         let fixture = try ClipboardFixture(limit: 10)

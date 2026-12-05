@@ -62,7 +62,7 @@ final class SettingsDataSource: ListDataSource {
                 keywords: ["general", "hotkey", "快捷键", "登录", "selection", "划词", "辅助功能", "pop to root"],
                 actions: []
             ),
-            ResultItem(id: "permissions", title: "权限", icon: .symbol("lock.shield"), keywords: ["permissions", "授权", "辅助功能", "自动化", "风扇"], actions: []),
+            ResultItem(id: "permissions", title: "权限", icon: .symbol("lock.shield"), keywords: ["permissions", "授权", "屏幕录制", "录屏", "截图识字", "辅助功能", "自动化", "剪贴板", "定位服务", "后台服务", "风扇"], actions: []),
             ResultItem(
                 id: "ai",
                 title: "AI",

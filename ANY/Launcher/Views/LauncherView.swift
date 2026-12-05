@@ -33,6 +33,7 @@ enum LauncherLayout {
 struct LauncherView: View {
     @Bindable var model: LauncherViewModel
     var chrome: LauncherChrome
+    let onCaptureText: () -> Void
 
     @State private var pointerInCorner = false
     @State private var pinHovered = false
@@ -48,7 +49,7 @@ struct LauncherView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SearchField(model: model)
+            SearchField(model: model, onCaptureText: onCaptureText)
                 .frame(height: Theme.Metrics.searchBarHeight)
                 .padding(.horizontal, Theme.Metrics.contentInset)
 
@@ -196,6 +197,19 @@ private struct LauncherFooter: View {
     }
 }
 
+private struct ShortcutKeycap: View {
+    let keys: String
+
+    var body: some View {
+        Text(keys)
+            .font(.system(size: 10, weight: .medium))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, Theme.Space.xs)
+            .frame(minWidth: 18, minHeight: 16)
+            .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Theme.Space.xs, style: .continuous))
+    }
+}
+
 private struct FooterHintButton: View {
     let title: String
     let keys: String
@@ -210,12 +224,7 @@ private struct FooterHintButton: View {
                     .font(Theme.Typography.caption)
                     .foregroundStyle(isHovering ? .primary : .secondary)
                     .lineLimit(1)
-                Text(keys)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, Theme.Space.xs)
-                    .frame(minWidth: 18, minHeight: 16)
-                    .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Theme.Space.xs, style: .continuous))
+                ShortcutKeycap(keys: keys)
             }
             .padding(.leading, Theme.Space.s)
             .padding(.trailing, Theme.Space.xs)
@@ -303,6 +312,7 @@ private struct ResizeHandle: View {
 
 private struct SearchField: View {
     @Bindable var model: LauncherViewModel
+    let onCaptureText: () -> Void
 
     var body: some View {
         HStack(spacing: Theme.Metrics.iconGap) {
@@ -326,6 +336,24 @@ private struct SearchField: View {
                     font: Theme.Typography.titleNSFont,
                     focusRequest: model.focusRequest
                 )
+                if !model.canGoBack {
+                    Button(action: onCaptureText) {
+                        HStack(spacing: Theme.Space.xs) {
+                            if model.query.isEmpty && model.pendingConfirmation == nil {
+                                ShortcutKeycap(keys: "Tab")
+                            }
+                            Image(systemName: "text.viewfinder")
+                                .font(.system(size: 17))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 28, height: 28)
+                        }
+                        .fixedSize()
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .help("截图识别文字（输入框为空时按 Tab）")
+                    .accessibilityLabel("截图识别文字")
+                }
             } else {
                 Text(model.pageTitle)
                     .font(Theme.Typography.title)

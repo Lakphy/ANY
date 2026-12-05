@@ -23,12 +23,6 @@ enum Pasteboard {
         pasteboard.setString(text, forType: .string)
     }
 
-    /// Whether ANY may synthesize keystrokes. Pass `prompt: true` to show the system permission dialog.
-    static func canSimulatePaste(prompt: Bool) -> Bool {
-        let options = ["AXTrustedCheckOptionPrompt": prompt] as CFDictionary
-        return AXIsProcessTrustedWithOptions(options)
-    }
-
     /// Sends ⌘V to the frontmost app. Call after the launcher has been hidden; waits for its
     /// exit animation so the keystroke reaches the app underneath.
     static func simulatePaste() async {

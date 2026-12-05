@@ -44,12 +44,14 @@ enum SystemActions {
 
     private static func runAppleScript(target: String, _ source: String) async throws {
         try await Permissions.startTarget(target)
-        guard Permissions.automation(target) == noErr else {
-            throw AppleScriptError(message: "请在 ANY 设置的「权限」中配置自动化。")
-        }
+        // Let macOS authorize the actual event for this target, including newly granted access.
         var errorInfo: NSDictionary?
         NSAppleScript(source: source)?.executeAndReturnError(&errorInfo)
         if let errorInfo {
+            if let number = errorInfo[NSAppleScript.errorNumber] as? NSNumber,
+               number.int32Value == errAEEventNotPermitted {
+                throw AppleScriptError(message: "请在 ANY 设置的「权限」中配置自动化。")
+            }
             let message = errorInfo[NSAppleScript.errorMessage] as? String ?? "AppleScript 执行失败"
             throw AppleScriptError(message: message)
         }

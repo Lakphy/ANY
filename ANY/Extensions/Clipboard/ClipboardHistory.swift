@@ -12,7 +12,8 @@ final class ClipboardHistory {
     @ObservationIgnored private let fileURL: URL
     @ObservationIgnored private let preferences: ClipboardPreferences
     @ObservationIgnored private var pollTask: Task<Void, Never>?
-    @ObservationIgnored private var lastChangeCount = NSPasteboard.general.changeCount
+    @ObservationIgnored private var lastChangeCount: Int?
+    @ObservationIgnored private var blockedChangeCount: Int?
 
     private static let pollInterval = Duration.milliseconds(500)
 
@@ -29,7 +30,9 @@ final class ClipboardHistory {
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.pollInterval)
-                self?.captureFrontmostChange()
+                guard !Task.isCancelled else { return }
+                let pasteboard = NSPasteboard.general
+                self?.captureChange(from: pasteboard, access: pasteboard.accessBehavior)
             }
         }
     }
@@ -100,23 +103,35 @@ final class ClipboardHistory {
         return blobsDirectory.appending(path: name)
     }
 
-    private func captureFrontmostChange() {
-        let pasteboard = NSPasteboard.general
-        guard !Pasteboard.isBorrowed, pasteboard.changeCount != lastChangeCount else { return }
-        lastChangeCount = pasteboard.changeCount
-        if lastChangeCount == Pasteboard.restoredChangeCount || lastChangeCount == Pasteboard.ownChangeCount {
+    func captureChange(from pasteboard: NSPasteboard, access: NSPasteboard.AccessBehavior) {
+        let count = pasteboard.changeCount
+        guard !Pasteboard.isBorrowed, count != lastChangeCount else { return }
+        if pasteboard.name == .general, count == Pasteboard.restoredChangeCount || count == Pasteboard.ownChangeCount {
+            lastChangeCount = count
             return
         }
-        guard pasteboard.accessBehavior != .ask, pasteboard.accessBehavior != .alwaysDeny else { return }
-
+        // Leave this change pending while access is blocked. The first authorized poll
+        // can read the current item even if the user hasn't copied anything else yet.
+        guard access != .ask, access != .alwaysDeny else {
+            blockedChangeCount = count
+            return
+        }
         let sample = ClipboardPasteboardReader.sample(from: pasteboard)
-        guard let capture = ClipboardDetector.capture(from: sample, ignoresSensitiveContent: preferences.ignoresSensitiveContent) else { return }
-        let sourceApp = NSWorkspace.shared.frontmostApplication?.localizedName
+        let capture = ClipboardDetector.capture(from: sample, ignoresSensitiveContent: preferences.ignoresSensitiveContent)
+        if capture == nil, access == .default, [.alwaysDeny, .ask].contains(pasteboard.accessBehavior) {
+            blockedChangeCount = count
+            return
+        }
+        lastChangeCount = count
+        guard let capture else { return }
+        // The foreground app may have changed while we waited for permission.
+        let sourceApp = blockedChangeCount == count ? nil : NSWorkspace.shared.frontmostApplication?.localizedName
+        blockedChangeCount = nil
         guard let id = record(capture, sourceApp: sourceApp), capture.kind == .image else { return }
         let png = capture.pngData
         let tiff = capture.tiffData
         Task { [weak self] in
-            let payloads = await ClipboardVision.qrPayloads(png: png, tiff: tiff)
+            let payloads = await ImageVision.qrPayloads(png: png, tiff: tiff)
             self?.attachQRPayloads(payloads, to: id)
         }
     }

@@ -74,6 +74,26 @@ struct WeatherTests {
         #expect(snowCard.notes.contains("降雪：免费数据源没有这一项"))
     }
 
+    @Test func locationGrantAfterDenialWorksWithTheSameServiceAndQuery() async throws {
+        var granted = false
+        let body = Data(forecast.utf8)
+        let service = WeatherService { _ in
+            WeatherHTTP(status: 200, data: body)
+        } locate: {
+            granted ? .success(WeatherFix(latitude: 51.5, longitude: -0.13, name: "伦敦")) : .failure(.denied)
+        }
+        let here = try #require(WeatherQuery.parse("weather here"))
+        let locale = Locale(identifier: "zh_CN")
+        let first = await service.forecast(for: here, preference: "", locale: locale)
+        #expect(first == .locationFailed(.denied))
+        granted = true
+        guard case .ready(let snapshot) = await service.forecast(for: here, preference: "", locale: locale) else {
+            Issue.record("A new grant must allow retry without recreating the weather service")
+            return
+        }
+        #expect(snapshot.placeLine == "伦敦")
+    }
+
     @Test func unitsAliasLocationAndFailuresStayOnTheFixture() async throws {
         let forecastBody = forecast
         let geocodeBody = geocode

@@ -18,9 +18,14 @@ final class ApplicationsExtension: ANYExtension {
     @ObservationIgnored private var items: [ResultItem] = []
     @ObservationIgnored private var indexTask: Task<Void, Never>?
 
+    private let matcher = FuzzyMatcher()
     private static let reindexInterval: TimeInterval = 60
 
     func activate(context: ExtensionContext) {
+        context.capabilities.register(command: CommandDescriptor(
+            id: "open", title: manifest.title, subtitle: "浏览并打开已安装的应用", icon: manifest.icon,
+            keywords: ["applications", "apps", "应用列表"]
+        ) { [self] _ in .push(.list(self)) })
         context.capabilities.register(searchProvider: SearchProvider(id: "apps", mode: .fast) { [weak self] _ in
             self?.items ?? []
         })
@@ -80,6 +85,19 @@ final class ApplicationsExtension: ANYExtension {
                 .copy(app.path, title: "复制路径"),
             ]
         )
+    }
+}
+
+extension ApplicationsExtension: ListDataSource {
+    var title: String { manifest.title }
+    var icon: ItemIcon { manifest.icon }
+    var searchPlaceholder: String { "筛选已安装的应用…" }
+    var emptyText: String { "没有已索引的应用" }
+
+    func sections(for query: SearchQuery) async -> [ResultSection] {
+        if lastIndexed == nil { await indexTask?.value }
+        let matches = query.isEmpty ? items : items.filter { matcher.score(query: query.text, item: $0) != nil }
+        return matches.isEmpty ? [] : [ResultSection(id: "apps", title: nil, items: matches)]
     }
 }
 

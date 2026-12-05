@@ -81,7 +81,7 @@ final class SelectionPopupController: NSObject, NSWindowDelegate {
     private(set) var lastToolID: String?
 
     override init() {
-        hostingView = NSHostingView(rootView: SelectionPopupView(model: model))
+        hostingView = PanelHostingView(rootView: SelectionPopupView(model: model))
         super.init()
         hostingView.sizingOptions = []
         hostingView.wantsLayer = true
@@ -383,8 +383,10 @@ private final class SelectionPopupHost: ExtensionHost {
         popup?.close(animated: animated)
     }
 
-    func setSuppressesLauncherHotKey(_ suppressed: Bool) {
-        base?.setSuppressesLauncherHotKey(suppressed)
+    func beginScreenSelection() -> Bool { base?.beginScreenSelection() ?? false }
+
+    func endScreenSelection() {
+        base?.endScreenSelection()
     }
 
     func open(_ page: LauncherPage) {

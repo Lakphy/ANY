@@ -1,6 +1,15 @@
 import SwiftUI
 
 @main
+enum ANYMain {
+    static func main() {
+        if let mode = ScreenCaptureWorker.Mode(rawValue: CommandLine.arguments.dropFirst().first ?? "") {
+            ScreenCaptureWorker.serve(mode)
+        }
+        ANYApp.main()
+    }
+}
+
 struct ANYApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 

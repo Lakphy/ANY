@@ -5,7 +5,7 @@ import Testing
 @MainActor
 struct BuiltinExtensionsContractTests {
     @Test("All built-in extensions have unique manifest IDs and activate cleanly in isolation")
-    func allBuiltinExtensionsActivateCleanly() {
+    func allBuiltinExtensionsActivateCleanly() async {
         let services = makeIsolatedServices()
         let registry = ExtensionRegistry(services: services)
         let host = SpyExtensionHost()
@@ -16,6 +16,12 @@ struct BuiltinExtensionsContractTests {
 
         extensions.forEach(registry.register)
         registry.activateEnabled(host: host)
+
+        let engine = SearchEngine(capabilities: services.capabilities, commands: services.commands,
+                                  usage: UsageStore(defaults: services.defaults))
+        let home = await engine.sections(for: SearchQuery(raw: "")).flatMap(\.items)
+        let visibleExtensions = Set(home.compactMap { $0.id.split(separator: "/").first.map(String.init) })
+        #expect(visibleExtensions == Set(registry.enabledExtensions.map(\.manifest.id)))
 
         #expect(services.capabilities.command(qualifiedID: "any/settings") != nil)
         #expect(services.capabilities.command(qualifiedID: "system/lock-screen") != nil)
@@ -39,6 +45,7 @@ struct BuiltinExtensionsContractTests {
         #expect(services.capabilities.command(qualifiedID: "mac-information/open") != nil)
         #expect(services.capabilities.command(qualifiedID: "fan-control/open") != nil)
         #expect(services.capabilities.command(qualifiedID: "color-picker/pick") != nil)
+        #expect(services.capabilities.command(qualifiedID: "screen-measure/measure") != nil)
         #expect(services.capabilities.command(qualifiedID: "clipboard/history") != nil)
         #expect(services.capabilities.command(qualifiedID: "translate/open") != nil)
         #expect(services.capabilities.command(qualifiedID: "emoji/search") != nil)
@@ -53,6 +60,63 @@ struct BuiltinExtensionsContractTests {
         registry.deactivateAll()
         #expect(services.capabilities.commands.isEmpty)
         #expect(services.capabilities.selectionTools.isEmpty)
+    }
+
+    @Test("The five browse commands open usable pages from an empty launcher")
+    func browseCommands() async throws {
+        let services = makeIsolatedServices()
+        let registry = ExtensionRegistry(services: services)
+        let host = SpyExtensionHost()
+        let apps = ApplicationsExtension()
+        let web = WebSearchExtension(storage: services.storage(for: "web-search"))
+        web.setEngine("bing", enabled: false)
+        let extensions: [any ANYExtension] = [
+            apps, CalculatorExtension(storage: services.storage(for: "calculator")),
+            ColorConversionExtension(), CityExtension(), web,
+        ]
+        extensions.forEach(registry.register)
+        registry.activateEnabled(host: host)
+        defer { registry.deactivateAll() }
+
+        let engine = SearchEngine(capabilities: services.capabilities, commands: services.commands,
+                                  usage: UsageStore(defaults: services.defaults))
+        let empty = SearchQuery(raw: "")
+        let home = await engine.sections(for: empty).flatMap(\.items)
+        let context = ActionContext(query: "", host: host)
+        for ext in extensions {
+            let id = ext.manifest.id
+            let action = try #require(home.first { $0.id == "\(id)/open" }?.actions.first)
+            guard case .push(.list(let page)) = await action.handler(context) else {
+                Issue.record("Expected \(id) to open a browse page")
+                continue
+            }
+            let rows = await page.sections(for: empty).flatMap(\.items)
+            if id == apps.manifest.id {
+                #expect(rows.count == apps.indexedCount)
+                let app = try #require(rows.first)
+                let matches = await page.sections(for: SearchQuery(raw: app.title)).flatMap(\.items)
+                #expect(matches.contains { $0.id == app.id })
+                #expect(app.actions.first?.title == "打开应用")
+                continue
+            }
+            #expect(!rows.isEmpty)
+            for row in rows {
+                let example = try #require(row.actions.first)
+                guard case .setQuery(let query) = await example.handler(context) else {
+                    Issue.record("Expected \(id) example to fill the search field")
+                    continue
+                }
+                let results = await page.sections(for: SearchQuery(raw: query)).flatMap(\.items)
+                if id == web.manifest.id {
+                    let ids = results.map(\.id)
+                    #expect(ids.contains("google"))
+                    #expect(!ids.contains("bing"))
+                    #expect(ids.contains("open-url") == (query == "github.com"))
+                } else {
+                    #expect(results.first?.card != nil)
+                }
+            }
+        }
     }
 
     @Test("Selection cards rank specific answers ahead of translation and follow enabled extensions")

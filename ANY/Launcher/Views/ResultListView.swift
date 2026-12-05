@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 struct ResultListView: View {
@@ -33,8 +32,7 @@ struct ResultListView: View {
     }
 
     private var list: some View {
-        let isHome = !model.canGoBack
-        return ScrollViewReader { proxy in
+        ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(model.current.sections) { section in
@@ -51,19 +49,9 @@ struct ResultListView: View {
                         }
                     }
                 }
-                .background {
-                    if isHome {
-                        HomeScrollerSize()
-                            .frame(width: 0, height: 0)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    }
-                }
             }
             .contentMargins(.horizontal, Theme.Metrics.listInset, for: .scrollContent)
             .contentMargins(.vertical, Theme.Space.s, for: .scrollContent)
-            .contentMargins(.vertical, isHome ? Theme.Space.xs : nil, for: .scrollIndicators)
-            .scrollIndicators(isHome ? .automatic : .hidden)
             .scrollEdgeEffectStyle(.soft, for: .vertical)
             .onChange(of: model.scrollRequest) {
                 guard let id = model.current.selectedID else { return }
@@ -104,26 +92,6 @@ struct ResultListView: View {
             .modifier(RowBehavior(item: item, isSelected: isSelected, isSidebar: isSidebar, model: model))
         }
     }
-}
-
-/// SwiftUI's controlSize changes controls inside the list but doesn't size its NSScroller.
-private struct HomeScrollerSize: NSViewRepresentable {
-    final class Anchor: NSView {
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            applySize()
-        }
-
-        func applySize() {
-            guard let scrollView = enclosingScrollView, let scroller = scrollView.verticalScroller,
-                  scroller.controlSize != .small else { return }
-            scroller.controlSize = .small
-            scrollView.tile()
-        }
-    }
-
-    func makeNSView(context: Context) -> Anchor { Anchor() }
-    func updateNSView(_ view: Anchor, context: Context) { view.applySize() }
 }
 
 /// Selection tracking, hover and the context menu, shared by every kind of row.

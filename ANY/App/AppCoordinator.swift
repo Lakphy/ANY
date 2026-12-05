@@ -1,7 +1,7 @@
 import AppKit
 
 enum LauncherHotKeyAction: Equatable {
-    /// A color pick is in progress; leave the screen alone.
+    /// Screen selection is in progress; leave the screen alone.
     case ignore
     case hide
     case present
@@ -48,7 +48,7 @@ final class AppCoordinator {
                     if await Task.detached(operation: { Permissions.automation(id) }).value != noErr { missingAutomation = true }
                 }
             }
-            if missingAutomation || !SelectionReader.hasAccess(prompt: false)
+            if missingAutomation || !Permissions.accessibilityGranted
                 || (fans && Permissions.fan.status != .enabled)
                 || (clipboard && NSPasteboard.general.accessBehavior != .alwaysAllow) {
                 openSettings(pageID: "permissions")
@@ -79,8 +79,7 @@ final class AppCoordinator {
     }
 
     /// Closes an open launcher; otherwise text selected in the frontmost app gets the selection
-    /// popup, and anything else opens the launcher. A color pick suppresses this so the hotkey
-    /// cannot cover the screen again while the loupe is up.
+    /// popup, and anything else opens the launcher. Leave screen selection sessions uninterrupted.
     private func handleHotKey() {
         switch LauncherHotKeyPolicy.action(hotKeySuppressed: suppressesLauncherHotKey, launcherVisible: launcher.isVisible) {
         case .ignore:
@@ -92,6 +91,46 @@ final class AppCoordinator {
         }
     }
 
+    private func captureText() {
+        guard beginScreenSelection() else { return }
+        let originalQuery = launcher.model.query
+        launcher.hide(animated: false)
+        Task {
+            var query = originalQuery
+            defer { endScreenSelection() }
+            do {
+                guard let image = try await ScreenCaptureWorker.selectImage() else {
+                    launcher.show(rootQuery: originalQuery)
+                    return
+                }
+                // Vision can take longer the first time macOS prepares its recognition model.
+                let progress = Task {
+                    try await Task.sleep(for: .seconds(1))
+                    showToast("正在识别文字，首次使用可能需要稍候…", style: .info)
+                }
+                defer { progress.cancel() }
+                let text = try await ScreenTextCapture.query(in: image)
+                if text.isEmpty {
+                    showToast("所选区域没有识别到文字", style: .info)
+                } else {
+                    query = text
+                }
+            } catch ScreenTextCapture.CaptureError.permission {
+                launcher.show(rootQuery: originalQuery)
+                openScreenRecordingPermission()
+                return
+            } catch {
+                showToast(error.localizedDescription, style: .failure)
+            }
+            launcher.show(rootQuery: query)
+        }
+    }
+
+    private func openScreenRecordingPermission() {
+        openSettings(pageID: "permissions")
+        showToast("请在「屏幕录制」一项中允许 ANY。", style: .info)
+    }
+
     private func makeLauncher() -> LauncherWindowController {
         let root = SearchEngine(
             capabilities: services.capabilities,
@@ -101,7 +140,9 @@ final class AppCoordinator {
         )
         let model = LauncherViewModel(root: root, usage: usage)
         model.host = self
-        let controller = LauncherWindowController(model: model, registry: registry, settings: settings)
+        let controller = LauncherWindowController(model: model, registry: registry, settings: settings) { [weak self] in
+            self?.captureText()
+        }
         controller.onOpenSettings = { [weak self] in self?.openSettings() }
         return controller
     }
@@ -116,8 +157,14 @@ extension AppCoordinator: ExtensionHost {
         launcher.hide(animated: animated)
     }
 
-    func setSuppressesLauncherHotKey(_ suppressed: Bool) {
-        suppressesLauncherHotKey = suppressed
+    func beginScreenSelection() -> Bool {
+        guard !suppressesLauncherHotKey else { return false }
+        suppressesLauncherHotKey = true
+        return true
+    }
+
+    func endScreenSelection() {
+        suppressesLauncherHotKey = false
     }
 
     func open(_ page: LauncherPage) {

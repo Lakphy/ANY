@@ -169,7 +169,7 @@ ${r.map(({variableName:s,uniqueLocalName:i})=>`  reactHotLoader.register(${s}, "
   }
 }
 
-* { box-sizing: border-box; }
+* { box-sizing: border-box; scrollbar-width: thin; }
 html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
 body {
   font: 13px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans", sans-serif;

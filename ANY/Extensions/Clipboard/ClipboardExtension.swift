@@ -350,7 +350,7 @@ private func copyAction(for entry: ClipboardEntry, history: ClipboardHistory) ->
 @MainActor
 private func finishPaste(_ context: ActionContext) async -> ActionOutcome {
     context.host.hideLauncher()
-    if Pasteboard.canSimulatePaste(prompt: false) {
+    if Permissions.accessibilityGranted {
         await Pasteboard.simulatePaste()
     } else {
         context.host.showToast("已复制。授予辅助功能权限后可直接粘贴", style: .info)
@@ -370,7 +370,7 @@ private func showFilesAction(_ paths: [String]) -> ItemAction {
 private func recognizeTextAction(for entry: ClipboardEntry, history: ClipboardHistory) -> ItemAction {
     ItemAction("提取文字", systemImage: "text.viewfinder", shortcut: .init(.character("t"), modifiers: [.command, .shift])) { context in
         let images = history.imageBytes(for: entry)
-        switch await ClipboardVision.recognizeText(png: images.png, tiff: images.tiff) {
+        switch await ImageVision.recognizeText(png: images.png, tiff: images.tiff) {
         case .unreadable:
             context.host.showToast("无法读取图片", style: .failure)
             return .keepOpen

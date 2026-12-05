@@ -10,7 +10,6 @@ struct SettingsForm<Content: View>: View {
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
-        .scrollIndicators(.hidden)
         .scrollEdgeEffectStyle(.soft, for: .vertical)
     }
 }
@@ -208,28 +207,6 @@ private struct ModelConnectionTest: View {
                 testState = .succeeded(reply.isEmpty ? "已连接" : reply)
             } catch {
                 testState = .failed((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
-            }
-        }
-    }
-}
-
-/// System Settings doesn't announce changes to the permission, so it's checked while the row is visible.
-struct AccessibilityAccessRow: View {
-    @State private var isTrusted = SelectionReader.hasAccess(prompt: false)
-
-    var body: some View {
-        LabeledContent("辅助功能权限") {
-            if isTrusted {
-                Label("已允许", systemImage: "checkmark")
-                    .foregroundStyle(.secondary)
-            } else {
-                Button("前往允许…") { SelectionReader.requestAccess() }
-            }
-        }
-        .task {
-            while !Task.isCancelled {
-                isTrusted = SelectionReader.hasAccess(prompt: false)
-                try? await Task.sleep(for: .seconds(1))
             }
         }
     }

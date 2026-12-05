@@ -115,12 +115,12 @@ final class LauncherViewModel {
 
     // MARK: - Lifecycle
 
-    func prepareForPresentation(resetToRoot: Bool = true) {
+    func prepareForPresentation(resetToRoot: Bool = true, rootQuery: String = "") {
         searchTask?.cancel()
         pushTask?.cancel()
         pendingConfirmation = nil
         if resetToRoot {
-            stack = [PageState(page: .list(root))]
+            stack = [PageState(page: .list(root), query: rootQuery)]
             userMovedSelection = false
         }
         focusRequest += 1

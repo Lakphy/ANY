@@ -2,6 +2,7 @@ import SwiftUI
 
 struct FanControlView: View {
     let control: FanControl
+    @State private var serviceEnabled = Permissions.fan.status == .enabled
     @State private var snapshot: Result<[FanReading], Error>?
 
     private var fans: [FanReading] { (try? snapshot?.get()) ?? [] }
@@ -25,6 +26,7 @@ struct FanControlView: View {
                                     isRestoring: control.isRestoring) { rpm in
                             control.set(rpm, for: fan)
                         }
+                        .disabled(!serviceEnabled)
                     }
                 }
             }
@@ -33,6 +35,7 @@ struct FanControlView: View {
         .task(id: control.isEnabled) {
             guard control.isEnabled else { return }
             while !Task.isCancelled {
+                serviceEnabled = Permissions.fan.status == .enabled
                 let result = await control.readings()
                 guard !Task.isCancelled else { return }
                 snapshot = result
@@ -48,6 +51,8 @@ struct FanControlView: View {
                     Text("风扇控制扩展已停用。")
                 } else if control.isRestoring {
                     Text("正在恢复系统自动控制…")
+                } else if !serviceEnabled && fans.contains(where: \.canSetSpeed) {
+                    Text("请在 ANY 设置的「权限」中启用「后台服务」。")
                 } else if let message = control.message {
                     Text(message)
                 }
@@ -61,7 +66,7 @@ struct FanControlView: View {
 
             if control.isEnabled && (control.isRestoring || !control.pendingRPM.isEmpty || !control.appliedRPM.isEmpty || fans.contains { $0.mode != nil }) {
                 Button("恢复系统自动") { control.restore() }
-                    .disabled(control.isRestoring)
+                    .disabled(control.isRestoring || !serviceEnabled)
             }
         }
     }

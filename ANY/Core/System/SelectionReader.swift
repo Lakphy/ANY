@@ -27,19 +27,6 @@ enum SelectionReader {
     /// Processes already asked to build their accessibility tree.
     private static var preparedProcesses: Set<pid_t> = []
 
-    static func hasAccess(prompt: Bool) -> Bool {
-        let options = ["AXTrustedCheckOptionPrompt": prompt] as CFDictionary
-        return AXIsProcessTrustedWithOptions(options)
-    }
-
-    /// Adds ANY to the Accessibility list and opens it in System Settings.
-    static func requestAccess() {
-        _ = hasAccess(prompt: true)
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-            NSWorkspace.shared.open(url)
-        }
-    }
-
     static func accessibilitySelection() -> AccessibilityResult {
         guard let app = NSWorkspace.shared.frontmostApplication else { return .unsupported }
         let application = AXUIElementCreateApplication(app.processIdentifier)

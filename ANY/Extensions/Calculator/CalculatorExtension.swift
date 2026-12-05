@@ -41,6 +41,11 @@ final class CalculatorExtension: ANYExtension {
     }
 
     func activate(context: ExtensionContext) {
+        context.capabilities.registerQueryCommand(
+            manifest: manifest, keywords: ["calculator", "计算", "单位换算", "函数绘图"],
+            placeholder: "输入算式、单位换算或函数…", examples: ["2 + 3 * 4", "10ft in m", "sin(x)"],
+            results: evaluate
+        )
         context.capabilities.register(instantProvider: InstantAnswerProvider(id: "eval", mode: .fast) { [weak self] query in
             self?.evaluate(query: query) ?? []
         })
