@@ -126,13 +126,18 @@ final class SystemExtension: ANYExtension {
             actionTitle: title,
             actionSymbol: "play.fill"
         ) { invocation in
+            let span = RuntimeLog.Span()
+            RuntimeLog.record("system.command", .started, component: id, span: span)
             do {
                 if let message = try await run(invocation) {
                     invocation.host.showToast(message)
                 }
+                RuntimeLog.record("system.command.returned", component: id, span: span)
             } catch let error as SystemControlError {
+                RuntimeLog.record("system.command", .failed, component: id, span: span, error: error)
                 invocation.host.showToast(error.localizedDescription, style: .failure)
             } catch {
+                RuntimeLog.record("system.command", .failed, component: id, span: span, error: error)
                 invocation.host.showToast("执行失败：\(error.localizedDescription)", style: .failure)
             }
             return .dismiss

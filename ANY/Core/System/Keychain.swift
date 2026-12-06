@@ -30,7 +30,11 @@ nonisolated enum Keychain {
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: AnyObject?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        if status != errSecSuccess && status != errSecItemNotFound {
+            RuntimeLog.record("keychain.read", .failed, code: Int(status))
+        }
+        guard status == errSecSuccess,
               let data = result as? Data
         else { return nil }
         return String(data: data, encoding: .utf8)
@@ -40,13 +44,18 @@ nonisolated enum Keychain {
     static func set(_ value: String?, forAccount account: String) {
         let query = baseQuery(account)
         guard let value, !value.isEmpty, let data = value.data(using: .utf8) else {
-            SecItemDelete(query as CFDictionary)
+            let status = SecItemDelete(query as CFDictionary)
+            if status != errSecSuccess && status != errSecItemNotFound {
+                RuntimeLog.record("keychain.delete", .failed, code: Int(status))
+            }
             return
         }
         let attributes = [kSecValueData as String: data]
-        if SecItemUpdate(query as CFDictionary, attributes as CFDictionary) == errSecItemNotFound {
-            SecItemAdd(query.merging(attributes) { $1 } as CFDictionary, nil)
+        var status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if status == errSecItemNotFound {
+            status = SecItemAdd(query.merging(attributes) { $1 } as CFDictionary, nil)
         }
+        if status != errSecSuccess { RuntimeLog.record("keychain.write", .failed, code: Int(status)) }
     }
 
     private static func baseQuery(_ account: String) -> [String: Any] {

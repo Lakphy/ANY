@@ -48,6 +48,7 @@ enum SystemActions {
         var errorInfo: NSDictionary?
         NSAppleScript(source: source)?.executeAndReturnError(&errorInfo)
         if let errorInfo {
+            RuntimeLog.record("automation.script", .failed, component: target, code: (errorInfo[NSAppleScript.errorNumber] as? NSNumber)?.intValue)
             if let number = errorInfo[NSAppleScript.errorNumber] as? NSNumber,
                number.int32Value == errAEEventNotPermitted {
                 throw AppleScriptError(message: "请在 ANY 设置的「权限」中配置自动化。")
@@ -58,6 +59,12 @@ enum SystemActions {
     }
 
     private static func runProcess(_ path: String, arguments: [String]) {
-        _ = try? Process.run(URL(filePath: path), arguments: arguments)
+        do {
+            _ = try Process.run(URL(filePath: path), arguments: arguments) { process in
+                RuntimeLog.record("system.process.exit", process.terminationStatus == 0 ? .ok : .failed, code: Int(process.terminationStatus))
+            }
+        } catch {
+            RuntimeLog.record("system.process.launch", .failed, error: error)
+        }
     }
 }

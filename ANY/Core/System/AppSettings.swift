@@ -76,7 +76,7 @@ final class AppSettings {
                 try SMAppService.mainApp.unregister()
             }
         } catch {
-            NSLog("ANY: failed to update login item: \(error)")
+            RuntimeLog.record("loginItem.update", .failed, error: error)
         }
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }

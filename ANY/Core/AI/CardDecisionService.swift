@@ -69,14 +69,21 @@ final class CardDecisionService {
     func order(for source: Source, text: String, candidates: [Candidate]) async -> [String]? {
         guard !Task.isCancelled, isEnabled(for: source), let config = configuration,
               !candidates.isEmpty, !text.isEmpty else { return nil }
+        let span = RuntimeLog.Span()
         do {
             if source == .search { try await Task.sleep(for: .milliseconds(250)) }
             try Task.checkCancellation()
             guard isEnabled(for: source), config == configuration else { return nil }
             let ids = try await evaluate(config, source: source, text: String(text.prefix(5000)), candidates: candidates)
             guard !Task.isCancelled, isEnabled(for: source), config == configuration else { return nil }
+            RuntimeLog.record("ai.rank", component: source.rawValue, span: span)
             return ids
         } catch {
+            if case SystemOneClient.ServiceError.http(let status) = error {
+                RuntimeLog.record("ai.rank", .fallback, component: source.rawValue, span: span, code: status)
+            } else {
+                RuntimeLog.record("ai.rank", .fallback, component: source.rawValue, span: span, error: error)
+            }
             return nil
         }
     }

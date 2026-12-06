@@ -115,7 +115,7 @@ enum RateHistory {
         let immutable = url.lastPathComponent != "index.json"
         let policy: URLRequest.CachePolicy = immutable ? .returnCacheDataElseLoad : .reloadIgnoringLocalCacheData
         let request = URLRequest(url: url, cachePolicy: policy, timeoutInterval: 8)
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await HTTPTransport.data(for: request, operation: "currency.history.http")
         guard let http = response as? HTTPURLResponse, http.statusCode == 200, looksLikeJSON(data) else {
             throw RateLoadFailure.unavailable
         }

@@ -128,7 +128,7 @@ final class CityWeatherService {
     private static func live(_ url: URL) async throws -> CityWeatherHTTP {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5)
         request.setValue("ANY/0.1", forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await HTTPTransport.data(for: request, operation: "city.weather.http")
         return CityWeatherHTTP(status: (response as? HTTPURLResponse)?.statusCode ?? -1, data: data)
     }
 }

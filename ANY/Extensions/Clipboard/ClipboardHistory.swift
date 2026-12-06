@@ -179,6 +179,7 @@ final class ClipboardHistory {
             try data.write(to: blobsDirectory.appending(path: name), options: [.atomic, .completeFileProtection])
             return name
         } catch {
+            RuntimeLog.record("clipboard.blob.write", .failed, error: error)
             return nil
         }
     }
@@ -209,18 +210,27 @@ final class ClipboardHistory {
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: fileURL),
-              let stored = try? JSONDecoder().decode([StoredClipboardEntry].self, from: data)
-        else { return }
-        entries = stored.map { entry(from: $0) }
-        sweepOrphanBlobs()
+        do {
+            let data = try Data(contentsOf: fileURL)
+            let decoded = try JSONDecoder().decode([StoredClipboardEntry].self, from: data)
+            entries = decoded.map { entry(from: $0) }
+            sweepOrphanBlobs()
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return
+        } catch {
+            RuntimeLog.record("clipboard.history.load", .failed, error: error)
+        }
     }
 
     private func save() {
-        let directory = fileURL.deletingLastPathComponent()
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        guard let data = try? JSONEncoder().encode(entries.map { StoredClipboardEntry($0) }) else { return }
-        try? data.write(to: fileURL, options: [.atomic, .completeFileProtection])
+        do { try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true) }
+        catch { RuntimeLog.record("clipboard.directory", .failed, error: error) }
+        do {
+            let data = try JSONEncoder().encode(entries.map { StoredClipboardEntry($0) })
+            try data.write(to: fileURL, options: [.atomic, .completeFileProtection])
+        } catch {
+            RuntimeLog.record("clipboard.history.save", .failed, error: error)
+        }
     }
 
     private func entry(from stored: StoredClipboardEntry) -> ClipboardEntry {

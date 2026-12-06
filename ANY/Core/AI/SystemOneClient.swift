@@ -50,7 +50,7 @@ nonisolated struct SystemOneClient: Sendable {
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
     let transport: Transport
 
-    init(transport: @escaping Transport = { try await URLSession.shared.data(for: $0) }) {
+    init(transport: @escaping Transport = { try await HTTPTransport.data(for: $0, operation: "ai.rank.http") }) {
         self.transport = transport
     }
 

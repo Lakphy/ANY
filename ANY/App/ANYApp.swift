@@ -2,10 +2,13 @@ import SwiftUI
 
 @main
 enum ANYMain {
+    static let launchSpan = RuntimeLog.Span()
+
     static func main() {
         if let mode = ScreenCaptureWorker.Mode(rawValue: CommandLine.arguments.dropFirst().first ?? "") {
             ScreenCaptureWorker.serve(mode)
         }
+        RuntimeLog.record("app.launch", .started, span: launchSpan)
         ANYApp.main()
     }
 }
@@ -29,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Skip registering global hotkeys and clipboard polling when launched as a unit-test host.
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         coordinator.start()
+        RuntimeLog.record("app.launch.ready", span: ANYMain.launchSpan)
     }
 
     func applicationWillTerminate(_ notification: Notification) {

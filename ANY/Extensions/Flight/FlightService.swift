@@ -136,7 +136,11 @@ final class FlightService {
         guard let url = Self.routeURL(callsign) else { return Hit(failed: true) }
         guard let body = try? await load(url) else { return Hit(failed: true) }
         if body.status == 404 { return Hit() }
-        guard body.status == 200, let route = Route.decode(body.data) else { return Hit(failed: true) }
+        guard body.status == 200 else { return Hit(failed: true) }
+        guard let route = Route.decode(body.data) else {
+            RuntimeLog.record("flight.route.decode", .failed)
+            return Hit(failed: true)
+        }
         return Hit(value: route, callsign: callsign)
     }
 
@@ -144,7 +148,9 @@ final class FlightService {
         guard let url = Self.liveURL(callsign) else { return Hit(failed: true) }
         guard let body = try? await load(url) else { return Hit(failed: true) }
         if body.status == 404 { return Hit() }
-        guard body.status == 200, let payload = try? JSONDecoder().decode(LivePayload.self, from: body.data) else {
+        guard body.status == 200 else { return Hit(failed: true) }
+        guard let payload = try? JSONDecoder().decode(LivePayload.self, from: body.data) else {
+            RuntimeLog.record("flight.live.decode", .failed)
             return Hit(failed: true)
         }
         guard let aircraft = Aircraft.choose(payload.ac, callsign: callsign) else { return Hit() }
@@ -165,7 +171,7 @@ final class FlightService {
     static func live(_ url: URL) async throws -> FlightHTTP {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
         request.setValue("ANY/0.1 (com.lakphy.any)", forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await HTTPTransport.data(for: request, operation: "flight.http")
         return FlightHTTP(status: (response as? HTTPURLResponse)?.statusCode ?? -1, data: data)
     }
 }

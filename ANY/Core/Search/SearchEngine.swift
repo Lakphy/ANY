@@ -134,6 +134,8 @@ final class SearchEngine: ListDataSource {
         // Fast search providers (e.g. indexed applications).
         for entry in capabilities.searchProviders where entry.provider.mode == .fast {
             guard entry.provider.canHandle?(query) ?? true else { continue }
+            let span = RuntimeLog.Span()
+            defer { Self.logSlowProvider(entry.qualifiedID, span) }
             let items = await entry.provider.items(query)
             fastCandidates.append(contentsOf: items.map { namespacing($0, with: entry.extensionID) })
         }
@@ -141,6 +143,8 @@ final class SearchEngine: ListDataSource {
         // Fast instant providers (e.g. calculator, URL detector, clipboard match).
         for entry in capabilities.instantProviders where entry.provider.mode == .fast {
             guard entry.provider.canHandle?(query) ?? true else { continue }
+            let span = RuntimeLog.Span()
+            defer { Self.logSlowProvider(entry.qualifiedID, span) }
             for await items in entry.provider.stream(query) {
                 fastCandidates.append(contentsOf: items.map { namespacing($0, with: entry.extensionID) })
                 break
@@ -149,6 +153,8 @@ final class SearchEngine: ListDataSource {
 
         // Fallbacks (e.g. search engines, translate fallback).
         for entry in capabilities.fallbackProviders {
+            let span = RuntimeLog.Span()
+            defer { Self.logSlowProvider(entry.qualifiedID, span) }
             let items = entry.provider.items(query)
             fastCandidates.append(contentsOf: items.map { namespacing($0, with: entry.extensionID) })
         }
@@ -178,6 +184,8 @@ final class SearchEngine: ListDataSource {
 
             for entry in asyncSearch {
                 group.addTask {
+                    let span = RuntimeLog.Span()
+                    defer { Self.logSlowProvider(entry.qualifiedID, span) }
                     let items = await entry.provider.items(query)
                     guard !Task.isCancelled else { return }
                     let namespaced = await MainActor.run {
@@ -189,8 +197,15 @@ final class SearchEngine: ListDataSource {
 
             for entry in asyncInstant {
                 group.addTask {
+                    let span = RuntimeLog.Span()
+                    var sawFirst = false
+                    defer { if !sawFirst { Self.logSlowProvider(entry.qualifiedID, span) } }
                     let stream = await MainActor.run { entry.provider.stream(query) }
                     for await items in stream {
+                        if !sawFirst {
+                            Self.logSlowProvider(entry.qualifiedID, span)
+                            sawFirst = true
+                        }
                         guard !Task.isCancelled else { break }
                         let namespaced = await MainActor.run {
                             items.map { self.namespacing($0, with: entry.extensionID) }
@@ -220,6 +235,11 @@ final class SearchEngine: ListDataSource {
 
         guard !Task.isCancelled else { return }
         continuation.yield(ListSnapshot(sections: latestSections, isLoading: false))
+    }
+
+    private nonisolated static func logSlowProvider(_ id: String, _ span: RuntimeLog.Span) {
+        guard span.elapsedMs >= 100 else { return }
+        RuntimeLog.record("search.provider", Task.isCancelled ? .cancelled : .slow, component: id, span: span)
     }
 
     // MARK: - Commands & Aliases

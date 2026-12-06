@@ -50,6 +50,11 @@ struct GeneralSettingsView: View {
                     set: { settings.setLaunchAtLogin($0) }
                 ))
             }
+            Section {
+                Button("打开本地诊断日志") { NSWorkspace.shared.open(RuntimeLog.directory) }
+            } footer: {
+                Text("记录运行结果、错误码和性能数据。日志仅保存在本机，按 UTC 日期轮转，最多保留最近 7 天、约 14 MiB。")
+            }
         }
     }
 }

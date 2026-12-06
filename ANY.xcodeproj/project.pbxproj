@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		2517334A6C53E880F0F6D09B /* HTTPTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6451E1B070B3B7035D447AC /* HTTPTransport.swift */; };
+		44A039D0438CF0E358B6FFD7 /* RuntimeHealth.swift in Sources */ = {isa = PBXBuildFile; fileRef = E343038CF166F0F39750F1FB /* RuntimeHealth.swift */; };
+		8083E0785C5922CC1373538E /* RuntimeDiagnosticsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02FA351139F9E2B77011B6B4 /* RuntimeDiagnosticsTests.swift */; };
+		CD3288B8AE9B1E3D35AEC9F7 /* RuntimeLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EE5680ABA4C13CE82693173 /* RuntimeLog.swift */; };
+		DEE5C87399D49BDA05845781 /* RuntimeLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EE5680ABA4C13CE82693173 /* RuntimeLog.swift */; };
 		00BDB2DF3BC4B8160E9FE163 /* CurrencyExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE1714B754E907A91D6A8DC7 /* CurrencyExtension.swift */; };
 		A10000000000000000000021 /* CityExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* CityExtension.swift */; };
 		A10000000000000000000022 /* CityFacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* CityFacts.swift */; };
@@ -216,6 +221,10 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		02FA351139F9E2B77011B6B4 /* RuntimeDiagnosticsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeDiagnosticsTests.swift; sourceTree = "<group>"; };
+		1EE5680ABA4C13CE82693173 /* RuntimeLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeLog.swift; sourceTree = "<group>"; };
+		C6451E1B070B3B7035D447AC /* HTTPTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPTransport.swift; sourceTree = "<group>"; };
+		E343038CF166F0F39750F1FB /* RuntimeHealth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeHealth.swift; sourceTree = "<group>"; };
 		002B8EF815F53A459A4CF41F /* ANY.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ANY.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		01DCAC090A0545923EF3894F /* LauncherViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LauncherViewModel.swift; sourceTree = "<group>"; };
 		022C086EEBE70D7AAFF50BE6 /* FanControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FanControl.swift; sourceTree = "<group>"; };
@@ -385,6 +394,16 @@
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		36EAD006A7FBB4EBCCED6646 /* Diagnostics */ = {
+			isa = PBXGroup;
+			children = (
+				C6451E1B070B3B7035D447AC /* HTTPTransport.swift */,
+				E343038CF166F0F39750F1FB /* RuntimeHealth.swift */,
+				1EE5680ABA4C13CE82693173 /* RuntimeLog.swift */,
+			);
+			path = Diagnostics;
+			sourceTree = "<group>";
+		};
 		0DA0DB69156360B7FE466669 /* Search */ = {
 			isa = PBXGroup;
 			children = (
@@ -577,6 +596,7 @@
 				33EC921E33CA0207623641FC /* SearchEngineArchitectureTests.swift */,
 				CD43DCB834274A2F896B4800 /* CardDecisionTests.swift */,
 				C8F3C9662F2A2A9575B58E9F /* TestSupport.swift */,
+				02FA351139F9E2B77011B6B4 /* RuntimeDiagnosticsTests.swift */,
 				7C4E91A0B2D84F6E8A1C3D50 /* TranslateSelectionTests.swift */,
 				78BE5E5414400A3CC48E5418 /* WorldClockTests.swift */,
 				C4E0B11E0A11000000000005 /* EmojiTests.swift */,
@@ -783,6 +803,7 @@
 			children = (
 				6F3DE7ABD1A9E4EEC9EADFDB /* AI */,
 				92F6A2C7136403440CD1850A /* Design */,
+				36EAD006A7FBB4EBCCED6646 /* Diagnostics */,
 				FF5EBF7EAA009612EEE7AC3C /* Document */,
 				CBB62A48EF99677D459AA09A /* Extension */,
 				4ADA5E4F2917D07D838E73CD /* Model */,
@@ -1003,6 +1024,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2517334A6C53E880F0F6D09B /* HTTPTransport.swift in Sources */,
+				44A039D0438CF0E358B6FFD7 /* RuntimeHealth.swift in Sources */,
+				CD3288B8AE9B1E3D35AEC9F7 /* RuntimeLog.swift in Sources */,
 				0F04DE91483B337325616D32 /* AIService.swift in Sources */,
 				0F173C769667883AF30095DE /* CardDecisionService.swift in Sources */,
 				9E4322449F444818BC925EF5 /* SystemOneClient.swift in Sources */,
@@ -1139,6 +1163,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				8083E0785C5922CC1373538E /* RuntimeDiagnosticsTests.swift in Sources */,
 				DDE918BC9B4C508D4DB50441 /* BuiltinExtensionsContractTests.swift in Sources */,
 				0D99236E818B400BA13B00E4 /* ScreenTextCaptureTests.swift in Sources */,
 				B7E1A91C4D2F4A0E8C6B11A8 /* ClipboardTests.swift in Sources */,
@@ -1168,6 +1193,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DEE5C87399D49BDA05845781 /* RuntimeLog.swift in Sources */,
 				17ECCDD8270FE3534157AC5D /* AppleSMC.swift in Sources */,
 				FDAC3743F9DB10594D0679EB /* FanHardware.swift in Sources */,
 				ACED55218D33AD7344E1EEC8 /* FanServiceProtocol.swift in Sources */,
@@ -1226,6 +1252,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "com.lakphy.any.fan-control";
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) FAN_CONTROL_HELPER";
 				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
 			};
 			name = Debug;
@@ -1268,6 +1295,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "com.lakphy.any.fan-control";
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) FAN_CONTROL_HELPER";
 				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
 			};
 			name = Release;

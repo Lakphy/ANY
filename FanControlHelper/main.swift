@@ -5,6 +5,19 @@ import os
 private let shuttingDown = OSAllocatedUnfairLock(initialState: false)
 private let jobs = DispatchGroup()
 
+private func logFanFailure(_ name: StaticString, _ error: Error, span: RuntimeLog.Span? = nil) {
+    switch error {
+    case SMCError.io(_, let code):
+        RuntimeLog.record(name, .failed, component: "iokit", span: span, code: Int(code))
+    case SMCError.firmware(_, let code):
+        RuntimeLog.record(name, .failed, component: "firmware", span: span, code: Int(code))
+    case let reason as FanControlError:
+        RuntimeLog.record(name, .failed, component: reason.rawValue, span: span)
+    default:
+        RuntimeLog.record(name, .failed, span: span, error: error)
+    }
+}
+
 private nonisolated final class FanSession: NSObject, FanServiceProtocol, Sendable {
     private typealias Reply = @Sendable (String?) -> Void
     private struct Update: Sendable {
@@ -38,7 +51,13 @@ private nonisolated final class FanSession: NSObject, FanServiceProtocol, Sendab
         }
         guard canStart else { reply(FanControlError.busy.localizedDescription); return }
         worker.async(group: jobs) { [self] in
-            let result = Result { try withDeviceLock { try runSession() } }
+            let span = RuntimeLog.Span()
+            RuntimeLog.record("fan.session", .started, span: span)
+            let result = Result {
+                try RuntimeLog.$operation.withValue(span.id) {
+                    try withDeviceLock { try runSession() }
+                }
+            }
             let remaining = requests.withLock {
                 $0.stopped = true
                 let updates = $0.updates
@@ -47,8 +66,12 @@ private nonisolated final class FanSession: NSObject, FanServiceProtocol, Sendab
             }
             for update in remaining { update.reply(FanControlError.interrupted.localizedDescription) }
             switch result {
-            case .success, .failure(FanControlError.interrupted): reply(nil)
-            case .failure(let error): reply(error.localizedDescription)
+            case .success, .failure(FanControlError.interrupted):
+                RuntimeLog.record("fan.session.end", span: span)
+                reply(nil)
+            case .failure(let error):
+                logFanFailure("fan.session.end", error, span: span)
+                reply(error.localizedDescription)
             }
         }
     }
@@ -77,8 +100,10 @@ private nonisolated final class FanSession: NSObject, FanServiceProtocol, Sendab
                 if let update {
                     do {
                         try hardware.setTarget(fan: update.fan, rpm: update.rpm, checkSession: checkSession)
+                        RuntimeLog.record("fan.target.applied")
                         update.reply(nil)
                     } catch {
+                        logFanFailure("fan.target.apply", error)
                         update.reply(error.localizedDescription)
                         if case FanControlError.restoreFailed = error { throw error }
                         if !hardware.hasManualTargets {
@@ -96,7 +121,13 @@ private nonisolated final class FanSession: NSObject, FanServiceProtocol, Sendab
                 }
             }
         }
-        try hardware.releaseTargets()
+        do {
+            try hardware.releaseTargets()
+            RuntimeLog.record("fan.targets.released")
+        } catch {
+            logFanFailure("fan.targets.release", error)
+            throw error
+        }
         try result.get()
     }
 
@@ -115,7 +146,11 @@ private nonisolated final class FanSession: NSObject, FanServiceProtocol, Sendab
             do {
                 try withDeviceLock { try FanHardware().restoreAutomatic() }
                 reply(nil)
-            } catch { reply(error.localizedDescription) }
+                RuntimeLog.record("fan.restore")
+            } catch {
+                logFanFailure("fan.restore", error)
+                reply(error.localizedDescription)
+            }
         }
     }
 }

@@ -52,6 +52,7 @@ nonisolated enum MacInfoReport {
     }
 
     @concurrent static func load(_ category: MacCategory) async throws -> [MacInfoCard] {
+        let span = RuntimeLog.Span()
         let process = Process()
         let output = Pipe()
         let requested = types(for: category)
@@ -70,7 +71,11 @@ nonisolated enum MacInfoReport {
             let bytes = try output.fileHandleForReading.readToEnd()
             process.waitUntilExit()
             try Task.checkCancellation()
-            guard process.terminationStatus == 0, let bytes else { throw CocoaError(.fileReadUnknown) }
+            guard process.terminationStatus == 0, let bytes else {
+                RuntimeLog.record("macInfo.profiler", .failed, span: span, code: Int(process.terminationStatus))
+                throw CocoaError(.fileReadUnknown)
+            }
+            RuntimeLog.record("macInfo.profiler", span: span)
             return bytes
         } onCancel: {
             cancelled.withLock {

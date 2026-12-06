@@ -311,14 +311,24 @@ final class TranslateExtension: ANYExtension {
         let correcting = correctingSameLanguage && preferences.correctsAutomatically && target == preferences.target(for: text)
         let key = cacheKey(service, source, target, text, correcting: correcting)
         if let cached = cache[key] { return .success(cached) }
+        let span = RuntimeLog.Span()
         do {
             let translation = try await correctedTranslation(
                 text, from: source, to: target, service: service, apiKey: apiKey, correcting: correcting
             )
+            RuntimeLog.record("translate.request", component: service.rawValue, span: span)
             cache[key] = translation
             return .success(translation)
         } catch {
-            if Task.isCancelled || (error as? URLError)?.code == .cancelled { return nil }
+            if Task.isCancelled || (error as? URLError)?.code == .cancelled {
+                RuntimeLog.record("translate.request", .cancelled, component: service.rawValue, span: span)
+                return nil
+            }
+            if case TranslationError.rejected(_, let status, _, _) = error {
+                RuntimeLog.record("translate.request", .failed, component: service.rawValue, span: span, code: status)
+            } else {
+                RuntimeLog.record("translate.request", .failed, component: service.rawValue, span: span, error: error)
+            }
             return .failure(error)
         }
     }

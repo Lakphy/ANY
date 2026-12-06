@@ -46,7 +46,11 @@ final class HotKeyManager {
             0,
             &ref
         )
-        guard status == noErr, let ref else { return false }
+        guard status == noErr, let ref else {
+            RuntimeLog.record("hotkey.register", .failed, component: id, code: Int(status))
+            return false
+        }
+        RuntimeLog.record("hotkey.register", component: id)
 
         registrations[id] = Registration(numericID: numericID, hotKey: hotKey, ref: ref, handler: handler)
         idByNumericID[numericID] = id
@@ -79,7 +83,7 @@ final class HotKeyManager {
     private func installHandlerIfNeeded() {
         guard handlerRef == nil else { return }
         var eventType = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(
+        let status = InstallEventHandler(
             GetApplicationEventTarget(),
             hotKeyEventHandler,
             1,
@@ -87,6 +91,7 @@ final class HotKeyManager {
             Unmanaged.passUnretained(self).toOpaque(),
             &handlerRef
         )
+        if status != noErr { RuntimeLog.record("hotkey.handler", .failed, code: Int(status)) }
     }
 }
 

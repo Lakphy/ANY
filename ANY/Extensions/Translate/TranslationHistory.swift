@@ -68,14 +68,23 @@ final class TranslationHistory {
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: fileURL),
-              let decoded = try? JSONDecoder().decode([TranslationHistoryEntry].self, from: data)
-        else { return }
-        entries = decoded
+        do {
+            let data = try Data(contentsOf: fileURL)
+            let decoded = try JSONDecoder().decode([TranslationHistoryEntry].self, from: data)
+            entries = decoded
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return
+        } catch {
+            RuntimeLog.record("translate.history.load", .failed, error: error)
+        }
     }
 
     private func save() {
-        guard let data = try? JSONEncoder().encode(entries) else { return }
-        try? data.write(to: fileURL, options: [.atomic, .completeFileProtection])
+        do {
+            let data = try JSONEncoder().encode(entries)
+            try data.write(to: fileURL, options: [.atomic, .completeFileProtection])
+        } catch {
+            RuntimeLog.record("translate.history.save", .failed, error: error)
+        }
     }
 }

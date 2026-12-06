@@ -225,7 +225,7 @@ enum TranslationClient {
         ]
         var request = URLRequest(url: components.url!)
         request.timeoutInterval = 10
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await HTTPTransport.data(for: request, operation: "translate.web.http")
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             throw TranslationError.rejected(.google, status: status, message: nil, usedAPIKey: false)
@@ -284,7 +284,7 @@ enum TranslationClient {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await HTTPTransport.data(for: request, operation: "translate.api.http")
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {

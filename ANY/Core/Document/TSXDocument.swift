@@ -33,6 +33,7 @@ final class TSXDocument {
     }
     @ObservationIgnored private var isRevealed = false
 
+    @ObservationIgnored private var renderSpan: RuntimeLog.Span?
     @ObservationIgnored private var pending: CheckedContinuation<Result<String?, TSXDocumentError>, Never>?
     @ObservationIgnored private var timeoutTask: Task<Void, Never>?
     @ObservationIgnored private lazy var bridge = TSXDocumentBridge(document: self)
@@ -49,6 +50,7 @@ final class TSXDocument {
     @discardableResult
     func load(_ source: String) async -> Result<String?, TSXDocumentError> {
         finish(.failure(.superseded))
+        renderSpan = RuntimeLog.Span()
         self.source = source
         state = .loading
         text = nil
@@ -60,7 +62,7 @@ final class TSXDocument {
         timeoutTask = Task { [weak self] in
             try? await Task.sleep(for: Self.renderTimeout)
             guard !Task.isCancelled else { return }
-            self?.fail(stage: "render", message: "渲染超时")
+            self?.fail(stage: "render", message: "渲染超时", timedOut: true)
         }
         return await withCheckedContinuation { pending = $0 }
     }
@@ -72,6 +74,7 @@ final class TSXDocument {
             text = message["text"] as? String
             updateHeight(message["height"])
             updateScrollRegions(message["scrollRegions"])
+            RuntimeLog.record("document.ready", span: renderSpan)
             state = .ready
             finish(.success(text))
         case "height":
@@ -101,7 +104,10 @@ final class TSXDocument {
         webView.evaluateJavaScript("ANYKit.reveal()")
     }
 
-    private func fail(stage: String, message: String) {
+    private func fail(stage: String, message: String, timedOut: Bool = false) {
+        // The bridge receives document-controlled strings. Only known stage names may leave the view.
+        let category = ["compile", "run", "render"].contains(stage) ? stage : "unknown"
+        RuntimeLog.record(timedOut ? "document.timeout" : "document.error", .failed, component: category, span: renderSpan)
         // Errors after a successful render (say, in a click handler) are shown by the document itself.
         guard state != .ready else { return }
         state = .failed(stage: stage, message: message)

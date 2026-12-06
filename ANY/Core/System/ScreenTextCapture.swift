@@ -119,12 +119,27 @@ enum ScreenCaptureWorker {
         process.arguments = [mode.rawValue]
         let pipe = Pipe()
         process.standardOutput = pipe
-        try process.run()
+        let span = RuntimeLog.Span()
+        do { try process.run() }
+        catch {
+            RuntimeLog.record("capture.worker.launch", .failed, component: mode.rawValue, error: error)
+            throw error
+        }
         // Drain the pipe before waiting: a Retina screenshot can exceed its buffer.
         let data = try pipe.fileHandleForReading.readToEnd() ?? Data()
         process.waitUntilExit()
         guard process.terminationReason == .exit, let status = Status(rawValue: process.terminationStatus)
-        else { throw ScreenTextCapture.CaptureError.missingImage }
+        else {
+            RuntimeLog.record("capture.worker.exit", .failed, component: mode.rawValue, span: span,
+                              code: Int(process.terminationStatus), metrics: ["reason": process.terminationReason.rawValue])
+            throw ScreenTextCapture.CaptureError.missingImage
+        }
+        let outcome: RuntimeLog.Outcome = switch status {
+        case .success: .ok
+        case .cancelled: .cancelled
+        case .denied, .failed: .failed
+        }
+        RuntimeLog.record("capture.worker.exit", outcome, component: mode.rawValue, span: span, code: Int(status.rawValue))
         return (status, data)
     }
 }

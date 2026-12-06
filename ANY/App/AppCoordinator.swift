@@ -34,7 +34,12 @@ final class AppCoordinator {
         BuiltinExtensions.all.forEach(registry.register)
     }
 
+    private var health: RuntimeHealth?
+
     func start() {
+        let span = RuntimeLog.Span()
+        RuntimeLog.record("app.start", .started, span: span)
+        health = RuntimeHealth()
         registry.activateEnabled(host: self)
         registerLauncherHotKey()
         Task {
@@ -44,8 +49,13 @@ final class AppCoordinator {
             var missingAutomation = false
             if system {
                 for id in Permissions.targets {
-                    try? await Permissions.startTarget(id)
-                    if await Task.detached(operation: { Permissions.automation(id) }).value != noErr { missingAutomation = true }
+                    do { try await Permissions.startTarget(id) }
+                    catch { RuntimeLog.record("permissions.startTarget", .failed, component: id, error: error) }
+                    let status = await Task.detached(operation: { Permissions.automation(id) }).value
+                    if status != noErr {
+                        missingAutomation = true
+                        RuntimeLog.record("permissions.automation", .failed, component: id, code: Int(status))
+                    }
                 }
             }
             if missingAutomation || !Permissions.accessibilityGranted
@@ -55,10 +65,13 @@ final class AppCoordinator {
                 await Permissions.beginInitialSetup(fans: fans, system: system, clipboard: clipboard)
             }
         }
+        RuntimeLog.record("app.services.ready", span: span)
         settings.onHotKeyChange = { [weak self] in self?.registerLauncherHotKey() }
     }
 
     func stop() {
+        health = nil
+        RuntimeLog.record("app.stop")
         services.hotKeys.unregisterAll()
         selection.stop()
         registry.deactivateAll()
@@ -66,7 +79,9 @@ final class AppCoordinator {
 
     @discardableResult
     func handleURL(_ url: URL) -> Bool {
-        services.capabilities.route(url: url, host: self)
+        let handled = services.capabilities.route(url: url, host: self)
+        RuntimeLog.record("url.route", handled ? .ok : .skipped)
+        return handled
     }
 
     private func registerLauncherHotKey() {
@@ -81,13 +96,17 @@ final class AppCoordinator {
     /// Closes an open launcher; otherwise text selected in the frontmost app gets the selection
     /// popup, and anything else opens the launcher. Leave screen selection sessions uninterrupted.
     private func handleHotKey() {
+        let span = RuntimeLog.Span()
         switch LauncherHotKeyPolicy.action(hotKeySuppressed: suppressesLauncherHotKey, launcherVisible: launcher.isVisible) {
         case .ignore:
             return
         case .hide:
             launcher.hide()
         case .present:
-            selection.handleHotKey { [weak self] in self?.launcher.show() }
+            selection.handleHotKey { [weak self] in
+                self?.launcher.show()
+                RuntimeLog.record("hotkey.launcher.presented", span: span)
+            }
         }
     }
 
@@ -109,17 +128,26 @@ final class AppCoordinator {
                     showToast("正在识别文字，首次使用可能需要稍候…", style: .info)
                 }
                 defer { progress.cancel() }
-                let text = try await ScreenTextCapture.query(in: image)
+                let recognition = RuntimeLog.Span()
+                let text: String
+                do { text = try await ScreenTextCapture.query(in: image) }
+                catch {
+                    RuntimeLog.record("ocr.recognition", .failed, span: recognition, error: error)
+                    throw error
+                }
+                RuntimeLog.record("ocr.recognition", text.isEmpty ? .skipped : .ok, span: recognition)
                 if text.isEmpty {
                     showToast("所选区域没有识别到文字", style: .info)
                 } else {
                     query = text
                 }
             } catch ScreenTextCapture.CaptureError.permission {
+                RuntimeLog.record("ocr.permission", .failed)
                 launcher.show(rootQuery: originalQuery)
                 openScreenRecordingPermission()
                 return
             } catch {
+                RuntimeLog.record("ocr.captureOrRecognize", .failed, error: error)
                 showToast(error.localizedDescription, style: .failure)
             }
             launcher.show(rootQuery: query)

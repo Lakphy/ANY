@@ -144,13 +144,20 @@ final class LauncherViewModel {
         switch current.page {
         case .list(let source):
             searchTask?.cancel()
+            let span = RuntimeLog.Span()
             searchTask = Task {
-                var isFirstEmission = true
-                for await snapshot in source.sectionStream(for: query) {
-                    guard !Task.isCancelled, let index = stack.firstIndex(where: { $0.id == pageID }) else { return }
-                    let shouldPreserve = isFirstEmission ? preservingSelection : userMovedSelection
-                    applySnapshot(snapshot, to: index, preservingSelection: shouldPreserve, previousIndex: previousIndex)
-                    isFirstEmission = false
+                await RuntimeLog.$operation.withValue(span.id) {
+                    var isFirstEmission = true
+                    defer { RuntimeLog.record("search.finished", Task.isCancelled ? .cancelled : .ok, span: span) }
+                    for await snapshot in source.sectionStream(for: query) {
+                        guard !Task.isCancelled, let index = stack.firstIndex(where: { $0.id == pageID }) else { return }
+                        let shouldPreserve = isFirstEmission ? preservingSelection : userMovedSelection
+                        applySnapshot(snapshot, to: index, preservingSelection: shouldPreserve, previousIndex: previousIndex)
+                        if isFirstEmission {
+                            RuntimeLog.record("search.firstSnapshot", span: span, metrics: ["sections": snapshot.sections.count])
+                            isFirstEmission = false
+                        }
+                    }
                 }
             }
         case .grid(let source):

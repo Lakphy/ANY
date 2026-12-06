@@ -22,7 +22,7 @@ enum RateSource: String, Codable, CaseIterable {
     func fetch() async throws -> RateTable {
         let endpoint = self == .hourly ? "https://api.exchangerate.fun/latest?base=USD" : "https://open.er-api.com/v6/latest/USD"
         let request = URLRequest(url: URL(string: endpoint)!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5)
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await HTTPTransport.data(for: request, operation: "currency.rates.http")
         guard let http = response as? HTTPURLResponse else { throw RateLoadFailure.unavailable }
         let headers = Dictionary(uniqueKeysWithValues: http.allHeaderFields.compactMap { key, value -> (String, String)? in
             guard let name = key as? String, let text = value as? String else { return nil }
@@ -198,13 +198,16 @@ final class ExchangeRateService {
         let task = Task {
             defer { inFlight[source] = nil }
             retryAfter[source] = now().addingTimeInterval(source == .hourly ? hourlyBackoff : 60)
+            let span = RuntimeLog.Span()
             do {
                 let table = try await load(source)
                 guard table.source == source, table.published <= now().addingTimeInterval(300) else {
+                    RuntimeLog.record("currency.invalidTable", .failed, component: source.rawValue, span: span)
                     if source == .hourly { markHourlyFailure(blocked: false) }
                     return
                 }
                 if let old = tables[source], old.published <= now().addingTimeInterval(300), old.published > table.published { return }
+                RuntimeLog.record("currency.refresh", component: source.rawValue, span: span)
                 tables[source] = table
                 storage.set(table, forKey: source.rawValue)
                 if source == .hourly {
@@ -213,8 +216,10 @@ final class ExchangeRateService {
                     retryAfter[source] = now().addingTimeInterval(60)
                 }
             } catch let failure as RateLoadFailure where failure == .blocked && source == .hourly {
+                RuntimeLog.record("currency.blocked", .fallback, component: source.rawValue, span: span)
                 markHourlyFailure(blocked: true)
             } catch {
+                RuntimeLog.record("currency.refresh", .failed, component: source.rawValue, span: span, error: error)
                 if source == .hourly { markHourlyFailure(blocked: false) }
             }
         }

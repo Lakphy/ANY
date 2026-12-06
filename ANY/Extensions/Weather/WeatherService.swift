@@ -12,7 +12,7 @@ nonisolated struct WeatherFix: Equatable, Sendable {
     var name: String?
 }
 
-nonisolated enum WeatherLocationFailure: Equatable, Error, Sendable {
+nonisolated enum WeatherLocationFailure: String, Equatable, Error, Sendable {
     case denied
     case servicesOff
     case timeout
@@ -384,6 +384,7 @@ final class WeatherService {
         case .here:
             switch await locate() {
             case .failure(let failure):
+                RuntimeLog.record("weather.location", .failed, component: failure.rawValue)
                 return .locationFailed(failure)
             case .success(let fix):
                 located = (fix, fix.name ?? "当前位置", false, fix.name == nil)
@@ -409,8 +410,11 @@ final class WeatherService {
 
     private func geocode(_ name: String) async -> Geocode {
         guard let url = Self.geocodeURL(name: name) else { return .unavailable }
-        guard let body = try? await load(url), body.status == 200,
-              let payload = try? JSONDecoder().decode(GeocodePayload.self, from: body.data) else { return .unavailable }
+        guard let body = try? await load(url), body.status == 200 else { return .unavailable }
+        guard let payload = try? JSONDecoder().decode(GeocodePayload.self, from: body.data) else {
+            RuntimeLog.record("weather.geocode.decode", .failed)
+            return .unavailable
+        }
         guard let place = payload.results?.first else { return .missing }
         return .place(place)
     }
@@ -418,7 +422,9 @@ final class WeatherService {
     private func forecastReport(fix: WeatherFix, temperature: String, wind: String) async -> WeatherReport? {
         guard let url = Self.forecastURL(latitude: fix.latitude, longitude: fix.longitude, temperature: temperature, wind: wind),
               let body = try? await load(url), body.status == 200 else { return nil }
-        return WeatherReport.decode(body.data)
+        let report = WeatherReport.decode(body.data)
+        if report == nil { RuntimeLog.record("weather.forecast.decode", .failed) }
+        return report
     }
 
     static func geocodeURL(name: String) -> URL? {
@@ -460,7 +466,7 @@ final class WeatherService {
     static func live(_ url: URL) async throws -> WeatherHTTP {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
         request.setValue("ANY/0.1 (com.lakphy.any)", forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await HTTPTransport.data(for: request, operation: "weather.http")
         return WeatherHTTP(status: (response as? HTTPURLResponse)?.statusCode ?? -1, data: data)
     }
 

@@ -77,7 +77,9 @@ final class ExtensionRegistry {
         guard contexts[id] == nil, let host else { return }
         let context = ExtensionContext(extensionID: id, services: services, host: host)
         contexts[id] = context
+        let span = RuntimeLog.Span()
         ext.activate(context: context)
+        RuntimeLog.record("extension.activate", component: id, span: span)
     }
 
     private func deactivate(_ ext: any ANYExtension) {
@@ -85,5 +87,6 @@ final class ExtensionRegistry {
         guard contexts.removeValue(forKey: id) != nil else { return }
         services.capabilities.unregisterAll(for: id)
         ext.deactivate()
+        RuntimeLog.record("extension.deactivate", component: id)
     }
 }

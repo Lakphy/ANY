@@ -1,5 +1,4 @@
 import AppKit
-import OSLog
 
 /// Decides what the launcher's hotkey opens: the selection popup beside text selected in the
 /// frontmost app, or the launcher when nothing is selected. Its tools come from `CapabilityRegistry`,
@@ -11,7 +10,6 @@ final class SelectionController {
     private let popup = SelectionPopupController()
     private var readTask: Task<Void, Never>?
     private static let maxLength = 5000
-    private static let log = Logger(subsystem: "com.lakphy.any", category: "selection")
 
     init(settings: AppSettings, capabilities: CapabilityRegistry, decisions: CardDecisionService, host: any ExtensionHost) {
         self.decisions = decisions
@@ -33,17 +31,21 @@ final class SelectionController {
         let wantsSelection = settings.hotKeyUsesSelection && hasRegisteredTools
         let hasAccess = Permissions.accessibilityGranted
         guard wantsSelection, hasAccess else {
-            Self.log.info("launcher: enabled=\(self.settings.hotKeyUsesSelection) tools=\(self.capabilities.selectionTools.count) accessibility=\(hasAccess)")
+            RuntimeLog.record("selection.bypass", .skipped, metrics: [
+                "enabled": settings.hotKeyUsesSelection ? 1 : 0, "tools": capabilities.selectionTools.count,
+                "accessibility": hasAccess ? 1 : 0
+            ])
             popup.close()
             otherwise()
             return
         }
 
         let shown = popup.selection
+        let span = RuntimeLog.Span()
         let result = SelectionReader.accessibilitySelection()
-        Self.log.info("frontmost=\(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "-", privacy: .public) result=\(String(describing: result), privacy: .public)")
         switch result {
         case .selection(let selection):
+            RuntimeLog.record("selection.read", component: "selected", span: span)
             // The hotkey on text that's already showing closes it.
             if truncated(selection) == shown {
                 popup.close()
@@ -52,19 +54,22 @@ final class SelectionController {
                 present(selection)
             }
         case .empty:
+            RuntimeLog.record("selection.read", component: "empty", span: span)
             popup.close()
             otherwise()
         case .unsupported:
+            RuntimeLog.record("selection.read", .fallback, component: "unsupported", span: span)
             // A synthesized ⌘C has to reach the app, not the popup.
             popup.close(animated: false)
             readTask = Task {
                 let copied = await SelectionReader.copySelection()
                 guard !Task.isCancelled else { return }
                 guard let text = copied else {
-                    Self.log.info("copy fallback: nothing copied")
+                    RuntimeLog.record("selection.copy", .skipped, span: span)
                     otherwise()
                     return
                 }
+                RuntimeLog.record("selection.copy", span: span)
                 let selection = TextSelection(text: text, bounds: nil)
                 guard truncated(selection) != shown else { return }
                 present(selection)

@@ -11,10 +11,14 @@ enum Permissions {
         let key = "permissions.didBeginSetup.v1"
         guard !defaults.bool(forKey: key) else { return }
         defaults.set(true, forKey: key)
-        if fans && fan.status == .notRegistered { try? fan.register() }
+        if fans && fan.status == .notRegistered {
+            do { try fan.register() }
+            catch { RuntimeLog.record("permissions.fan.register", .failed, error: error) }
+        }
         for id in targets where system {
             if await Task.detached(operation: { automation(id) }).value != noErr {
-                try? await requestAutomation(id)
+                do { try await requestAutomation(id) }
+                catch { RuntimeLog.record("permissions.request", .failed, component: id, error: error) }
             }
         }
         if clipboard && NSPasteboard.general.accessBehavior == .default { _ = NSPasteboard.general.string(forType: .string) }
@@ -86,6 +90,7 @@ enum Permissions {
     static func requestAutomation(_ id: String) async throws {
         try await startTarget(id)
         let result = await Task.detached { automation(id, request: true) }.value
+        RuntimeLog.record("permissions.automation.request", result == noErr ? .ok : .failed, component: id, code: Int(result))
         if result == errAEEventNotPermitted {
             openPrivacyPane("Automation")
         } else if result != noErr { throw NSError(domain: NSOSStatusErrorDomain, code: Int(result)) }
@@ -146,7 +151,10 @@ struct PermissionsView: View {
                         Button("停用") {
                             Task {
                                 do { try await Permissions.fan.unregister() }
-                                catch { message = error.localizedDescription }
+                                catch {
+                                    RuntimeLog.record("permissions.fan.unregister", .failed, error: error)
+                                    message = error.localizedDescription
+                                }
                                 service = Permissions.fan.status
                             }
                         }
@@ -160,7 +168,10 @@ struct PermissionsView: View {
                                 try Permissions.fan.register()
                                 service = Permissions.fan.status
                                 if service == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
-                            } catch { message = error.localizedDescription }
+                            } catch {
+                                RuntimeLog.record("permissions.fan.register", .failed, error: error)
+                                message = error.localizedDescription
+                            }
                         }
                     }
                 }

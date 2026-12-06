@@ -98,6 +98,7 @@ nonisolated enum LanguageModelClient {
     ) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
+                let span = RuntimeLog.Span()
                 do {
                     let request = try makeRequest(configuration, system: system, messages: messages, maxTokens: maxTokens)
                     let (bytes, response) = try await URLSession.shared.bytes(for: request)
@@ -121,8 +122,14 @@ nonisolated enum LanguageModelClient {
                             continuation.yield(delta)
                         }
                     }
+                    RuntimeLog.record("ai.stream", Task.isCancelled ? .cancelled : .ok, span: span)
                     continuation.finish()
                 } catch {
+                    if case LanguageModelError.rejected(let status, _) = error {
+                        RuntimeLog.record("ai.stream", .failed, span: span, code: status)
+                    } else {
+                        RuntimeLog.record("ai.stream", .failed, span: span, error: error)
+                    }
                     continuation.finish(throwing: error)
                 }
             }

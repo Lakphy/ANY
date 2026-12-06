@@ -19,6 +19,7 @@ nonisolated enum ApplicationIndexer {
     ]
 
     static func scan() -> [InstalledApp] {
+        let span = RuntimeLog.Span()
         let fileManager = FileManager.default
         let roots = searchRoots
         let extras = [URL(filePath: "/System/Library/CoreServices/Finder.app")]
@@ -27,6 +28,7 @@ nonisolated enum ApplicationIndexer {
         var seenPaths = Set<String>()
         var seenNames = Set<String>()
         var apps: [InstalledApp] = []
+        defer { RuntimeLog.record("apps.index", span: span, metrics: ["apps": apps.count]) }
 
         // Roots are ordered by priority, so the first app seen with a given name wins.
         func add(_ url: URL) {

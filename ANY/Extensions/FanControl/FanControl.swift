@@ -29,6 +29,8 @@ final class FanControl {
               fan.canSetSpeed, fan.limits?.contains(rpm) == true else { return }
         let needsSession = connection == nil
         guard let (proxy, id) = service() else { return }
+        let span = RuntimeLog.Span()
+        RuntimeLog.record("fan.target", .started, span: span, metrics: ["fan": fan.id, "rpm": rpm])
         pendingRPM[fan.id] = rpm
         errors[fan.id] = nil
         message = nil
@@ -37,6 +39,7 @@ final class FanControl {
             proxy.beginSession(reply: finish)
         }
         proxy.updateFan(fan.id, rpm: rpm) { [weak self] error in
+            RuntimeLog.record("fan.target.reply", error == nil ? .ok : .failed, span: span)
             Task { @MainActor in
                 guard let self, self.connectionID == id else { return }
                 self.pendingRPM[fan.id] = nil
@@ -51,7 +54,13 @@ final class FanControl {
         guard let (proxy, id) = service() else { return }
         isRestoring = true
         message = nil
-        proxy.restore(reply: completion(for: id))
+        let span = RuntimeLog.Span()
+        RuntimeLog.record("fan.restore", .started, span: span)
+        let finish = completion(for: id)
+        proxy.restore { error in
+            RuntimeLog.record("fan.restore.reply", error == nil ? .ok : .failed, span: span)
+            finish(error)
+        }
     }
 
     private func disconnect() {
@@ -77,6 +86,7 @@ final class FanControl {
 
     private func service() -> (FanServiceProtocol, UUID)? {
         guard Permissions.fan.status == .enabled else {
+            RuntimeLog.record("fan.service.permission", .failed)
             disconnect()
             message = nil
             return nil
@@ -88,13 +98,22 @@ final class FanControl {
             self.connection = connection
             let finish = completion(for: id)
             connection.remoteObjectInterface = NSXPCInterface(with: FanServiceProtocol.self)
-            connection.invalidationHandler = { @Sendable in finish("风扇服务连接已关闭，请检查权限设置。") }
-            connection.interruptionHandler = { @Sendable in finish("风扇服务连接已中断。") }
+            connection.invalidationHandler = { @Sendable in
+                RuntimeLog.record("fan.connection.invalidation")
+                finish("风扇服务连接已关闭，请检查权限设置。")
+            }
+            connection.interruptionHandler = { @Sendable in
+                RuntimeLog.record("fan.connection.interruption")
+                finish("风扇服务连接已中断。")
+            }
             connection.resume()
         }
         guard let connection, let id = connectionID else { return nil }
         let finish = completion(for: id)
-        guard let proxy = connection.remoteObjectProxyWithErrorHandler({ @Sendable error in finish(error.localizedDescription) }) as? FanServiceProtocol else {
+        guard let proxy = connection.remoteObjectProxyWithErrorHandler({ @Sendable error in
+            RuntimeLog.record("fan.proxy", .failed, error: error)
+            finish(error.localizedDescription)
+        }) as? FanServiceProtocol else {
             disconnect()
             message = "无法连接风扇服务。"
             return nil

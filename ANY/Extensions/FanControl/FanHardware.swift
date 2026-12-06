@@ -16,7 +16,7 @@ nonisolated struct FanReading: Identifiable, Equatable, Sendable {
     var canSetSpeed: Bool { limits != nil && target != nil && [0, 1, 3].contains(mode) }
 }
 
-nonisolated enum FanControlError: LocalizedError {
+nonisolated enum FanControlError: String, LocalizedError {
     case unsupported, outOfRange, busy, alreadyManual, interrupted, temperature, reclaimed, restoreFailed
 
     var errorDescription: String? {
