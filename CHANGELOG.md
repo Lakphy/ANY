@@ -2,6 +2,13 @@
 
 All notable changes to ANY are documented in this file.
 
+## [0.0.4] - 2026-12-06
+
+- Pause keyboard input while cleaning the keyboard and click the on-screen button to resume typing.
+- Switch between manual fan speeds and automatic system control. Manual settings can now stay active beyond five minutes.
+- Measure several pairs of points on screen, choosing a new starting point for each measurement.
+- Enter multiline text in the launcher and preserve line breaks.
+
 ## [0.0.3] - 2026-12-06
 
 - Open local diagnostics from General settings to investigate slow searches, service failures, and fan control issues.
