@@ -2,6 +2,12 @@
 
 All notable changes to ANY are documented in this file.
 
+## [0.0.3] - 2026-12-06
+
+- Open local diagnostics from General settings to investigate slow searches, service failures, and fan control issues.
+- Write diagnostic events in the background with bounded memory and disk usage. The app can continue running when log storage is unavailable.
+- Remove selected text from selection logs. Search diagnostics record timings and outcomes without including the query.
+
 ## [0.0.2] - 2026-12-06
 
 - Measure offsets and distances from a reference point on screen and capture text from a selected screen region.
