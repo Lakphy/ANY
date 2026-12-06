@@ -81,10 +81,10 @@ private nonisolated final class FanSession: NSObject, FanServiceProtocol, Sendab
         let start = ContinuousClock.now
         let awake = SuspendingClock.now
         func checkSession() throws {
-            let elapsed = start.duration(to: .now)
+            // Only ContinuousClock advances while the Mac sleeps.
+            let timeAsleep = start.duration(to: .now) - awake.duration(to: .now)
             guard !requests.withLock({ $0.stopped }), !shuttingDown.withLock({ $0 }),
-                  elapsed < FanHardware.sessionDuration,
-                  elapsed - awake.duration(to: .now) < .seconds(1) else {
+                  timeAsleep < .seconds(1) else {
                 throw FanControlError.interrupted
             }
             guard ProcessInfo.processInfo.thermalState.rawValue < ProcessInfo.ThermalState.serious.rawValue else {

@@ -4,7 +4,7 @@ final class FanControlExtension: ANYExtension {
     let manifest = ExtensionManifest(
         id: "fan-control",
         title: "风扇控制",
-        subtitle: "查看实时转速并临时调整 Mac 风扇",
+        subtitle: "查看并调整 Mac 风扇转速",
         icon: .symbol("fan")
     )
 

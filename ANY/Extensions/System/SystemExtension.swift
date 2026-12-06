@@ -9,12 +9,26 @@ final class SystemExtension: ANYExtension {
     )
 
     private let controls: SystemControls
+    private let cleaning = KeyboardCleaningSession()
 
     init(controls: SystemControls = .live) {
         self.controls = controls
     }
 
     func activate(context: ExtensionContext) {
+        let clean = CommandDescriptor(
+            id: "clean-keyboard", title: "清理键盘", subtitle: "暂停键盘输入，点击解除按钮恢复",
+            icon: .symbol("keyboard"), keywords: ["键盘清洁", "擦键盘", "keyboard cleaning", "keyboard lock"]
+        ) { [cleaning] invocation in
+            await cleaning.start(using: invocation.host)
+            return .keepOpen
+        }
+        context.capabilities.register(command: clean)
+        let cleaningID = "\(manifest.id)/\(clean.id)"
+        context.capabilities.register(menuBarItem: MenuBarContribution(
+            id: clean.id, title: clean.title, systemImage: "keyboard"
+        ) { host in host.invoke(commandID: cleaningID) })
+
         let controls = self.controls
         var commands = [
             command("lock-screen", "锁定屏幕", symbol: "lock.fill", keywords: ["lock screen"]) { _ in
@@ -101,6 +115,8 @@ final class SystemExtension: ANYExtension {
         }
         context.capabilities.register(commands: commands)
     }
+
+    func deactivate() { cleaning.finish() }
 
     private func command(
         _ id: String,

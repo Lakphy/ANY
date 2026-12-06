@@ -47,6 +47,33 @@ struct FanControlTests {
         #expect(smc.writes.isEmpty)
     }
 
+    @Test("Switching to manual starts each adjustable fan at its own bounded target")
+    func manualStartingSpeeds() throws {
+        let smc = TestFanSMC()
+        smc.addSecondFan()
+        let hardware = FanHardware(smc: smc)
+        smc.values["F0Tg"] = 0
+        smc.values["F1Tg"] = 2700.6
+        #expect(try hardware.readings().map(\.manualStartingRPM) == [1200, 2701])
+        smc.values["F0Tg"] = 6000
+        smc.values["F1Md"] = 2
+        #expect(try hardware.readings().map(\.manualStartingRPM) == [5700, nil])
+    }
+
+    @Test("Switching to automatic releases all fans and clears diagnostic mode")
+    func restoreAllFans() throws {
+        let smc = TestFanSMC()
+        smc.addSecondFan()
+        smc.values["Ftst"] = 1
+        smc.values["F0Md"] = 1
+        smc.values["F1Md"] = 1
+        let hardware = FanHardware(smc: smc)
+        try hardware.restoreAutomatic()
+        #expect(try hardware.isAutomatic(fan: 0))
+        #expect(try hardware.isAutomatic(fan: 1))
+        #expect(smc.writes == ["F0Md=0", "F1Md=0", "Ftst=0"])
+    }
+
     @Test("A rejected target restores manual mode and any diagnostic state the session enabled")
     func rollbackAfterTargetFailure() throws {
         let smc = TestFanSMC()

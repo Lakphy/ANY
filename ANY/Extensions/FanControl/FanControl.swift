@@ -4,7 +4,9 @@ import Observation
 @Observable
 final class FanControl {
     private(set) var isEnabled = false
+    private(set) var isManual = false
     private(set) var isRestoring = false
+    private(set) var canRetryRestore = false
     private(set) var pendingRPM: [Int: Int] = [:]
     private(set) var appliedRPM: [Int: Int] = [:]
     private(set) var errors: [Int: String] = [:]
@@ -24,20 +26,32 @@ final class FanControl {
         await Task.detached(priority: .utility) { Result { try FanHardware().readings() } }.value
     }
 
+    func enableManual(for fans: [FanReading]) {
+        guard isEnabled, !isManual, !isRestoring, fans.contains(where: { $0.manualStartingRPM != nil }),
+              let (proxy, id) = service() else { return }
+        isManual = true
+        canRetryRestore = false
+        proxy.beginSession(reply: completion(for: id, sessionEnded: true))
+        for fan in fans {
+            if let rpm = fan.manualStartingRPM {
+                update(rpm, for: fan, proxy: proxy, id: id)
+            }
+        }
+    }
+
     func set(_ rpm: Int, for fan: FanReading) {
-        guard isEnabled, !isRestoring, pendingRPM[fan.id] == nil,
+        guard isManual, !isRestoring, pendingRPM[fan.id] == nil,
               fan.canSetSpeed, fan.limits?.contains(rpm) == true else { return }
-        let needsSession = connection == nil
         guard let (proxy, id) = service() else { return }
+        update(rpm, for: fan, proxy: proxy, id: id)
+    }
+
+    private func update(_ rpm: Int, for fan: FanReading, proxy: FanServiceProtocol, id: UUID) {
         let span = RuntimeLog.Span()
         RuntimeLog.record("fan.target", .started, span: span, metrics: ["fan": fan.id, "rpm": rpm])
         pendingRPM[fan.id] = rpm
         errors[fan.id] = nil
         message = nil
-        if needsSession {
-            let finish = completion(for: id, sessionEnded: true)
-            proxy.beginSession(reply: finish)
-        }
         proxy.updateFan(fan.id, rpm: rpm) { [weak self] error in
             RuntimeLog.record("fan.target.reply", error == nil ? .ok : .failed, span: span)
             Task { @MainActor in
@@ -67,7 +81,9 @@ final class FanControl {
         connectionID = nil
         connection?.invalidate()
         connection = nil
+        isManual = false
         isRestoring = false
+        canRetryRestore = false
         pendingRPM.removeAll()
         appliedRPM.removeAll()
         errors.removeAll()
@@ -79,6 +95,7 @@ final class FanControl {
                 guard let self, self.connectionID == id else { return }
                 if sessionEnded && self.isRestoring { return }
                 self.disconnect()
+                self.canRetryRestore = error != nil
                 self.message = error ?? "已恢复系统自动控制。"
             }
         }

@@ -6,6 +6,8 @@ struct FanControlView: View {
     @State private var snapshot: Result<[FanReading], Error>?
 
     private var fans: [FanReading] { (try? snapshot?.get()) ?? [] }
+    private var showsManual: Bool { control.isManual || fans.contains { $0.mode == 1 || $0.mode == 2 } }
+    private var canAdjust: Bool { serviceEnabled && control.isManual && !control.isRestoring }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.l) {
@@ -23,10 +25,9 @@ struct FanControlView: View {
                     ForEach(fans) { fan in
                         FanSpeedRow(fan: fan, pendingRPM: control.pendingRPM[fan.id],
                                     appliedRPM: control.appliedRPM[fan.id], error: control.errors[fan.id],
-                                    isRestoring: control.isRestoring) { rpm in
+                                    canAdjust: canAdjust) { rpm in
                             control.set(rpm, for: fan)
                         }
-                        .disabled(!serviceEnabled)
                     }
                 }
             }
@@ -45,28 +46,39 @@ struct FanControlView: View {
     }
 
     private var status: some View {
-        HStack(alignment: .top, spacing: Theme.Space.m) {
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                if !control.isEnabled {
-                    Text("风扇控制扩展已停用。")
-                } else if control.isRestoring {
+        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+            if !control.isEnabled {
+                Text("风扇控制扩展已停用。")
+            } else {
+                let hasSwitch = showsManual || fans.contains { $0.manualStartingRPM != nil }
+                if hasSwitch {
+                    Toggle("手动调速", isOn: Binding(
+                        get: { showsManual },
+                        set: { manual in
+                            if manual { control.enableManual(for: fans) } else { control.restore() }
+                        }
+                    ))
+                    .toggleStyle(.switch)
+                    .disabled(!serviceEnabled || control.isRestoring)
+                }
+
+                if control.isRestoring {
                     Text("正在恢复系统自动控制…")
-                } else if !serviceEnabled && fans.contains(where: \.canSetSpeed) {
+                } else if !serviceEnabled && hasSwitch {
                     Text("请在 ANY 设置的「权限」中启用「后台服务」。")
                 } else if let message = control.message {
                     Text(message)
-                }
-
-                if fans.contains(where: \.canSetSpeed), control.isEnabled {
-                    Text("每次手动控制最长 5 分钟，所有风扇共用这段时间。")
+                } else if control.isManual {
+                    Text("手动调速没有时限。退出 ANY、从睡眠唤醒或系统温度压力过高时，会恢复系统自动控制。")
                         .foregroundStyle(.secondary)
+                } else if showsManual {
+                    Text("检测到风扇已被接管。关闭手动调速可恢复系统自动控制。")
+                } else if hasSwitch {
+                    Text("macOS 会自动调节风扇转速。").foregroundStyle(.secondary)
                 }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            if control.isEnabled && (control.isRestoring || !control.pendingRPM.isEmpty || !control.appliedRPM.isEmpty || fans.contains { $0.mode != nil }) {
-                Button("恢复系统自动") { control.restore() }
-                    .disabled(control.isRestoring || !serviceEnabled)
+                if control.canRetryRestore && !showsManual && !control.isRestoring && serviceEnabled {
+                    Button("恢复系统自动") { control.restore() }
+                }
             }
         }
     }
@@ -77,7 +89,7 @@ private struct FanSpeedRow: View {
     let pendingRPM: Int?
     let appliedRPM: Int?
     let error: String?
-    let isRestoring: Bool
+    let canAdjust: Bool
     let setSpeed: (Int) -> Void
     @State private var draft: Int?
     @State private var isDragging = false
@@ -121,7 +133,13 @@ private struct FanSpeedRow: View {
                     Text(pendingRPM == nil ? "\(rpm) RPM" : "正在设定 \(rpm) RPM…")
                         .monospacedDigit()
                 }
-                .disabled(pendingRPM != nil || isRestoring)
+                .disabled(!canAdjust || pendingRPM != nil)
+                .onChange(of: canAdjust) {
+                    if !canAdjust {
+                        draft = nil
+                        isDragging = false
+                    }
+                }
             } else {
                 Text("此风扇目前无法调速。").foregroundStyle(.secondary)
             }
@@ -158,7 +176,7 @@ private struct FanSpeedRow: View {
     private func submitDraft() {
         guard let draft else { return }
         self.draft = nil
-        guard pendingRPM == nil, !isRestoring else { return }
+        guard canAdjust, pendingRPM == nil else { return }
         setSpeed(draft)
     }
 }

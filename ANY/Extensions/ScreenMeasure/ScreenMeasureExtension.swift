@@ -4,7 +4,7 @@ final class ScreenMeasureExtension: ANYExtension {
     let manifest = ExtensionManifest(
         id: "screen-measure",
         title: "屏幕测距",
-        subtitle: "选定基准点，测量多个位置的偏移和距离",
+        subtitle: "每次依次点击基准点和终点，测量偏移和距离",
         icon: .symbol("ruler")
     )
 
@@ -44,13 +44,15 @@ final class ScreenMeasureExtension: ANYExtension {
 
 /// All stored positions are global AppKit points, including on mixed-scale displays.
 struct ScreenMeasurement {
-    let dx: CGFloat
-    let dy: CGFloat
+    let origin: CGPoint
+    let end: CGPoint
+    var dx: CGFloat { end.x - origin.x }
+    var dy: CGFloat { origin.y - end.y }  // Positive toward the bottom of the screen.
     var distance: CGFloat { hypot(dx, dy) }
 
     init(from origin: CGPoint, to point: CGPoint) {
-        dx = point.x - origin.x
-        dy = origin.y - point.y  // Positive toward the bottom of the screen.
+        self.origin = origin
+        end = point
     }
 
     var readout: String {
@@ -64,7 +66,8 @@ final class ScreenMeasureSession {
     private var panels: [ScreenSelectionPanel] = []
     private var displayObserver: NSObjectProtocol?
     private var onFinish: (() -> Void)?
-    private(set) var points: [CGPoint] = []
+    private(set) var measurements: [ScreenMeasurement] = []
+    private(set) var pendingOrigin: CGPoint?
     private(set) var pointer = NSEvent.mouseLocation
 
     init(onFinish: @escaping () -> Void) { self.onFinish = onFinish }
@@ -90,7 +93,14 @@ final class ScreenMeasureSession {
     }
 
     func update(at point: CGPoint, pin: Bool) {
-        if pin { points.append(point) }
+        if pin {
+            if let origin = pendingOrigin {
+                measurements.append(ScreenMeasurement(from: origin, to: point))
+                pendingOrigin = nil
+            } else {
+                pendingOrigin = point
+            }
+        }
         pointer = point
         for panel in panels { panel.contentView?.needsDisplay = true }
     }

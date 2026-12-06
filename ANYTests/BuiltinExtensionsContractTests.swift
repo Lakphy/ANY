@@ -26,7 +26,7 @@ struct BuiltinExtensionsContractTests {
         #expect(services.capabilities.command(qualifiedID: "any/settings") != nil)
         #expect(services.capabilities.command(qualifiedID: "system/lock-screen") != nil)
         let systemIDs = [
-            "lock-screen", "sleep", "toggle-appearance", "screen-saver", "empty-trash", "restart", "shut-down",
+            "clean-keyboard", "lock-screen", "sleep", "toggle-appearance", "screen-saver", "empty-trash", "restart", "shut-down",
             "toggle-mute", "volume-up", "volume-down", "set-volume",
             "volume-0", "volume-25", "volume-50", "volume-75", "volume-100",
             "play-pause", "next-track", "previous-track", "toggle-bluetooth", "toggle-wifi",

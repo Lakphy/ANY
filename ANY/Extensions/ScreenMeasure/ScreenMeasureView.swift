@@ -45,34 +45,38 @@ final class ScreenMeasureView: NSView {
         guard let session, let window else { return }
         let pointer = window.convertPoint(fromScreen: session.pointer)
         let activeScreen = bounds.contains(pointer)
-        guard let origin = session.points.first else {
-            if activeScreen { drawHint("点击设置基准点   ·   Esc 退出") }
-            return
+        for measurement in session.measurements {
+            drawLine(from: window.convertPoint(fromScreen: measurement.origin),
+                     to: window.convertPoint(fromScreen: measurement.end), preview: false)
         }
-
-        let start = window.convertPoint(fromScreen: origin)
-        for point in session.points.dropFirst() {
-            drawLine(from: start, to: window.convertPoint(fromScreen: point), preview: false)
+        if let origin = session.pendingOrigin {
+            drawLine(from: window.convertPoint(fromScreen: origin), to: pointer, preview: true)
         }
-        drawLine(from: start, to: pointer, preview: true)
 
         // Only a new click (or new bounds) changes the pinned labels during pointer tracking.
-        if badgeCount != session.points.count || badgeBounds != bounds {
+        let pointCount = session.measurements.count * 2 + (session.pendingOrigin == nil ? 0 : 1)
+        if badgeCount != pointCount || badgeBounds != bounds {
             badges.removeAll(keepingCapacity: true)
-            for (index, point) in session.points.enumerated() {
+            func addBadge(_ title: String, at point: CGPoint) {
                 let local = window.convertPoint(fromScreen: point)
-                guard bounds.contains(local) else { continue }
-                let title = index == 0 ? "基准点" : "\(index)   \(ScreenMeasurement(from: origin, to: point).readout)"
+                guard bounds.contains(local) else { return }
                 let badge = Badge(title, near: local, within: bounds, avoiding: badges)
                 badges.append(badge)
             }
-            badgeCount = session.points.count
+            for (index, measurement) in session.measurements.enumerated() {
+                addBadge("基准点 \(index + 1)", at: measurement.origin)
+                addBadge("\(index + 1)   \(measurement.readout)", at: measurement.end)
+            }
+            if let origin = session.pendingOrigin {
+                addBadge("基准点 \(session.measurements.count + 1)", at: origin)
+            }
+            badgeCount = pointCount
             badgeBounds = bounds
         }
         for badge in badges { badge.drawLeader() }
         for badge in badges { badge.draw() }
-        for point in session.points {
-            let local = window.convertPoint(fromScreen: point)
+        for badge in badges {
+            let local = badge.anchor
             let dot = NSBezierPath(ovalIn: CGRect(x: local.x - 3, y: local.y - 3, width: 6, height: 6))
             NSColor.black.setFill()
             dot.fill()
@@ -80,8 +84,12 @@ final class ScreenMeasureView: NSView {
             dot.stroke()
         }
         if activeScreen {
-            let live = ScreenMeasurement(from: origin, to: session.pointer)
-            drawHint("\(live.readout)    ·    点击固定测量点   ·   Esc 退出")
+            if let origin = session.pendingOrigin {
+                let live = ScreenMeasurement(from: origin, to: session.pointer)
+                drawHint("\(live.readout)    ·    点击确定终点   ·   Esc 退出")
+            } else {
+                drawHint(session.measurements.isEmpty ? "点击设置基准点   ·   Esc 退出" : "点击设置下一组基准点   ·   Esc 退出")
+            }
         }
     }
 

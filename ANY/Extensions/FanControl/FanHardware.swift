@@ -14,6 +14,11 @@ nonisolated struct FanReading: Identifiable, Equatable, Sendable {
     }
 
     var canSetSpeed: Bool { limits != nil && target != nil && [0, 1, 3].contains(mode) }
+
+    var manualStartingRPM: Int? {
+        guard canSetSpeed, let limits, let target, let rpm = Int(exactly: target.rounded()) else { return nil }
+        return min(limits.upperBound, max(limits.lowerBound, rpm))
+    }
 }
 
 nonisolated enum FanControlError: String, LocalizedError {
@@ -43,8 +48,6 @@ nonisolated protocol FanSMC {
 extension AppleSMC: FanSMC {}
 
 nonisolated final class FanHardware {
-    static let sessionDuration: Duration = .seconds(300)
-
     private let smc: any FanSMC
 
     init(smc: any FanSMC) { self.smc = smc }

@@ -17,7 +17,7 @@ struct ScreenMeasureTests {
         #expect(ScreenMeasurement(from: origin, to: origin).distance == 0)
     }
 
-    @Test("Menu and launcher use one overlay; clicking pins points and Escape releases the picker")
+    @Test("Menu and launcher use one overlay; each measurement takes a new origin and Escape releases the picker")
     func pointSelection() async throws {
         let services = makeIsolatedServices()
         let registry = ExtensionRegistry(services: services)
@@ -55,18 +55,33 @@ struct ScreenMeasureTests {
                 clickCount: type == .leftMouseDown ? 1 : 0, pressure: 0))
             panel.sendEvent(event)
         }
-        let locations = [CGPoint(x: 80, y: 40), CGPoint(x: 83, y: 44), CGPoint(x: 74, y: 32)]
-        for point in locations { try send(.leftMouseDown, at: point, to: panel) }
-        #expect(session.points == locations.map { panel.convertPoint(toScreen: $0) })
+        let firstOrigin = CGPoint(x: 80, y: 40)
+        let firstEnd = CGPoint(x: 83, y: 44)
+        try send(.leftMouseDown, at: firstOrigin, to: panel)
+        #expect(session.pendingOrigin == panel.convertPoint(toScreen: firstOrigin))
+        #expect(session.measurements.isEmpty)
+        try send(.leftMouseDown, at: firstEnd, to: panel)
+        #expect(session.pendingOrigin == nil)
+
         let preview = CGPoint(x: 78, y: 42)
         try send(.mouseMoved, at: preview, to: panel)
         #expect(session.pointer == panel.convertPoint(toScreen: preview))
-        #expect(session.points.count == 3)
-        if let other = panels.first(where: { $0 !== panel }) {
-            try send(.leftMouseDown, at: preview, to: other)
-            #expect(session.points.last == other.convertPoint(toScreen: preview))
-            #expect(session.points.first == panel.convertPoint(toScreen: locations[0]))
-        }
+        #expect(session.pendingOrigin == nil)
+        #expect(session.measurements.count == 1)
+
+        let secondOrigin = CGPoint(x: 74, y: 32)
+        try send(.leftMouseDown, at: secondOrigin, to: panel)
+        let endPanel = panels.first { $0 !== panel } ?? panel
+        try send(.mouseMoved, at: preview, to: endPanel)
+        #expect(session.pendingOrigin == panel.convertPoint(toScreen: secondOrigin))
+        #expect(session.pointer == endPanel.convertPoint(toScreen: preview))
+        #expect(session.measurements.count == 1)
+        for overlay in panels { overlay.display() }
+
+        try send(.leftMouseDown, at: preview, to: endPanel)
+        #expect(session.pendingOrigin == nil)
+        #expect(session.measurements.map(\.origin) == [firstOrigin, secondOrigin].map { panel.convertPoint(toScreen: $0) })
+        #expect(session.measurements.map(\.end) == [panel.convertPoint(toScreen: firstEnd), endPanel.convertPoint(toScreen: preview)])
         for overlay in panels { overlay.display() }
 
         let escape = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
@@ -78,7 +93,8 @@ struct ScreenMeasureTests {
 
         _ = await command.descriptor.run(invocation)
         let fresh = try #require(NSApp.windows.first { $0.isVisible && $0.contentView is ScreenMeasureView })
-        #expect((fresh.contentView as? ScreenMeasureView)?.session?.points.isEmpty == true)
+        let freshSession = try #require((fresh.contentView as? ScreenMeasureView)?.session)
+        #expect(freshSession.measurements.isEmpty && freshSession.pendingOrigin == nil)
         registry.setEnabled(false, for: ext.manifest.id)
         #expect(!fresh.isVisible && !host.suppressesLauncherHotKey)
     }
