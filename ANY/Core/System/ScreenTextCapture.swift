@@ -21,11 +21,9 @@ enum ScreenTextCapture {
     }
 
     static func query(in image: CGImage) async throws -> String {
-        let lines = try await Task.detached(priority: .userInitiated) {
+        try await Task.detached(priority: .userInitiated) {
             try ImageVision.recognizeLines(in: image)
         }.value
-        // The launcher's search field is single-line.
-        return lines.split(whereSeparator: \.isNewline).joined(separator: " ")
     }
 
     enum CaptureError: LocalizedError {

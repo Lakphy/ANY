@@ -50,7 +50,8 @@ struct LauncherView: View {
     var body: some View {
         VStack(spacing: 0) {
             SearchField(model: model, onCaptureText: onCaptureText)
-                .frame(height: Theme.Metrics.searchBarHeight)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, (Theme.Metrics.searchBarHeight - Theme.Metrics.leadingGlyphWidth) / 2)
                 .padding(.horizontal, Theme.Metrics.contentInset)
 
             if let toolbar = model.pageToolbar {

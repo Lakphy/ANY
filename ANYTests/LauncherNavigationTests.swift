@@ -1,3 +1,4 @@
+import Carbon.HIToolbox
 import Foundation
 import SwiftUI
 import Testing
@@ -86,6 +87,93 @@ private final class MockFormDataSource: FormDataSource {
 
 @MainActor
 struct LauncherNavigationTests {
+    @Test("Pasting and editing a multiline translation preserves the query's paragraph breaks")
+    func multilineTranslationQuery() async throws {
+        let services = makeIsolatedServices()
+        let root = StreamingListDataSource()
+        var submitted: String?
+        let action = ItemAction("Translate") { context in
+            submitted = context.query
+            return .keepOpen
+        }
+        let item = ResultItem(id: "translate", title: "Translate", icon: .symbol("translate"), actions: [action])
+        root.snapshots = [ListSnapshot(sections: [ResultSection(id: "results", title: nil, items: [item])], isLoading: false)]
+        let model = LauncherViewModel(root: root, usage: UsageStore(defaults: services.defaults))
+        let host = SpyExtensionHost()
+        model.host = host
+        let controller = LauncherWindowController(model: model, registry: ExtensionRegistry(services: services),
+                                                  settings: AppSettings(defaults: services.defaults), onCaptureText: {})
+        controller.show(rootQuery: "tr replace")
+        defer { controller.hide(animated: false) }
+        let panel = try #require(NSApp.windows.compactMap { $0 as? LauncherPanel }.first { $0.isVisible })
+        func updateLayout() async throws {
+            try await Task.sleep(for: .milliseconds(60))
+            panel.contentView?.layoutSubtreeIfNeeded()
+        }
+        func pressReturn(_ modifiers: NSEvent.ModifierFlags) throws {
+            let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: modifiers,
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber,
+                context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: UInt16(kVK_Return)))
+            NSApp.sendEvent(event)
+        }
+        try await updateLayout()
+        let editor = try #require(panel.firstResponder as? LauncherSearchTextView)
+        let scroll = try #require(editor.enclosingScrollView)
+        let compactHeight = scroll.bounds.height
+        #expect(editor.bounds.width >= scroll.contentSize.width)
+        let text = "📌 Rules\r\n\r\n1. Respect\n2. Share"
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.setString(text, forType: .string)
+        editor.setSelectedRange(NSRange(location: 3, length: 7))
+        #expect(editor.readSelection(from: pasteboard))
+        try await updateLayout()
+        #expect(model.query == "tr " + text)
+        #expect(scroll.bounds.height > compactHeight)
+        #expect(editor.textContainer?.widthTracksTextView == true)
+        try pressReturn(.shift)
+        editor.insertText("!", replacementRange: editor.selectedRange())
+        #expect(model.query == "tr " + text + "\n!")
+        #expect(submitted == nil)
+
+        let longText = String(repeating: "A long paragraph with several words. ", count: 60) + "\nEnd."
+        editor.selectAll(nil)
+        editor.insertText(longText, replacementRange: editor.selectedRange())
+        try await updateLayout()
+        #expect(scroll.bounds.height <= compactHeight * 4 + 1)
+        #expect(editor.bounds.height > scroll.contentSize.height)
+        #expect(editor.bounds.width <= scroll.contentSize.width + 1)
+        #expect(editor.visibleRect.maxY >= editor.bounds.maxY - 1)
+        let row = try #require(model.selectedRowFrame)
+        let inputFrame = scroll.convert(scroll.bounds, to: panel.contentView)
+        #expect(inputFrame.maxY <= row.minY)
+        try pressReturn([])
+        try await updateLayout()
+        #expect(submitted == longText)
+        #expect(model.query == longText)
+        editor.selectAll(nil)
+        editor.insertText("short", replacementRange: editor.selectedRange())
+        try await updateLayout()
+        #expect(scroll.bounds.height == compactHeight)
+        try pressReturn(.shift)
+        try await updateLayout()
+        #expect(model.query == "short\n")
+        #expect(scroll.bounds.height > compactHeight)
+
+        editor.selectAll(nil)
+        editor.deleteBackward(nil)
+        try await updateLayout()
+        #expect(model.query.isEmpty)
+        #expect(editor.bounds.width >= scroll.contentSize.width)
+        #expect(scroll.bounds.height == compactHeight)
+        let singleLine = String(repeating: "Long text ", count: 30)
+        editor.insertText(singleLine, replacementRange: editor.selectedRange())
+        try await updateLayout()
+        #expect(scroll.bounds.height == compactHeight)
+        #expect(editor.bounds.width > scroll.contentSize.width)
+        #expect(editor.visibleRect.minX > 0)
+    }
+
     @Test("Grid page vertical navigation steps by column count and horizontal navigation steps by one")
     func gridTwoDimensionalNavigation() async {
         let usage = UsageStore(defaults: makeIsolatedDefaults())

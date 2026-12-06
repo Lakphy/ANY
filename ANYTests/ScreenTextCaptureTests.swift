@@ -5,11 +5,11 @@ import Testing
 
 @MainActor
 struct ScreenTextCaptureTests {
-    @Test("Vision reads multiple lines into a single launcher query")
+    @Test("Vision preserves recognized line breaks in the launcher query")
     func recognizesLinesInReadingOrder() async throws {
         let image = try render(["屏幕文字", "Hello ANY"])
         let text = try await ScreenTextCapture.query(in: image)
-        #expect(text.replacingOccurrences(of: " ", with: "") == "屏幕文字HelloANY")
+        #expect(text.replacingOccurrences(of: " ", with: "") == "屏幕文字\nHelloANY")
     }
 
     @Test("A blank region yields an empty query")

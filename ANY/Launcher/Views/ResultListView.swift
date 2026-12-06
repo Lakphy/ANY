@@ -38,6 +38,7 @@ struct ResultListView: View {
                     ForEach(model.current.sections) { section in
                         if let title = section.title {
                             Text(title)
+                                .lineLimit(1)
                                 .font(Theme.Typography.captionSemibold)
                                 .foregroundStyle(.secondary)
                                 .padding(.horizontal, Theme.Metrics.rowInset)

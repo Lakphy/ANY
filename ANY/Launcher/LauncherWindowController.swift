@@ -295,8 +295,7 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
         let isReturn = keyCode == kVK_Return || keyCode == kVK_ANSI_KeypadEnter
 
         if keyCode == kVK_Tab, modifiers.isEmpty, !model.canGoBack, model.pendingConfirmation == nil,
-           model.query.isEmpty, let editor = panel.firstResponder as? NSTextView,
-           editor.delegate is LauncherSearchNSTextField, editor.string.isEmpty {
+           model.query.isEmpty, let editor = panel.firstResponder as? LauncherSearchTextView, editor.string.isEmpty {
             if !event.isARepeat { onCaptureText() }
             return true
         }
@@ -309,8 +308,7 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
 
         // Typing in a page's own field (e.g. settings or a form): keys belong to that field.
         // ⌘↩ still submits a form, and Esc leaves the field (or pops a form page).
-        if let editor = panel.firstResponder as? NSTextView, editor.isFieldEditor,
-           !((editor.delegate as AnyObject?) is LauncherSearchNSTextField) {
+        if let editor = panel.firstResponder as? NSTextView, editor.isFieldEditor {
             if case .form = model.current.page, isReturn && modifiers == .command {
                 model.performPrimary()
                 return true
@@ -336,6 +334,22 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
 
         if keyCode == kVK_ANSI_C && modifiers == .command && copySelectedText() {
             return true
+        }
+
+        if let editor = panel.firstResponder as? LauncherSearchTextView {
+            if modifiers == .command, event.charactersIgnoringModifiers?.lowercased() == "v" {
+                editor.paste(nil)
+                return true
+            }
+            if isReturn && modifiers == .shift {
+                editor.insertText("\n", replacementRange: editor.selectedRange())
+                return true
+            }
+            // In a multiline query the arrows move the caret. Control-P/N still select results.
+            if modifiers.isEmpty, [kVK_UpArrow, kVK_DownArrow, kVK_LeftArrow, kVK_RightArrow].contains(keyCode),
+               editor.string.contains(where: \.isNewline) {
+                return false
+            }
         }
 
         // Form pages submit with ⌘↩, leaving plain ↩ to focused form controls.
@@ -393,13 +407,11 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
     }
 
     private func focusSearchFieldNow() {
-        guard let field = hostingView.firstSubview(of: LauncherSearchNSTextField.self) else {
+        guard let editor = hostingView.firstSubview(of: LauncherSearchTextView.self) else {
             model.focusSearchField()
             return
         }
-        panel.makeFirstResponder(field)
-        let end = field.stringValue.utf16.count
-        field.currentEditor()?.selectedRange = NSRange(location: end, length: 0)
+        editor.focusAtEnd()
     }
 
     /// ⌘C copies whatever text is selected: in the search field, in a card's selectable text, or in
