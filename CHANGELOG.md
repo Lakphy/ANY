@@ -2,6 +2,14 @@
 
 All notable changes to ANY are documented in this file.
 
+## [0.0.5] - 2026-12-29
+
+- Press ⌘O to expand a selection card in ANY and continue with your edits, selected result, and translations in progress.
+- Recognize prices with localized currency names, symbols, regional number formats, and tax labels, including 13,200日元（含税）.
+- Edit either side of a currency conversion, enter arithmetic expressions, search for currencies, or swap the pair. Expand the card to compare favorite currencies, view recent trends, and look up archived rates by date.
+- Adjust color channels and switch formats in the color editor, or compare a selected time across time zones.
+- Keep automated tests isolated from your login keychain and personal history.
+
 ## [0.0.4] - 2026-12-06
 
 - Pause keyboard input while cleaning the keyboard and click the on-screen button to resume typing.
