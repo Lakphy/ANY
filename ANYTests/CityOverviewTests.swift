@@ -307,8 +307,9 @@ struct CityOverviewTests {
         let services = makeIsolatedServices()
         let host = SpyExtensionHost()
         let registry = ExtensionRegistry(services: services)
+        let extensions = BuiltinExtensions.all(services: services)
         for id in ids {
-            let ext = try #require(BuiltinExtensions.all.first { $0.manifest.id == id })
+            let ext = try #require(extensions.first { $0.manifest.id == id })
             registry.register(ext)
         }
         registry.activateEnabled(host: host)

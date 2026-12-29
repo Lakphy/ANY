@@ -31,7 +31,7 @@ final class AppCoordinator {
 
     init() {
         self.registry = ExtensionRegistry(services: services)
-        BuiltinExtensions.all.forEach(registry.register)
+        BuiltinExtensions.all(services: services).forEach(registry.register)
     }
 
     private var health: RuntimeHealth?

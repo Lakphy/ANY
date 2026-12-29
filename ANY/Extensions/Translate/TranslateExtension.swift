@@ -31,7 +31,7 @@ final class TranslateExtension: ANYExtension {
         services?.ai.configuration
     }
 
-    init(storage: ExtensionStorage = ExtensionStorage(extensionID: "translate")) {
+    init(storage: ExtensionStorage) {
         self.preferences = TranslatePreferences(storage: storage)
     }
 

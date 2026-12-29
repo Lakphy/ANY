@@ -48,6 +48,7 @@ extension ExtensionHost {
 final class ServiceContainer {
     let defaults: UserDefaults
     let secretStore: any SecretStore
+    private let supportDirectory: URL
     let ai: AIService
     let cardDecisions: CardDecisionService
     let hotKeys: HotKeyManager
@@ -57,6 +58,7 @@ final class ServiceContainer {
     init(
         defaults: UserDefaults = .standard,
         secretStore: any SecretStore = KeychainSecretStore.shared,
+        supportDirectory: URL = .applicationSupportDirectory,
         ai: AIService? = nil,
         hotKeys: HotKeyManager = HotKeyManager(),
         commands: CommandStore? = nil,
@@ -64,6 +66,7 @@ final class ServiceContainer {
     ) {
         self.defaults = defaults
         self.secretStore = secretStore
+        self.supportDirectory = supportDirectory
         self.ai = ai ?? AIService(defaults: defaults, secretStore: secretStore)
         self.cardDecisions = CardDecisionService(defaults: defaults, secretStore: secretStore)
         self.hotKeys = hotKeys
@@ -72,7 +75,8 @@ final class ServiceContainer {
     }
 
     func storage(for extensionID: String) -> ExtensionStorage {
-        ExtensionStorage(extensionID: extensionID, defaults: defaults, secretStore: secretStore)
+        ExtensionStorage(extensionID: extensionID, defaults: defaults, secretStore: secretStore,
+                         supportDirectory: supportDirectory)
     }
 }
 
@@ -107,19 +111,22 @@ struct ExtensionStorage {
     let extensionID: String
     private let defaults: UserDefaults
     private let secretStore: any SecretStore
+    private let supportDirectory: URL
 
     init(
         extensionID: String,
         defaults: UserDefaults = .standard,
-        secretStore: any SecretStore = KeychainSecretStore.shared
+        secretStore: any SecretStore = KeychainSecretStore.shared,
+        supportDirectory: URL = .applicationSupportDirectory
     ) {
         self.extensionID = extensionID
         self.defaults = defaults
         self.secretStore = secretStore
+        self.supportDirectory = supportDirectory
     }
 
     var dataDirectory: URL {
-        let base = URL.applicationSupportDirectory
+        let base = supportDirectory
             .appending(path: "ANY", directoryHint: .isDirectory)
             .appending(path: "Extensions", directoryHint: .isDirectory)
             .appending(path: extensionID, directoryHint: .isDirectory)

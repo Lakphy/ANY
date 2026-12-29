@@ -56,7 +56,7 @@ struct WorldClockTests {
         let services = makeIsolatedServices()
         let host = SpyExtensionHost()
         let registry = ExtensionRegistry(services: services)
-        let ext = try #require(BuiltinExtensions.all.first { $0.manifest.id == "world-clock" })
+        let ext = try #require(BuiltinExtensions.all(services: services).first { $0.manifest.id == "world-clock" })
         registry.register(ext)
         registry.activateEnabled(host: host)
         let engine = SearchEngine(capabilities: services.capabilities, commands: services.commands,
@@ -210,7 +210,7 @@ struct WorldClockTests {
         let services = makeIsolatedServices()
         let host = SpyExtensionHost()
         let registry = ExtensionRegistry(services: services)
-        let ext = try #require(BuiltinExtensions.all.first { $0.manifest.id == "world-clock" })
+        let ext = try #require(BuiltinExtensions.all(services: services).first { $0.manifest.id == "world-clock" })
         registry.register(ext)
         registry.activateEnabled(host: host)
         let engine = SearchEngine(capabilities: services.capabilities, commands: services.commands,

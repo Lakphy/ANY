@@ -18,7 +18,9 @@ struct ANYApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuBarContent(coordinator: appDelegate.coordinator)
+            if let coordinator = appDelegate.coordinator {
+                MenuBarContent(coordinator: coordinator)
+            }
         } label: {
             Label("ANY", image: "ANYCompass")
         }
@@ -26,20 +28,21 @@ struct ANYApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let coordinator = AppCoordinator()
+    // Constructing the coordinator already loads API keys, before the launch callback runs.
+    let coordinator = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil ? AppCoordinator() : nil
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Skip registering global hotkeys and clipboard polling when launched as a unit-test host.
-        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        guard let coordinator else { return }
         coordinator.start()
         RuntimeLog.record("app.launch.ready", span: ANYMain.launchSpan)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        coordinator.stop()
+        coordinator?.stop()
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
+        guard let coordinator else { return }
         for url in urls {
             coordinator.handleURL(url)
         }

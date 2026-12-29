@@ -4,13 +4,24 @@ import Testing
 
 @MainActor
 struct BuiltinExtensionsContractTests {
+    @Test("The test host skips production services and built-in extensions use isolated storage")
+    func testHostIsolation() throws {
+        #expect(AppDelegate().coordinator == nil)
+        let services = makeIsolatedServices()
+        #expect(services.storage(for: "clipboard").dataDirectory.path.hasPrefix(URL.temporaryDirectory.path))
+        services.storage(for: "translate").setSecret("fixture-key", forKey: "deepLAPIKey")
+        let extensions = BuiltinExtensions.all(services: services)
+        let translate = try #require(extensions.first { $0.manifest.id == "translate" } as? TranslateExtension)
+        #expect(translate.preferences.deepLAPIKey == "fixture-key")
+    }
+
     @Test("All built-in extensions have unique manifest IDs and activate cleanly in isolation")
     func allBuiltinExtensionsActivateCleanly() async {
         let services = makeIsolatedServices()
         let registry = ExtensionRegistry(services: services)
         let host = SpyExtensionHost()
 
-        let extensions = BuiltinExtensions.all
+        let extensions = BuiltinExtensions.all(services: services)
         let ids = extensions.map(\.manifest.id)
         #expect(Set(ids).count == ids.count)
 

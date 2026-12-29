@@ -270,6 +270,6 @@ struct EmojiTests {
         #expect(missed.isEmpty)
         let alias = await engine.sections(for: SearchQuery(raw: "em 嘿嘿")).flatMap(\.items)
         #expect(alias.contains { $0.id == "emoji/search#arg" })
-        #expect(BuiltinExtensions.all.contains { $0.manifest.id == "emoji" })
+        #expect(BuiltinExtensions.all(services: services).contains { $0.manifest.id == "emoji" })
     }
 }

@@ -35,7 +35,8 @@ func makeIsolatedDefaults() -> UserDefaults {
 func makeIsolatedServices() -> ServiceContainer {
     ServiceContainer(
         defaults: makeIsolatedDefaults(),
-        secretStore: InMemorySecretStore()
+        secretStore: InMemorySecretStore(),
+        supportDirectory: URL.temporaryDirectory.appending(path: "ANYTests-\(UUID().uuidString)", directoryHint: .isDirectory)
     )
 }
 
