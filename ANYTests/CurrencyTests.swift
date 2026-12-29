@@ -1,3 +1,4 @@
+import Carbon.HIToolbox
 import Foundation
 import SwiftUI
 import Testing
@@ -5,6 +6,163 @@ import Testing
 
 @MainActor
 struct CurrencyTests {
+    @Test("⌘O while editing a popup amount transfers the actual field and result to the launcher")
+    func expandWhileTyping() async throws {
+        let services = makeIsolatedServices()
+        let storage = services.storage(for: "currency")
+        storage.set("CNY", forKey: "targetCurrency")
+        let table = RateTable(source: .hourly, published: .now, rates: ["USD": 1, "CNY": 7, "JPY": 140])
+        storage.set(table, forKey: RateSource.hourly.rawValue)
+        storage.set([RateObservation(collectedAt: .now, table: table)], forKey: "hourlyHistory")
+        let host = SpyExtensionHost()
+        let registry = ExtensionRegistry(services: services)
+        registry.register(CurrencyExtension(storage: storage))
+        registry.activateEnabled(host: host)
+        let popup = SelectionPopupController()
+        popup.host = host
+        let selection = TextSelection(text: "13,200日元（含税）", bounds: nil)
+        let model = LauncherViewModel(root: SearchEngine(capabilities: services.capabilities, commands: services.commands,
+                                                       usage: UsageStore(defaults: services.defaults)),
+                                      usage: UsageStore(defaults: services.defaults))
+        let launcher = LauncherWindowController(model: model, registry: registry,
+                                                settings: AppSettings(defaults: services.defaults), onCaptureText: {})
+        defer {
+            popup.close(animated: false)
+            launcher.hide(animated: false)
+            registry.deactivateAll()
+        }
+        popup.show(selection, near: .zero, toolID: nil, matches: {
+            await services.capabilities.matchingSelectionTools(for: selection)
+        }, decide: { _ in nil })
+        func fields(_ view: NSView) -> [NSTextField] {
+            if let field = view as? NSTextField, field.isEditable { return [field] }
+            return view.subviews.flatMap(fields)
+        }
+        let panel = try #require(NSApp.windows.first { $0 is SelectionPopupPanel && $0.isVisible })
+        let view = try #require(panel.contentView as? NSHostingView<SelectionPopupView>)
+        let deadline = ContinuousClock.now + .seconds(3)
+        while view.rootView.model.session?.copyableText == nil && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect((panel.firstResponder as? NSTextView)?.isEditable != true)
+        let source = try #require(fields(view).first { $0.stringValue.contains("13") })
+        #expect(panel.makeFirstResponder(source))
+        let editor = try #require(source.currentEditor() as? NSTextView)
+        editor.selectAll(nil)
+        editor.insertText("800 × 3", replacementRange: editor.selectedRange())
+        try await Task.sleep(for: .milliseconds(60))
+        #expect(view.rootView.model.session?.copyableText?.hasPrefix("120") == true)
+        let key = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command,
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber,
+            context: nil, characters: "o", charactersIgnoringModifiers: "o", isARepeat: false, keyCode: UInt16(kVK_ANSI_O)))
+        NSApp.sendEvent(key)
+        #expect(!popup.isVisible && host.openedPages.count == 1)
+        let page = try #require(host.openedPages.first)
+        launcher.open(page)
+        try await Task.sleep(for: .milliseconds(250))
+        let window = try #require(NSApp.windows.first { $0 is LauncherPanel && $0.isVisible })
+        let values = fields(try #require(window.contentView)).map(\.stringValue)
+        #expect(values.contains("800 × 3"))
+        #expect(values.contains { $0.hasPrefix("120") })
+        #expect(storage.value(String.self, forKey: "targetCurrency") == "CNY")
+    }
+
+    @Test func selectedDayLoadsOnlyLatestArchiveAndHonorsInputDirection() async throws {
+        let storage = makeIsolatedServices().storage(for: "currency")
+        var paths: [String] = []
+        let service = ExchangeRateService(storage: storage, historyFetch: { url in
+            paths.append(url.lastPathComponent)
+            return try Self.archiveBody(for: url)
+        })
+        let date = UTCClock.date(year: 2026, month: 12, day: 1, hour: 0)
+        let past = try #require(try await service.archivedObservation(on: date))
+        #expect(paths == ["index.json", "10.json"])
+        #expect(service.cachedQuote(from: "USD", to: "CNY") == nil)
+        let editor = CurrencyEditor(query: try #require(CurrencyQuery.parse("120 USD/CNY")),
+                                    preference: storage.preference("targetCurrency", default: ""),
+                                    locale: Locale(identifier: "en_US"))
+        #expect(editor.comparison(to: "EUR", table: past.table) == "96.00")
+        editor.edit("72.50", on: .target)
+        #expect(editor.comparison(to: "EUR", table: past.table) == "8.00")
+        #expect(editor.comparison(to: "JPY", table: past.table) == nil)
+    }
+
+    @Test func editableConversionKeepsExactInputsAndRejectsLateQuotes() throws {
+        let storage = makeIsolatedServices().storage(for: "currency")
+        let preference = storage.preference("targetCurrency", default: "CNY")
+        let query = try #require(CurrencyQuery.parse("13,200日元（含税）"))
+        let editor = CurrencyEditor(query: query, preference: preference, locale: Locale(identifier: "en_US"))
+        let yen = try #require(editor.pair)
+        let quote = ExchangeQuote(rate: Decimal(string: "0.05")!, table: nil)
+        editor.update(quote: quote, for: yen)
+        #expect(editor.resultText == "660.00 CNY")
+        #expect(editor.text(for: .source) == "13,200")
+        editor.edit("13,200 × 3", on: .source)
+        #expect(editor.sourceAmount == 39600 && editor.resultText == "1,980.00 CNY")
+        editor.edit("9.25", on: .target)
+        #expect(editor.targetAmount == Decimal(string: "9.25") && editor.resultText == "185 JPY")
+        editor.setSource("GBP")
+        #expect(editor.sourceAmount == nil && editor.resultText == nil)
+        editor.update(quote: quote, for: yen)
+        #expect(editor.quote == nil)
+        let pound = try #require(editor.pair)
+        editor.update(quote: ExchangeQuote(rate: 10, table: nil), for: pound)
+        #expect(editor.sourceAmount == Decimal(string: "0.925"))
+        #expect(editor.text(for: .target) == "9.25")
+        editor.swap()
+        #expect(editor.source == "CNY" && editor.target == "GBP")
+        #expect(editor.inputSide == .source && editor.sourceAmount == Decimal(string: "9.25"))
+        editor.setTarget("EUR")
+        #expect(editor.target == "EUR" && preference.value == "CNY")
+        editor.edit("13200 × ", on: .source)
+        #expect(editor.amount == nil && editor.resultText == nil)
+        #expect(editor.text(for: .source) == "13200 × ")
+        editor.reset()
+        #expect(editor.pair == yen && editor.sourceAmount == 13200 && !editor.hasChanges)
+        #expect(editor.quote == nil)
+    }
+
+    @Test func editableUnitRateSwapsAndPreservesAmountsAcrossRounding() throws {
+        let preference = makeIsolatedServices().storage(for: "currency").preference("targetCurrency", default: "")
+        let query = try #require(CurrencyQuery.parse("USD/JPY"))
+        let editor = CurrencyEditor(query: query, preference: preference, locale: Locale(identifier: "en_US"))
+        editor.swap()
+        #expect(editor.isUnitRate && editor.source == "JPY" && editor.target == "USD")
+        #expect(editor.sourceAmount == 1)
+        editor.edit("1", on: .source)
+        let pair = try #require(editor.pair)
+        editor.update(quote: ExchangeQuote(rate: Decimal(string: "0.006")!, table: nil), for: pair)
+        #expect(!editor.isUnitRate && editor.resultText == "0.01 USD")
+        editor.swap()
+        #expect(editor.targetAmount == 1)
+        editor.swap()
+        #expect(editor.sourceAmount == 1)
+        editor.edit("", on: .target)
+        #expect(editor.resultText == nil && editor.sourceAmount == nil)
+        editor.reset()
+        #expect(editor.isUnitRate && editor.sourceAmount == 1)
+    }
+
+    @Test func currencyEditorValidatesLocalizedExpressionsAndSearchesCodes() {
+        func amount(_ expression: String, _ region: String = "en_US") -> Decimal? {
+            CurrencyEditor.evaluate(expression, currency: "EUR", locale: Locale(identifier: region))
+        }
+        #expect(amount("1.234,50 × 2", "de_DE") == 2469)
+        #expect(amount("−1 200,150", "fr_FR") == Decimal(string: "-1200.15"))
+        #expect(amount("１２３４ × (２ + ３)") == 6170)
+        #expect(amount("١٢٬٣٤٥٫٦٧ ÷ ٢", "ar_SA") == Decimal(string: "6172.835"))
+        #expect(amount("9007199254740993.21") == Decimal(string: "9007199254740993.21"))
+        #expect(amount("0.1 + 0.2") == Decimal(string: "0.3"))
+        for invalid in ["", "1×", "1,2,3 + 1", "1/0", "3kg", "2\n+4", String(repeating: "9", count: 300)] {
+            #expect(amount(invalid) == nil)
+        }
+        let locale = Locale(identifier: "zh_CN")
+        #expect(CurrencyChooser.matches("eur", locale: locale).contains("EUR"))
+        #expect(CurrencyChooser.matches("日币", locale: locale).contains("JPY"))
+        #expect(CurrencyChooser.matches("€", locale: locale).contains("EUR"))
+        #expect(CurrencyChooser.matches("卢布", locale: locale).contains("RUB"))
+    }
+
     @Test func searchGrammarAndDeviceRegion() throws {
         let amount = try #require(CurrencyQuery.parse(" 123usd "))
         #expect(amount.amount == 123 && amount.source == "USD" && amount.target == nil)

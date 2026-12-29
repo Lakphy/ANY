@@ -51,7 +51,7 @@ final class TranslationSelectionSession: SelectionSession {
     @ObservationIgnored private let host: any ExtensionHost
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var copiedTask: Task<Void, Never>?
-    @ObservationIgnored private var targetOverride: TranslationLanguage?
+    @ObservationIgnored private(set) var targetOverride: TranslationLanguage?
     @ObservationIgnored private var isHandedOff = false
     /// Set by the first successful result, so a later service can't move the target again.
     @ObservationIgnored private var hasAdoptedDirection = false
@@ -71,14 +71,18 @@ final class TranslationSelectionSession: SelectionSession {
         host: any ExtensionHost,
         text: String,
         entries: [Entry],
-        aiSession: AITranslationSession?
+        aiSession: AITranslationSession?,
+        source: TranslationLanguage? = nil,
+        target: TranslationLanguage? = nil
     ) {
         self.ext = ext
         self.host = host
         self.text = text
         self.entries = entries
         self.aiSession = aiSession
-        self.target = ext.preferences.automaticTarget(for: text)
+        self.sourceOverride = source
+        self.targetOverride = target
+        self.target = target ?? ext.preferences.automaticTarget(for: text, source: source)
         let services = entries.map(\.service) + (aiSession == nil ? [] : [TranslationService.ai])
         chosenService = services.first
     }
@@ -107,12 +111,6 @@ final class TranslationSelectionSession: SelectionSession {
                 }
                 return await ItemAction.paste(text).handler(context)
             },
-            ItemAction("在 ANY 中打开", systemImage: "macwindow", shortcut: .init(.character("o"), modifiers: [.command])) { [weak self] context in
-                guard let self else { return .keepOpen }
-                handOff()
-                context.host.open(TranslateDataSource(ext: ext, initialQuery: text))
-                return .keepOpen
-            },
         ]
     }
 
@@ -128,16 +126,17 @@ final class TranslationSelectionSession: SelectionSession {
 
     func end() {
         guard !isHandedOff else { return }
+        cancelRequests()
+    }
+
+    func cancelRequests() {
         task?.cancel()
         aiSession?.cancel()
     }
 
-    /// The translate page picks up where the popup is: same direction, so it reuses the cached
-    /// results, and the requests and AI translation still in flight carry on for it.
-    private func handOff() {
-        ext.preferences.sourceLanguage = sourceOverride
-        ext.preferences.targetLanguage = targetOverride
+    func expandedPage() -> LauncherPage {
         isHandedOff = true
+        return .list(TranslateDataSource(ext: ext, selection: self))
     }
 
     // MARK: - Results
@@ -291,6 +290,7 @@ final class TranslationSelectionSession: SelectionSession {
                     group.addTask { (service, await ext.translate(text, from: source, to: target, with: service, correctingSameLanguage: correcting)) }
                 }
                 for await (service, outcome) in group {
+                    guard !Task.isCancelled else { return }
                     guard let outcome else { continue }
                     if case .success(let translation) = outcome { translations.append(translation) }
                     self?.receive(outcome, for: service)

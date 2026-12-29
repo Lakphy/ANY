@@ -233,6 +233,25 @@ final class ExchangeRateService {
         retryAfter[.hourly] = now().addingTimeInterval(hourlyBackoff)
     }
 
+    /// Read a single UTC day's latest archived observation on demand. Keep historical
+    /// tables separate from the current quote and the rolling 24-hour chart.
+    func archivedObservation(on date: Date) async throws -> RateObservation? {
+        let day = UTCClock.dayString(date)
+        let data = try await historyFetch(RateHistory.url(HistorySlot.indexPath(day: day)))
+        let index = try JSONDecoder().decode(HistoryDayIndex.self, from: data)
+        guard let hour = (0..<24).reversed().map({ String(format: "%02d", $0) }).first(where: index.hours.contains)
+        else { return nil }
+        let slot = HistorySlot(day: day, hour: hour)
+        if let existing = observations.first(where: { UTCClock.hourKey($0.collectedAt) == slot.hourKey }) {
+            return existing
+        }
+        try Task.checkCancellation()
+        let bytes = try await historyFetch(RateHistory.url(slot.path))
+        let result = try RateHistory.snapshot(from: bytes)
+        guard UTCClock.hourKey(result.collectedAt) == slot.hourKey else { return nil }
+        return result
+    }
+
     /// The series behind the pair chart. One USD archive serves every pair. A headline that
     /// has moved past that archive extends the line at once, and each poll fetches the next
     /// hour instead of waiting out the success lock. The open daily source has no history endpoint.

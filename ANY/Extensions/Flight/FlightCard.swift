@@ -3,15 +3,14 @@ import SwiftUI
 struct FlightCard: View {
     let query: FlightQuery
     let service: FlightService
-    @State private var snapshot: FlightSnapshot?
-    @State private var retry = 0
+    private let request = CardRequest<Int, FlightSnapshot>()
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
             CardHeader(symbol: "airplane", title: "航班") {
                 Text(query.code).monospaced()
             }
-            if let snapshot {
+            if let snapshot = request.value {
                 content(snapshot)
             } else {
                 HStack {
@@ -21,17 +20,12 @@ struct FlightCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .task(id: RefreshKey(query: query, retry: retry)) {
-            snapshot = nil
-            let next = await service.lookup(query)
-            guard !Task.isCancelled else { return }
-            snapshot = next
+        .onChange(of: request.retry, initial: true) { _, attempt in
+            request.load(for: attempt) { [service, query] in
+                await service.lookup(query)
+            }
         }
-    }
-
-    private struct RefreshKey: Equatable {
-        let query: FlightQuery
-        let retry: Int
+        .id(ObjectIdentifier(request))
     }
 
     @ViewBuilder private func content(_ snapshot: FlightSnapshot) -> some View {
@@ -71,7 +65,7 @@ struct FlightCard: View {
             Button("复制航班号") { Pasteboard.copy(snapshot.code) }
                 .buttonStyle(.borderless)
             if snapshot.canRetry {
-                Button("重试") { retry += 1 }
+                Button("重试") { request.retry += 1 }
                     .buttonStyle(.borderless)
             }
         }

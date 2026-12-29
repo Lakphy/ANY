@@ -5,24 +5,23 @@ struct WeatherCard: View {
     let preference: Preference<String>
     let service: WeatherService
     @Environment(\.locale) private var locale
-    @State private var outcome: WeatherOutcome?
-    @State private var copied = false
-    @State private var retry = 0
+    private let request = CardRequest<RefreshKey, WeatherOutcome>()
 
     var body: some View {
+        let key = RefreshKey(query: query, unit: preference.value, locale: locale, retry: request.retry)
         VStack(alignment: .leading, spacing: Theme.Space.m) {
             CardHeader(symbol: "cloud.sun", title: "天气") {
-                if case .ready(let snapshot) = outcome {
+                if case .ready(let snapshot) = request.value {
                     Text(snapshot.placeLine).lineLimit(1)
                 }
             }
-            switch outcome {
+            switch request.value {
             case nil:
                 loading("正在查询天气…")
             case .locationFailed(let failure):
                 HStack {
                     Text(failure.message)
-                    Button("重试") { retry += 1 }
+                    Button("重试") { request.retry += 1 }
                 }
             case .placeNotFound(let name):
                 Text("找不到地点「\(name)」")
@@ -34,20 +33,20 @@ struct WeatherCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onChange(of: query.place == .here && Permissions.location.isGranted) { _, granted in
-            if granted, case .locationFailed = outcome { retry += 1 }
+            if granted, case .locationFailed = request.value { request.retry += 1 }
         }
-        .task(id: RefreshKey(query: query, unit: preference.value, retry: retry)) {
-            copied = false
-            outcome = nil
-            let next = await service.forecast(for: query, preference: preference.value, locale: locale)
-            guard !Task.isCancelled else { return }
-            outcome = next
+        .onChange(of: key, initial: true) { _, key in
+            request.load(for: key) { [service] in
+                await service.forecast(for: key.query, preference: key.unit, locale: key.locale)
+            }
         }
+        .id(ObjectIdentifier(request))
     }
 
     private struct RefreshKey: Equatable {
         let query: WeatherQuery
         let unit: String
+        let locale: Locale
         let retry: Int
     }
 
@@ -82,9 +81,9 @@ struct WeatherCard: View {
             }
             Text("CC BY 4.0")
             Spacer(minLength: Theme.Space.s)
-            Button(copied ? "已复制" : "复制结果") {
+            Button(request.copied ? "已复制" : "复制结果") {
                 Pasteboard.copy(snapshot.answerText)
-                copied = true
+                request.copied = true
             }
             .buttonStyle(.borderless)
         }
@@ -122,7 +121,7 @@ struct WeatherCard: View {
     private var unavailable: some View {
         HStack {
             Text("暂时无法查询天气")
-            Button("重试") { retry += 1 }
+            Button("重试") { request.retry += 1 }
         }
     }
 }

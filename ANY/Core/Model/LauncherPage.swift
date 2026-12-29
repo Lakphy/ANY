@@ -46,6 +46,11 @@ enum LauncherPage {
         }
     }
 
+    var initialSelectionID: String? {
+        if case .list(let source) = self { return source.initialSelectionID }
+        return nil
+    }
+
     var isSearchable: Bool {
         switch self {
         case .list, .grid: true
@@ -68,6 +73,8 @@ protocol ListDataSource: AnyObject {
     var emptyText: String { get }
     /// Text already in the search field when the page opens.
     var initialQuery: String { get }
+    /// A result chosen before the page opened. It may arrive in a later snapshot.
+    var initialSelectionID: String? { get }
 
     func sections(for query: SearchQuery) async -> [ResultSection]
     /// Progressive stream of snapshots. Implement this to emit fast local results before slow
@@ -86,6 +93,7 @@ protocol ListDataSource: AnyObject {
 extension ListDataSource {
     var emptyText: String { "没有结果" }
     var initialQuery: String { "" }
+    var initialSelectionID: String? { nil }
 
     func sections(for query: SearchQuery) async -> [ResultSection] { [] }
 

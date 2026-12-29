@@ -40,7 +40,62 @@ struct ClockConversionCard: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .preference(key: SelectionResultText.self, value: conversion.copyText)
+    }
+}
+
+/// Both the original time field and the comparison rows act on the popup's conversion.
+struct ClockComparisonPage: View {
+    let conversion: ClockConversion
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            ClockConversionCard(conversion: conversion)
+                .padding(.horizontal, Theme.Metrics.contentInset)
+                .padding(.top, Theme.Space.m)
+            if conversion.instant != nil {
+                Divider().padding(.horizontal, Theme.Metrics.contentInset)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(spacing: Theme.Space.xxs) {
+                            ForEach(conversion.offsets, id: \.self) { offset in
+                                row(offset).id(offset)
+                            }
+                        }
+                        .padding(.horizontal, Theme.Metrics.listInset)
+                    }
+                    .onChange(of: conversion.selectedOffset, initial: true) { _, offset in
+                        proxy.scrollTo(offset, anchor: .center)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func row(_ offset: Int) -> some View {
+        let selected = offset == conversion.selectedOffset
+        let cities = conversion.regions[offset] ?? []
+        return Button {
+            conversion.selectedOffset = offset
+        } label: {
+            HStack(spacing: Theme.Space.m) {
+                Text(WorldClockOffset.label(seconds: offset))
+                Text(cities.isEmpty ? "固定时差" : cities.joined(separator: " · "))
+                    .font(Theme.Typography.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                Text(conversion.dayLabel(at: offset)).foregroundStyle(.secondary)
+                Text(conversion.time(at: offset) ?? "—").font(Theme.Typography.bodySemibold.monospacedDigit())
+                Image(systemName: "checkmark").opacity(selected ? 1 : 0)
+            }
+            .font(Theme.Typography.body.monospacedDigit())
+            .padding(Theme.Metrics.rowInset)
+            .background(.fill.quaternary.opacity(selected ? 1 : 0), in: Theme.itemShape(radius: Theme.Radius.compactRow))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

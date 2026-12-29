@@ -12,6 +12,8 @@ private final class StreamingListDataSource: ListDataSource {
 
     var snapshots: [ListSnapshot] = []
     var emissionDelay: Duration = .zero
+    var initialSelectionID: String?
+    var initialQuery: String = ""
 
     func sectionStream(for query: SearchQuery) -> AsyncStream<ListSnapshot> {
         let emissions = snapshots
@@ -87,6 +89,32 @@ private final class MockFormDataSource: FormDataSource {
 
 @MainActor
 struct LauncherNavigationTests {
+    @Test("A handed-off selection may arrive late, but never overrides a subsequent manual choice")
+    func selectionHandoffToStreamingPage() async throws {
+        let model = LauncherViewModel(root: StreamingListDataSource(), usage: UsageStore(defaults: makeIsolatedDefaults()))
+        for move in [false, true] {
+            let source = StreamingListDataSource()
+            source.initialSelectionID = "chosen"
+            source.initialQuery = "query"
+            source.emissionDelay = .milliseconds(50)
+            func snapshot(_ ids: [String], loading: Bool) -> ListSnapshot {
+                let items = ids.map { ResultItem(id: $0, title: $0, icon: .symbol("doc"), actions: []) }
+                return ListSnapshot(sections: [ResultSection(id: "results", items: items)], isLoading: loading)
+            }
+            source.snapshots = [
+                snapshot(["first", "other"], loading: true),
+                snapshot(["first", "other", "chosen"], loading: true),
+                snapshot(["other", "chosen", "first"], loading: false),
+            ]
+            await model.open(.list(source), animated: false)
+            let deadline = ContinuousClock.now + .seconds(2)
+            while !model.current.hasLoaded && ContinuousClock.now < deadline { await Task.yield() }
+            if move { model.select("other") }
+            while model.isLoading && ContinuousClock.now < deadline { await Task.yield() }
+            #expect(model.current.selectedID == (move ? "other" : "chosen"))
+        }
+    }
+
     @Test("Pasting and editing a multiline translation preserves the query's paragraph breaks")
     func multilineTranslationQuery() async throws {
         let services = makeIsolatedServices()

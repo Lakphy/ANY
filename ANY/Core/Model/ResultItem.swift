@@ -44,6 +44,10 @@ struct ResultItem: Identifiable {
     /// The card's text can be selected with the mouse, so clicking it only selects the item
     /// instead of running the primary action. ↩ still works.
     var allowsTextSelection: Bool
+    /// An editable result's current output. A nil value means copy/paste must wait.
+    var selectionOutput: (@MainActor () -> String?)?
+    /// Optional full tool for this exact result. Capture its live model, not just the input text.
+    var expandedPage: (@MainActor () -> LauncherPage)?
 
     init(
         id: String,
@@ -57,7 +61,9 @@ struct ResultItem: Identifiable {
         actions: [ItemAction],
         card: AnyView? = nil,
         isInteractive: Bool = false,
-        allowsTextSelection: Bool = false
+        allowsTextSelection: Bool = false,
+        selectionOutput: (@MainActor () -> String?)? = nil,
+        expandedPage: (@MainActor () -> LauncherPage)? = nil
     ) {
         self.id = id
         self.title = title
@@ -71,6 +77,8 @@ struct ResultItem: Identifiable {
         self.card = card
         self.isInteractive = isInteractive
         self.allowsTextSelection = allowsTextSelection
+        self.selectionOutput = selectionOutput
+        self.expandedPage = expandedPage
     }
 }
 
@@ -78,4 +86,37 @@ struct ResultSection: Identifiable {
     let id: String
     var title: String?
     var items: [ResultItem]
+}
+
+/// A network card belongs to one result, even when the popup and launcher mount it separately.
+/// Start only on display, and keep the request alive until the result is released or superseded.
+@Observable
+final class CardRequest<Key: Equatable, Value> {
+    private(set) var value: Value?
+    private(set) var isLoading = true
+    var copied = false
+    var retry = 0
+    @ObservationIgnored private var key: Key?
+    @ObservationIgnored private var task: Task<Void, Never>?
+
+    @discardableResult
+    func load(for key: Key, operation: @escaping @MainActor () async -> Value?) -> Task<Void, Never>? {
+        guard key != self.key else { return task }
+        task?.cancel()
+        self.key = key
+        value = nil
+        isLoading = true
+        copied = false
+        task = Task { [weak self] in
+            guard !Task.isCancelled else { return }
+            let result = await operation()
+            guard let self, !Task.isCancelled else { return }
+            self.value = result
+            self.isLoading = false
+            self.task = nil
+        }
+        return task
+    }
+
+    isolated deinit { task?.cancel() }
 }

@@ -5,8 +5,8 @@ import Observation
 final class TranslatePreferences {
     let deepLAPIKeyPref: SecretPreference
     let googleAPIKeyPref: SecretPreference
-    let sourceLanguagePref: Preference<TranslationLanguage?>
-    let targetLanguagePref: Preference<TranslationLanguage?>
+    private let sourceLanguagePref: Preference<TranslationLanguage?>?
+    private let targetLanguagePref: Preference<TranslationLanguage?>?
     let primaryLanguagePref: Preference<TranslationLanguage>
     let secondaryLanguagePref: Preference<TranslationLanguage>
     let usesSearchPrefixPref: Preference<Bool>
@@ -26,18 +26,16 @@ final class TranslatePreferences {
 
     /// Nil detects the language of the text.
     var sourceLanguage: TranslationLanguage? {
-        get { sourceLanguagePref.value }
-        set {
-            sourceLanguagePref.value = newValue
+        didSet {
+            sourceLanguagePref?.value = sourceLanguage
             invalidateResolvedTarget()
         }
     }
 
     /// Nil picks between the primary and secondary languages.
     var targetLanguage: TranslationLanguage? {
-        get { targetLanguagePref.value }
-        set {
-            targetLanguagePref.value = newValue
+        didSet {
+            targetLanguagePref?.value = targetLanguage
             invalidateResolvedTarget()
         }
     }
@@ -73,6 +71,7 @@ final class TranslatePreferences {
     /// The target an automatic translation actually used for `resolvedQuery`.
     private(set) var resolvedQuery = ""
     private(set) var resolvedTarget: TranslationLanguage?
+    private var resolvedSource: TranslationLanguage?
 
     init(storage: ExtensionStorage) {
         deepLAPIKeyPref = storage.secretPreference("deepLAPIKey")
@@ -83,6 +82,23 @@ final class TranslatePreferences {
         secondaryLanguagePref = storage.preference("secondaryLanguage", default: .english)
         usesSearchPrefixPref = storage.preference("usesSearchPrefix", default: true)
         recordsHistoryPref = storage.preference("recordsHistory", default: true)
+        sourceLanguage = sourceLanguagePref?.value
+        targetLanguage = targetLanguagePref?.value
+    }
+
+    /// A page expanded from a selection owns its language choices. Share the other
+    /// preferences by reference so no credentials are reloaded or copied.
+    init(sharing preferences: TranslatePreferences, source: TranslationLanguage?, target: TranslationLanguage?) {
+        sourceLanguagePref = nil
+        targetLanguagePref = nil
+        sourceLanguage = source
+        targetLanguage = target
+        deepLAPIKeyPref = preferences.deepLAPIKeyPref
+        googleAPIKeyPref = preferences.googleAPIKeyPref
+        primaryLanguagePref = preferences.primaryLanguagePref
+        secondaryLanguagePref = preferences.secondaryLanguagePref
+        usesSearchPrefixPref = preferences.usesSearchPrefixPref
+        recordsHistoryPref = preferences.recordsHistoryPref
     }
 
     func apiKey(for service: TranslationService) -> String {
@@ -124,15 +140,21 @@ final class TranslatePreferences {
         resolvedQuery == text ? resolvedTarget : nil
     }
 
-    func resolveTarget(_ target: TranslationLanguage, for text: String) {
-        guard !text.isEmpty, resolvedQuery != text || resolvedTarget != target else { return }
+    func detectedSource(for text: String) -> TranslationLanguage? {
+        resolvedQuery == text ? resolvedSource : nil
+    }
+
+    func resolveTarget(_ target: TranslationLanguage, for text: String, detectedSource: TranslationLanguage? = nil) {
+        guard !text.isEmpty, resolvedQuery != text || resolvedTarget != target || resolvedSource != detectedSource else { return }
         resolvedQuery = text
         resolvedTarget = target
+        resolvedSource = detectedSource
     }
 
     private func invalidateResolvedTarget() {
         resolvedQuery = ""
         resolvedTarget = nil
+        resolvedSource = nil
     }
 
     /// Choosing the language on the other side swaps the two, so they never match.
@@ -148,9 +170,9 @@ final class TranslatePreferences {
 
     /// Flips the direction for `text`, turning detected or automatic sides into concrete languages.
     func swapLanguages(for text: String) {
-        let currentTarget = target(for: text)
+        let currentTarget = resolvedTarget(for: text) ?? target(for: text)
         let currentSource = sourceLanguage
-            ?? TranslationLanguage.detect(in: text).flatMap { $0 == currentTarget ? nil : $0 }
+            ?? (detectedSource(for: text) ?? TranslationLanguage.detect(in: text)).flatMap { $0 == currentTarget ? nil : $0 }
             ?? (currentTarget == primaryLanguage ? secondaryLanguage : primaryLanguage)
         sourceLanguage = currentTarget
         targetLanguage = currentSource

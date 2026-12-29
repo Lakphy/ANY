@@ -29,7 +29,11 @@ final class ApplicationsExtension: ANYExtension {
         context.capabilities.register(searchProvider: SearchProvider(id: "apps", mode: .fast) { [weak self] _ in
             self?.items ?? []
         })
-        context.capabilities.register(selectionTool: SelectionTool(id: "app", manifest: manifest, score: 0.8) { [weak self] query in
+        context.capabilities.register(selectionTool: SelectionTool(
+            id: "app", manifest: manifest, score: 0.8, expandedItems: { [weak self] query in
+                await self?.sections(for: query).flatMap(\.items) ?? []
+            }
+        ) { [weak self] query in
             let name = query.text
             return self?.items.filter { item in
                 ([item.title] + item.keywords).contains { $0.caseInsensitiveCompare(name) == .orderedSame }

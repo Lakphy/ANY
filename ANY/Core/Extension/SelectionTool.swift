@@ -37,6 +37,7 @@ struct SelectionTool: Identifiable {
     init(
         id: String, manifest: ExtensionManifest, score: Double,
         canHandle: (@MainActor (SearchQuery) -> Bool)? = nil,
+        expandedItems: (@MainActor (SearchQuery) async -> [ResultItem])? = nil,
         items: @escaping @MainActor (SearchQuery) async -> [ResultItem]
     ) {
         let symbol: String
@@ -45,12 +46,14 @@ struct SelectionTool: Identifiable {
         } else {
             symbol = "square.grid.2x2"
         }
-        self.init(id: id, title: manifest.title, symbol: symbol, score: score, canHandle: canHandle, items: items)
+        self.init(id: id, title: manifest.title, symbol: symbol, score: score, canHandle: canHandle,
+                  expandedItems: expandedItems, items: items)
     }
 
     init(
         id: String, title: String, symbol: String, score: Double, alwaysAvailable: Bool = false,
         canHandle: (@MainActor (SearchQuery) -> Bool)? = nil,
+        expandedItems: (@MainActor (SearchQuery) async -> [ResultItem])? = nil,
         items: @escaping @MainActor (SearchQuery) async -> [ResultItem]
     ) {
         self.id = id
@@ -63,7 +66,15 @@ struct SelectionTool: Identifiable {
             return Match(id: qualifiedID, title: title, symbol: symbol, score: score,
                          decisionTitle: decisionTitle, alwaysAvailable: alwaysAvailable,
                          isDirectAnswer: results.contains(where: \.isDirectAnswer)) { _ in
-                SelectionCardSession(items: results)
+                SelectionCardSession(items: results) { selectedID in
+                    .list(SelectionResultsPage(title: title, icon: .symbol(symbol), query: query.text,
+                                               items: results, selectedID: selectedID) { edited in
+                        if let expandedItems { return await expandedItems(edited) }
+                        guard !edited.isEmpty else { return [] }
+                        guard canHandle?(edited) != false else { return [] }
+                        return await items(edited)
+                    })
+                }
             }
         }
     }
@@ -87,10 +98,40 @@ protocol SelectionSession: AnyObject {
     /// What ⌘C copies when no text in the popup is selected.
     var copyableText: String? { get }
 
+    /// Called once, before end(), so a tool can transfer ownership of live work.
+    func expandedPage() -> LauncherPage
+
     /// ↑ and ↓, e.g. to pick between several results. Returns false when there's nothing to move.
     func moveSelection(by delta: Int) -> Bool
     /// The popup closed or moved on to another tool; stop work in flight.
     func end()
+}
+
+/// Keep the selected item, its actions and any observable models captured by its card.
+/// Only an edit runs the local provider again. Opening a card must never start a global search.
+final class SelectionResultsPage: ListDataSource {
+    let title: String
+    let icon: ItemIcon
+    let initialQuery: String
+    let initialSelectionID: String?
+    var searchPlaceholder: String { "输入新的\(title)查询…" }
+    private let original: [ResultItem]
+    private let results: @MainActor (SearchQuery) async -> [ResultItem]
+
+    init(title: String, icon: ItemIcon, query: String, items: [ResultItem], selectedID: String?,
+         results: @escaping @MainActor (SearchQuery) async -> [ResultItem]) {
+        self.title = title
+        self.icon = icon
+        initialQuery = query
+        initialSelectionID = selectedID
+        original = items
+        self.results = results
+    }
+
+    func sections(for query: SearchQuery) async -> [ResultSection] {
+        let items = query.text == initialQuery ? original : await results(query)
+        return items.isEmpty ? [] : [ResultSection(id: "results", title: nil, items: items)]
+    }
 }
 
 extension SelectionSession {
@@ -100,27 +141,29 @@ extension SelectionSession {
     func end() {}
 }
 
-/// A card can publish its current output as it loads or its controls change.
-struct SelectionResultText: PreferenceKey {
-    static let defaultValue: String? = nil
-    static func reduce(value: inout String?, nextValue: () -> String?) { value = nextValue() ?? value }
-}
-
 @Observable
 private final class SelectionCardSession: SelectionSession {
     private let items: [ResultItem]
+    private let openResults: (String) -> LauncherPage
     private var index = 0
-    private(set) var copyableText: String?
+    var copyableText: String? { item.selectionOutput?() }
 
-    init(items: [ResultItem]) {
+    init(items: [ResultItem], openResults: @escaping (String) -> LauncherPage) {
         self.items = items
+        self.openResults = openResults
     }
 
     private var item: ResultItem { items[index] }
 
+    func expandedPage() -> LauncherPage {
+        item.expandedPage?() ?? openResults(item.id)
+    }
+
     var actions: [ItemAction] {
         let actions = item.actions.filter { $0.confirmation == nil && $0.style == .regular }
-        guard let copyableText else { return actions }
+        guard item.selectionOutput != nil else { return actions }
+        // An invalid amount must not turn Return into the next action (e.g. opening settings).
+        guard let copyableText else { return [] }
         return [.copy(copyableText, title: "复制结果", shortcut: nil), .paste(copyableText)] + actions
     }
 
@@ -157,7 +200,6 @@ private final class SelectionCardSession: SelectionSession {
         .id(item.id)
         .padding(Theme.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.fill.quaternary, in: Theme.itemShape(radius: Theme.Radius.card))
-        .onPreferenceChange(SelectionResultText.self) { [weak self] text in self?.copyableText = text })
+        .background(.fill.quaternary, in: Theme.itemShape(radius: Theme.Radius.card)))
     }
 }

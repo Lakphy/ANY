@@ -96,6 +96,9 @@ struct WorldClockTests {
         #expect(model.offsets.contains(345 * 60) && model.offsets.contains(330 * 60))
         model.selectedOffset = 345 * 60
         #expect(model.destinationTime == "14:30")
+        #expect(model.time(at: -12 * 3600) == "20:45")
+        #expect(model.dayLabel(at: -12 * 3600) == "前一日")
+        #expect(model.selectedOffset == 345 * 60)
         model.selectedOffset = -12 * 3600
         #expect(model.destinationTime == "20:45" && model.dayLabel == "前一日")
         model.input = "晚上 11:30"
@@ -134,9 +137,39 @@ struct WorldClockTests {
         let matches = await services.capabilities.matchingSelectionTools(for: TextSelection(text: "17:45", bounds: nil))
         let tools = await decisions.selectionTools(for: "17:45", matches: matches)
         #expect(tools?.map(\.id) == ["world-clock/convert-time", "translate/translate", "web-search/engines"])
+        guard case .detail(let detail) = first.expandedPage?() else {
+            Issue.record("The time card should expand into an editable time comparison")
+            return
+        }
+        #expect(detail.actions.map(\.title) == ["复制换算时间", "粘贴到当前应用"])
         let page = WorldClockDataSource(initialQuery: "")
         let item = try #require(await page.sections(for: SearchQuery(raw: "8:30")).first?.items.first)
         #expect(item.id == "convert-time" && page.detail(for: item) != nil)
+    }
+
+    @Test("An ambiguous zone opens the world clock at the selected result")
+    func expandedClockSelection() async throws {
+        let services = makeIsolatedServices()
+        let registry = ExtensionRegistry(services: services)
+        let host = SpyExtensionHost()
+        registry.register(WorldClockExtension())
+        registry.activateEnabled(host: host)
+        defer { registry.deactivateAll() }
+        let selection = TextSelection(text: "CST", bounds: nil)
+        let matches = await services.capabilities.matchingSelectionTools(for: selection)
+        let tool = try #require(matches.first { $0.id == "world-clock/time" })
+        let session = tool.makeSession(SelectionContext(selection: selection, host: host))
+        #expect(session.moveSelection(by: 1))
+        guard case .list(let source) = session.expandedPage() else {
+            Issue.record("Expected the world clock browser")
+            return
+        }
+        session.end()
+        #expect(source is WorldClockDataSource)
+        #expect(source.initialQuery == "CST")
+        let places = await source.sections(for: SearchQuery(raw: source.initialQuery)).flatMap(\.items)
+        let chosen = try #require(places.first { $0.id == source.initialSelectionID })
+        #expect(chosen.title == "北美中部标准时间")
     }
 
     @Test func draggingZoneScaleAndEditingTime() async throws {
@@ -177,6 +210,12 @@ struct WorldClockTests {
         editor.selectAll(nil)
         editor.insertText("4:45 PM", replacementRange: editor.selectedRange())
         try await Task.sleep(for: .milliseconds(50))
+        #expect(model.input == "4:45 PM" && model.selectedOffset == offset)
+        #expect(model.instant == originalInstant.addingTimeInterval(-3600))
+
+        panel.setContentSize(NSSize(width: Theme.Metrics.panelWidth, height: LauncherLayout.listHeight))
+        panel.contentView = PanelHostingView(rootView: ClockComparisonPage(conversion: model))
+        try await Task.sleep(for: .milliseconds(250))
         #expect(model.input == "4:45 PM" && model.selectedOffset == offset)
         #expect(model.instant == originalInstant.addingTimeInterval(-3600))
     }

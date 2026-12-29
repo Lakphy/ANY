@@ -30,7 +30,9 @@ final class EmojiExtension: ANYExtension {
                 })
             }
             return [ResultItem(id: entry.id, title: entry.name, subtitle: entry.englishName,
-                               icon: .emoji(glyph), actions: actions)]
+                               icon: .emoji(glyph), actions: actions, expandedPage: {
+                .grid(EmojiGridDataSource(library: library, initialQuery: glyph))
+            })]
         })
         context.capabilities.register(command: CommandDescriptor(
             id: "search",
@@ -100,13 +102,13 @@ final class EmojiGridDataSource: GridDataSource {
 
         var sections: [ResultSection] = []
         if !result.pinned.isEmpty {
-            sections.append(ResultSection(id: "pinned", title: "已固定", items: result.pinned.map(makeItem)))
+            sections.append(ResultSection(id: "pinned", title: "已固定", items: result.pinned.map { makeItem(for: $0, query: query.text) }))
         }
         if !result.matches.isEmpty {
             sections.append(ResultSection(
                 id: "matches",
                 title: query.isEmpty ? category?.title : nil,
-                items: result.matches.map(makeItem)
+                items: result.matches.map { makeItem(for: $0, query: query.text) }
             ))
         }
         return sections
@@ -129,8 +131,10 @@ final class EmojiGridDataSource: GridDataSource {
         )
     }
 
-    private func makeItem(for entry: EmojiEntry) -> ResultItem {
-        let glyph = entry.glyph(for: library.skinTone)
+    private func makeItem(for entry: EmojiEntry, query: String) -> ResultItem {
+        // An explicit glyph, including its skin tone, takes precedence over the grid default.
+        let glyph = query.count == 1 && EmojiText.identity(query) == entry.identity
+            ? query : entry.glyph(for: library.skinTone)
         let pinned = library.isPinned(entry.emoji)
         var actions = [
             ItemAction.paste(glyph),

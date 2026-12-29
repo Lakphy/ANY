@@ -108,6 +108,17 @@ struct BuiltinExtensionsContractTests {
                 let matches = await page.sections(for: SearchQuery(raw: app.title)).flatMap(\.items)
                 #expect(matches.contains { $0.id == app.id })
                 #expect(app.actions.first?.title == "打开应用")
+                let selection = TextSelection(text: app.title, bounds: nil)
+                let tools = await services.capabilities.matchingSelectionTools(for: selection)
+                let match = try #require(tools.first { $0.id == "\(id)/app" })
+                let session = match.makeSession(SelectionContext(selection: selection, host: host))
+                defer { session.end() }
+                guard case .list(let expanded) = session.expandedPage() else {
+                    Issue.record("Expected the applications list")
+                    continue
+                }
+                #expect(expanded.initialSelectionID == app.id)
+                #expect(await expanded.sections(for: empty).flatMap(\.items).count == apps.indexedCount)
                 continue
             }
             #expect(!rows.isEmpty)
@@ -175,6 +186,19 @@ struct BuiltinExtensionsContractTests {
         #expect(session.actions.first?.title == "在 Google 中搜索")
         #expect(session.moveSelection(by: 1))
         #expect(session.actions.first?.title == "在 Bing 中搜索")
+        let usage = UsageStore(defaults: services.defaults)
+        let engine = SearchEngine(capabilities: services.capabilities, commands: services.commands, usage: usage)
+        let launcher = LauncherViewModel(root: engine, usage: usage)
+        await launcher.open(session.expandedPage(), animated: false)
+        session.end()
+        let deadline = ContinuousClock.now + .seconds(3)
+        while !launcher.current.hasLoaded, ContinuousClock.now < deadline { await Task.yield() }
+        #expect(launcher.query == prose)
+        #expect(launcher.current.selectedID == "bing")
+        launcher.query = "a new search"
+        while launcher.selectedItem?.subtitle != "“a new search”", ContinuousClock.now < deadline { await Task.yield() }
+        #expect(launcher.current.selectedID == "bing")
+        #expect(launcher.selectedItem?.subtitle == "“a new search”")
 
         registry.setEnabled(false, for: "currency")
         #expect(await matches("100USD").first?.id == "translate/translate")
@@ -182,6 +206,55 @@ struct BuiltinExtensionsContractTests {
         #expect(await matches("北京").first?.id == "world-clock/time")
         registry.setEnabled(true, for: "currency")
         #expect(await matches("100USD").first?.id == "currency/convert")
+    }
+
+    @Test("Each selection opens its own editable tool without falling back to root search")
+    func expandedSelectionTools() async throws {
+        let services = makeIsolatedServices()
+        let registry = ExtensionRegistry(services: services)
+        let host = SpyExtensionHost()
+        let modules: [any ANYExtension] = [
+            FlightExtension(), WeatherExtension(storage: services.storage(for: "weather")), CityExtension(),
+            WorldClockExtension(), ColorConversionExtension(), CalculatorExtension(storage: services.storage(for: "calculator")),
+            EmojiExtension(storage: services.storage(for: "emoji")), WebSearchExtension(storage: services.storage(for: "web-search")),
+        ]
+        modules.forEach(registry.register)
+        registry.activateEnabled(host: host)
+        defer { registry.deactivateAll() }
+
+        func expanded(_ text: String) async throws -> LauncherPage {
+            let selection = TextSelection(text: text, bounds: nil)
+            let match = try #require(await services.capabilities.matchingSelectionTools(for: selection).first)
+            let session = match.makeSession(SelectionContext(selection: selection, host: host))
+            defer { session.end() }
+            return session.expandedPage()
+        }
+        for (text, edit) in [("BA1444", "AY068"), ("北京天气", "伦敦天气"), ("北京", "纽约"),
+                             ("UTC+05:45", "UTC+8"), ("sin(x)", "2+3"), ("10ft in m", "20ft in m"),
+                             ("github.com", "example.com")] {
+            guard case .list(let source) = try await expanded(text) else {
+                Issue.record("Expected an editable list for \(text)")
+                continue
+            }
+            #expect(source.initialQuery == text)
+            let initial = await source.sections(for: SearchQuery(raw: text)).flatMap(\.items)
+            #expect(initial.contains { $0.id == source.initialSelectionID })
+            if text == "10ft in m" {
+                #expect(initial.first?.actions.contains { $0.title == "对调单位" } == true)
+            }
+            let edited = await source.sections(for: SearchQuery(raw: edit)).flatMap(\.items)
+            #expect(!edited.isEmpty, "\(text) → \(edit)")
+        }
+        guard case .grid(let emoji) = try await expanded("👍🏽") else {
+            Issue.record("Expected the emoji grid")
+            return
+        }
+        let glyph = try #require(await emoji.sections(for: SearchQuery(raw: emoji.initialQuery)).first?.items.first)
+        if case .emoji(let value) = glyph.icon {
+            #expect(value == "👍🏽")
+        } else {
+            Issue.record("Expected the original skin tone")
+        }
     }
 
     @Test("CalculatorExtension evaluates expressions, plots functions, and only claims math selections")

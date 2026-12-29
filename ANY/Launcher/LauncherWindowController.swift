@@ -309,15 +309,19 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
         // Typing in a page's own field (e.g. settings or a form): keys belong to that field.
         // ⌘↩ still submits a form, and Esc leaves the field (or pops a form page).
         if let editor = panel.firstResponder as? NSTextView, editor.isFieldEditor {
-            if case .form = model.current.page, isReturn && modifiers == .command {
-                model.performPrimary()
-                return true
+            if editor.handlePanelEditShortcut(event) { return true }
+            if isReturn && modifiers == .command {
+                switch model.current.page {
+                case .form: model.performPrimary(); return true
+                case .detail: model.performSecondary(); return true
+                default: break
+                }
             }
             guard keyCode == kVK_Escape else { return false }
             panel.makeFirstResponder(nil)
             if model.current.page.isSearchable {
                 model.focusSearchField()
-            } else {
+            } else if case .form = model.current.page {
                 if !model.handleEscape() { hide() }
             }
             return true

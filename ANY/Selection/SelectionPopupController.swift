@@ -45,6 +45,7 @@ final class SelectionPopupModel {
     @ObservationIgnored fileprivate var onHeightChange: ((CGFloat) -> Void)?
     @ObservationIgnored fileprivate var onSelectTool: ((String) -> Void)?
     @ObservationIgnored fileprivate var onPerform: ((ItemAction) -> Void)?
+    @ObservationIgnored fileprivate var onExpand: (() -> Void)?
     @ObservationIgnored fileprivate var onClose: (() -> Void)?
 
     var tool: SelectionTool.Match? { tools.first { $0.id == toolID } }
@@ -52,6 +53,7 @@ final class SelectionPopupModel {
     func reportHeight(_ height: CGFloat) { onHeightChange?(height) }
     func selectTool(_ id: String) { onSelectTool?(id) }
     func perform(_ action: ItemAction) { onPerform?(action) }
+    func expand() { onExpand?() }
     func close() { onClose?() }
 }
 
@@ -91,6 +93,7 @@ final class SelectionPopupController: NSObject, NSWindowDelegate {
         model.onHeightChange = { [weak self] in self?.heightChanged($0) }
         model.onSelectTool = { [weak self] in self?.switchTool(to: $0) }
         model.onPerform = { [weak self] in self?.perform($0) }
+        model.onExpand = { [weak self] in self?.expand() }
         model.onClose = { [weak self] in self?.close() }
     }
 
@@ -192,10 +195,19 @@ final class SelectionPopupController: NSObject, NSWindowDelegate {
 
     private func startSession(_ tool: SelectionTool.Match) {
         guard let selection = model.selection else { return }
+        panel.makeFirstResponder(nil)
         model.session?.end()
         model.toolID = tool.id
         model.session = tool.makeSession(SelectionContext(selection: selection, host: popupHost))
         lastToolID = tool.id
+    }
+
+    private func expand() {
+        guard isVisible, let host, let session = model.session else { return }
+        let page = session.expandedPage()
+        // Detach the popup and its key monitor before the main panel takes focus.
+        close(animated: false)
+        host.open(page)
     }
 
     private func switchTool(to id: String) {
@@ -311,12 +323,25 @@ final class SelectionPopupController: NSObject, NSWindowDelegate {
     /// Returns true when the event was consumed by the popup.
     private func handle(_ event: NSEvent) -> Bool {
         let editor = panel.firstResponder as? NSTextView
-        if let editor, editor.hasMarkedText() || (editor.isEditable && event.keyCode != UInt16(kVK_Escape)) {
-            return false
-        }
-
+        if editor?.hasMarkedText() == true { return false }
         let keyCode = Int(event.keyCode)
         let modifiers = event.modifierFlags.intersection(KeyShortcut.relevantModifiers)
+        if keyCode == kVK_ANSI_O, modifiers == .command {
+            if !event.isARepeat { expand() }
+            return true
+        }
+        if let editor, editor.isEditable {
+            if modifiers == .command, keyCode == kVK_Return || keyCode == kVK_ANSI_KeypadEnter,
+               let session = model.session, session.copyableText != nil, session.actions.count > 1 {
+                perform(session.actions[1])
+                return true
+            }
+            if keyCode == kVK_Escape {
+                panel.makeFirstResponder(nil)
+                return true
+            }
+            return editor.handlePanelEditShortcut(event)
+        }
         let isReturn = keyCode == kVK_Return || keyCode == kVK_ANSI_KeypadEnter
         let actions = model.session?.actions ?? []
 
@@ -360,6 +385,21 @@ final class SelectionPopupController: NSObject, NSWindowDelegate {
             Pasteboard.copy(text)
             host?.showToast("已复制到剪贴板")
         }
+    }
+}
+
+extension NSTextView {
+    /// Neither nonactivating panel has a standard Edit menu to forward these commands.
+    func handlePanelEditShortcut(_ event: NSEvent) -> Bool {
+        guard event.modifierFlags.intersection(KeyShortcut.relevantModifiers) == .command else { return false }
+        switch event.charactersIgnoringModifiers?.lowercased() {
+        case "a": selectAll(nil)
+        case "x": cut(nil)
+        case "c": copy(nil)
+        case "v": paste(nil)
+        default: return false
+        }
+        return true
     }
 }
 

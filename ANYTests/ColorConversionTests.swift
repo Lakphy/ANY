@@ -32,6 +32,11 @@ struct ColorConversionTests {
 
         let red = try #require(await engine.sections(for: SearchQuery(raw: "  #ff0000  ")).first?.items.first)
         #expect(red.title == "#FF0000")
+        guard case .detail(let editor) = red.expandedPage?() else {
+            Issue.record("Expanding a color should open the inline color editor")
+            return
+        }
+        #expect(editor.actions.map(\.title) == ["复制当前色值", "粘贴到当前应用"])
         #expect(red.actions.map(\.title) == [
             "复制 HEX", "粘贴到当前应用", "复制 RGB", "复制 HSL", "复制 HWB",
             "复制 Lab", "复制 LCH", "复制 OKLab", "复制 OKLCH",
@@ -52,6 +57,45 @@ struct ColorConversionTests {
         registry.setEnabled(true, for: "color-conversion")
         let restored = await engine.sections(for: SearchQuery(raw: "#00FF00")).first?.items.first
         #expect(restored?.id == "color-conversion/preview")
+    }
+
+    @Test("Expanded color changes notation without clipping, edits RGBA live and rejects incomplete input")
+    func editSelectedColor() async throws {
+        let original = "lab(50% 120 0)"
+        let color = try #require(ColorConversion.parse(original))
+        let editor = ColorConversionEditor(original: original, color: color)
+        let actions = editor.actions
+        #expect(editor.input == original)
+        editor.select(.hex)
+        #expect(editor.input == color.string(as: .hex))
+        editor.select(.lab)
+        #expect(editor.color == color)
+
+        editor.edit("#f00")
+        #expect(editor.input == "#f00")
+        editor.adjust(\.green, to: 1)
+        editor.adjust(\.alpha, to: 0.5)
+        #expect(editor.output == "#FFFF0080")
+        editor.select(.rgb)
+        #expect(editor.output == "rgb(255 255 0 / 50%)")
+        editor.adjust(\.blue, to: 1)
+        editor.adjust(\.red, to: 0)
+        #expect(editor.color.string(as: .hex) == "#00FFFF80")
+
+        editor.edit("#12")
+        #expect(editor.output == nil)
+        let host = SpyExtensionHost()
+        for action in actions {
+            let outcome = await action.handler(ActionContext(query: "", host: host))
+            guard case .keepOpen = outcome else {
+                Issue.record("Invalid inputs should not copy or paste an old color")
+                return
+            }
+        }
+        #expect(host.hideLauncherCount == 0)
+        editor.edit(editor.original)
+        #expect(editor.color == color)
+        #expect(editor.isValid)
     }
 
     @Test("The same red is recognized from hex, rgb, hsl, and hwb, including alpha")

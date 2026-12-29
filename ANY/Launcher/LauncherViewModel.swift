@@ -10,6 +10,7 @@ final class LauncherViewModel {
         var query = ""
         var sections: [ResultSection] = []
         var selectedID: String?
+        var pendingSelectionID: String?
         var hasLoaded = false
         var isLoading = false
     }
@@ -59,7 +60,11 @@ final class LauncherViewModel {
         set {
             guard newValue != current.query else { return }
             userMovedSelection = false
-            updateCurrent { $0.query = newValue }
+            updateCurrent {
+                $0.query = newValue
+                // Carry the chosen provider (e.g. a search engine) through edits on a handed-off page.
+                $0.pendingSelectionID = $0.page.initialSelectionID == nil ? nil : ($0.selectedID ?? $0.pendingSelectionID)
+            }
             reload(preservingSelection: false)
         }
     }
@@ -180,7 +185,11 @@ final class LauncherViewModel {
     ) {
         let ids = snapshot.sections.flatMap { $0.items.map(\.id) }
         var selection = ids.first
-        if preservingSelection {
+        if let requested = stack[index].pendingSelectionID, ids.contains(requested) {
+            selection = requested
+            stack[index].pendingSelectionID = nil
+            userMovedSelection = true
+        } else if preservingSelection {
             if let selected = stack[index].selectedID, ids.contains(selected) {
                 selection = selected
             } else if let previousIndex, !ids.isEmpty {
@@ -188,6 +197,7 @@ final class LauncherViewModel {
             }
         }
         stack[index].sections = snapshot.sections
+        if !snapshot.isLoading { stack[index].pendingSelectionID = nil }
         stack[index].selectedID = selection
         stack[index].hasLoaded = true
         stack[index].isLoading = snapshot.isLoading
@@ -223,7 +233,9 @@ final class LauncherViewModel {
         userMovedSelection = false
         if page.isSearchable, !page.initialQuery.isEmpty {
             isNavigatingForward = true
-            withAnimation(Motion.page) { stack.append(PageState(page: page, query: page.initialQuery)) }
+            withAnimation(Motion.page) {
+                stack.append(PageState(page: page, query: page.initialQuery, pendingSelectionID: page.initialSelectionID))
+            }
             focusRequest += 1
             reload(preservingSelection: false)
             return
@@ -242,8 +254,7 @@ final class LauncherViewModel {
     func open(_ page: LauncherPage, selecting itemID: String? = nil, animated: Bool) async {
         if case .list(let top) = current.page, case .list(let target) = page, top === target {
             if let itemID, items.contains(where: { $0.id == itemID }) {
-                userMovedSelection = true
-                withAnimation(Motion.selection) { updateCurrent { $0.selectedID = itemID } }
+                withAnimation(Motion.selection) { select(itemID) }
                 scrollRequest += 1
             }
             return
@@ -253,11 +264,12 @@ final class LauncherViewModel {
         userMovedSelection = false
 
         let hasQuery = page.isSearchable && !page.initialQuery.isEmpty
+        let requestedID = itemID ?? page.initialSelectionID
         var state = hasQuery
-            ? PageState(page: page, query: page.initialQuery)
+            ? PageState(page: page, query: page.initialQuery, pendingSelectionID: requestedID)
             : await Self.loadedState(for: page)
-        if let itemID, state.sections.contains(where: { $0.items.contains { $0.id == itemID } }) {
-            state.selectedID = itemID
+        if let requestedID, state.sections.contains(where: { $0.items.contains { $0.id == requestedID } }) {
+            state.selectedID = requestedID
         }
         isNavigatingForward = true
         var transaction = Transaction(animation: animated ? Motion.page : nil)
@@ -283,7 +295,8 @@ final class LauncherViewModel {
         case .list(let source):
             for await snapshot in source.sectionStream(for: SearchQuery(raw: "")) {
                 state.sections = snapshot.sections
-                state.selectedID = snapshot.sections.first?.items.first?.id
+                let ids = snapshot.sections.flatMap { $0.items.map(\.id) }
+                state.selectedID = source.initialSelectionID.flatMap { ids.contains($0) ? $0 : nil } ?? ids.first
                 state.hasLoaded = true
                 state.isLoading = snapshot.isLoading
                 break
@@ -323,7 +336,10 @@ final class LauncherViewModel {
 
     func select(_ id: String) {
         userMovedSelection = true
-        updateCurrent { $0.selectedID = id }
+        updateCurrent {
+            $0.pendingSelectionID = nil
+            $0.selectedID = id
+        }
     }
 
     /// Selects the hovered row, but only when the pointer itself moved. Rows also report hover
@@ -333,10 +349,7 @@ final class LauncherViewModel {
         guard location != lastHoverLocation else { return }
         lastHoverLocation = location
         guard current.selectedID != id else { return }
-        userMovedSelection = true
-        withAnimation(Motion.hoverSelection) {
-            updateCurrent { $0.selectedID = id }
-        }
+        withAnimation(Motion.hoverSelection) { select(id) }
     }
 
     func moveSelection(by delta: Int) {
@@ -345,10 +358,7 @@ final class LauncherViewModel {
         let currentIndex = ids.firstIndex { $0 == current.selectedID } ?? -1
         let next = min(max(currentIndex + delta, 0), ids.count - 1)
         guard ids[next] != current.selectedID else { return }
-        userMovedSelection = true
-        withAnimation(Motion.selection) {
-            updateCurrent { $0.selectedID = ids[next] }
-        }
+        withAnimation(Motion.selection) { select(ids[next]) }
         scrollRequest += 1
     }
 

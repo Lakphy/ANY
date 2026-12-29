@@ -9,7 +9,7 @@ nonisolated enum LocalizedPriceNumber {
     ]
     private static let threeFractionCodes: Set<String> = ["BHD", "JOD", "KWD", "LYD", "OMR", "TND"]
 
-    static func parse(_ text: String, currency: String, locale: Locale, integerOnly: Bool) -> Decimal? {
+    static func parse(_ text: String, currency: String, locale: Locale, integerOnly: Bool, editing: Bool = false) -> Decimal? {
         var groups: [String] = []
         var separators: [Character] = []
         var digits = ""
@@ -58,7 +58,11 @@ nonisolated enum LocalizedPriceNumber {
                 // Preserve 13,200 as a grouped price. A single point defaults to decimal
                 // unless the locale groups with points and the shape fits that convention.
                 let canGroup = digits.count == 3 && (1...3).contains(groups[0].count) && groups[0].first != "0"
-                if last == "," {
+                if editing, String(last) == locale.decimalSeparator {
+                    // Manual input uses the user's decimal key, even for fractions
+                    // of whole-unit currencies or a rate with three decimal places.
+                    decimal = true
+                } else if last == "," {
                     decimal = !wholeUnitCodes.contains(currency) && (digits.count < 3 || groups[0].first == "0" ||
                         (locale.decimalSeparator == "," && (!canGroup || threeFractionCodes.contains(currency))))
                 } else {

@@ -62,10 +62,13 @@ final class ClipboardExtension: ANYExtension {
     }
 
     private func hitItem(for entry: ClipboardEntry, query: String, history: ClipboardHistory) -> ResultItem {
+        let openHistory: @MainActor () -> LauncherPage = {
+            LauncherPage.list(ClipboardHistoryDataSource(history: history, initialQuery: query,
+                                                       initialSelectionID: entry.id.uuidString))
+        }
         var actions = clipboardPrimaryActions(for: entry, history: history)
-        actions.append(ItemAction("在剪贴板历史中查看", systemImage: "list.bullet.rectangle") { [weak history] _ in
-            guard let history else { return .keepOpen }
-            return .push(.list(ClipboardHistoryDataSource(history: history)))
+        actions.append(ItemAction("在剪贴板历史中查看", systemImage: "list.bullet.rectangle") { _ in
+            .push(openHistory())
         })
         return ResultItem(
             id: "hit",
@@ -78,7 +81,8 @@ final class ClipboardExtension: ANYExtension {
                 entry: entry,
                 query: query,
                 imageURL: history.imageFileURL(for: entry)
-            ))
+            )),
+            expandedPage: openHistory
         )
     }
 
@@ -122,6 +126,7 @@ final class ClipboardHistoryDataSource: ListDataSource {
     let searchPlaceholder = "搜索剪贴板历史…"
     let emptyText = "剪贴板历史为空"
     let initialQuery: String
+    let initialSelectionID: String?
 
     private let history: ClipboardHistory
     private let dateFormatter: RelativeDateTimeFormatter = {
@@ -130,9 +135,10 @@ final class ClipboardHistoryDataSource: ListDataSource {
         return formatter
     }()
 
-    init(history: ClipboardHistory, initialQuery: String = "") {
+    init(history: ClipboardHistory, initialQuery: String = "", initialSelectionID: String? = nil) {
         self.history = history
         self.initialQuery = initialQuery
+        self.initialSelectionID = initialSelectionID
     }
 
     func sections(for query: SearchQuery) async -> [ResultSection] {

@@ -30,17 +30,21 @@ final class WorldClockExtension: ANYExtension {
             if cityOverviewIsActive, value.cityMatches(named: query.text) != nil { return [] }
             let places = value.matches(query.text, browsing: false)
             return places.enumerated().map { index, place in
-                ResultItem(
+                let openClock: @MainActor () -> LauncherPage = {
+                    .list(WorldClockDataSource(initialQuery: query.text, initialSelectionID: place.id))
+                }
+                return ResultItem(
                     id: place.id, title: place.name, decisionTitle: "\(place.name) · \(place.detail)",
                     subtitle: place.detail, icon: self.manifest.icon,
                     kind: .instant(score: SearchEngine.strongInstantScore + 10 - Double(index)),
                     actions: [
                         place.copyTime,
                         ItemAction("在世界时钟中查看", systemImage: "globe") { _ in
-                            .push(.list(WorldClockDataSource(initialQuery: query.text)))
+                            .push(openClock())
                         },
                     ],
-                    card: AnyView(WorldClockCard(place: place)), allowsTextSelection: true
+                    card: AnyView(WorldClockCard(place: place)), allowsTextSelection: true,
+                    expandedPage: openClock
                 )
             }
         }
@@ -48,14 +52,26 @@ final class WorldClockExtension: ANYExtension {
 
     static func conversionItem(_ time: LocalClockTime, catalog: WorldClockCatalog) -> ResultItem {
         let conversion = ClockConversion(time: time, catalog: catalog)
+        let copy = ItemAction("复制换算时间", systemImage: "doc.on.doc") { context in
+            guard let text = conversion.copyText else { return .keepOpen }
+            return await ItemAction.copy(text).handler(context)
+        }
         var item = ResultItem(
             id: "convert-time", title: "世界时钟", decisionTitle: "将本地时间 \(time.label) 换算为全球时区",
             subtitle: time.label, icon: .symbol("globe"), kind: .instant(score: time.isStandalone ? 1500 : 110),
-            actions: [ItemAction("复制换算时间", systemImage: "doc.on.doc") { context in
-                guard let text = conversion.copyText else { return .keepOpen }
-                return await ItemAction.copy(text).handler(context)
-            }],
-            card: AnyView(ClockConversionCard(conversion: conversion)), isInteractive: true
+            actions: [copy],
+            card: AnyView(ClockConversionCard(conversion: conversion)), isInteractive: true,
+            selectionOutput: { conversion.copyText },
+            expandedPage: {
+                let paste = ItemAction("粘贴到当前应用", systemImage: "doc.on.clipboard") { context in
+                    guard let text = conversion.copyText else { return .keepOpen }
+                    return await ItemAction.paste(text).handler(context)
+                }
+                return .detail(DetailPage(title: "世界时钟", icon: .symbol("globe"), actions: [copy, paste],
+                                          wrapsInScrollView: false) {
+                    ClockComparisonPage(conversion: conversion)
+                })
+            }
         )
         item.isDirectAnswer = time.isStandalone
         return item
@@ -149,10 +165,12 @@ final class WorldClockDataSource: ListDataSource {
     let searchPlaceholder = "输入时间、城市或时区，如 16:45、北京、UTC+8…"
     let showsDetail = true
     let initialQuery: String
+    let initialSelectionID: String?
     private var browseCities = false
 
-    init(initialQuery: String) {
+    init(initialQuery: String, initialSelectionID: String? = nil) {
         self.initialQuery = initialQuery
+        self.initialSelectionID = initialSelectionID
     }
 
     func sections(for query: SearchQuery) async -> [ResultSection] {

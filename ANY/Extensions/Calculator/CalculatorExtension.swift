@@ -49,7 +49,9 @@ final class CalculatorExtension: ANYExtension {
         context.capabilities.register(instantProvider: InstantAnswerProvider(id: "eval", mode: .fast) { [weak self] query in
             self?.evaluate(query: query) ?? []
         })
-        context.capabilities.register(selectionTool: SelectionTool(id: "plot", manifest: manifest, score: 1) { [self] query in
+        context.capabilities.register(selectionTool: SelectionTool(
+            id: "plot", manifest: manifest, score: 1, expandedItems: evaluate
+        ) { [self] query in
             guard let function = ExpressionEvaluator.functionOfX(query.text) else { return [] }
             return [plotItem(for: function)]
         })
@@ -70,43 +72,39 @@ final class CalculatorExtension: ANYExtension {
                 else { return 0 }
                 return 0.95
             },
-            makeSession: { [weak self] context in
+            makeSession: { [self] context in
                 CalculatorSelectionSession(ext: self, context: context)
             }
         ))
     }
 
-    private func evaluate(query: SearchQuery) -> [ResultItem] {
+    fileprivate func evaluate(query: SearchQuery) -> [ResultItem] {
         let expression = query.text
         if let function = ExpressionEvaluator.functionOfX(expression) {
             return [plotItem(for: function)]
         }
+        return calculation(expression).map { [$0.item] } ?? []
+    }
+
+    fileprivate func calculation(_ expression: String) -> (item: ResultItem, raw: String)? {
         if let natural = naturalAnswer(for: expression) {
-            return [naturalItem(natural, expression: expression)]
+            return (naturalItem(natural, expression: expression), natural.copyText)
         }
         guard ExpressionEvaluator.looksLikeExpression(expression),
-              let value = try? ExpressionEvaluator.evaluate(expression),
-              value.isFinite
-        else { return [] }
-
+              let value = try? ExpressionEvaluator.evaluate(expression), value.isFinite else { return nil }
         let display = format(value, forDisplay: true)
         let raw = format(value, forDisplay: false)
-
-        return [
-            ResultItem(
-                id: "result",
-                title: display,
-                subtitle: "= \(expression)",
-                icon: manifest.icon,
-                kind: .instant(score: 1000),
-                actions: [
-                    .copy(raw, title: "复制结果", shortcut: nil),
-                    .copy("\(expression) = \(raw)", title: "复制算式"),
-                    ItemAction("用结果继续计算", systemImage: "arrow.turn.down.right") { _ in .setQuery(raw) },
-                ],
-                card: AnyView(CalculationCard(expression: expression, result: display))
-            ),
-        ]
+        let item = ResultItem(
+            id: "result", title: display, subtitle: "= \(expression)", icon: manifest.icon,
+            kind: .instant(score: 1000),
+            actions: [
+                .copy(raw, title: "复制结果", shortcut: nil),
+                .copy("\(expression) = \(raw)", title: "复制算式"),
+                ItemAction("用结果继续计算", systemImage: "arrow.turn.down.right") { _ in .setQuery(raw) },
+            ],
+            card: AnyView(CalculationCard(expression: expression, result: display))
+        )
+        return (item, raw)
     }
 
     private func naturalContext() -> NaturalContext {
@@ -187,22 +185,20 @@ private final class CalculatorSelectionSession: SelectionSession {
     private let display: String
     private let raw: String
 
-    init(ext: CalculatorExtension?, context: SelectionContext) {
+    private let page: SelectionResultsPage
+
+    init(ext: CalculatorExtension, context: SelectionContext) {
         let expr = context.selection.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.expression = expr
-        if let natural = ext?.naturalAnswer(for: expr) ?? NaturalCalculator.evaluate(expr, context: NaturalContext(
-            now: Date(), timeZone: .current, maximumFractionDigits: 10, usesGroupingSeparator: false, pixelsPerRem: 16
-        )) {
-            self.display = natural.title
-            self.raw = natural.copyText
-        } else if let value = try? ExpressionEvaluator.evaluate(expr), value.isFinite {
-            self.display = ext?.format(value, forDisplay: true) ?? String(value)
-            self.raw = ext?.format(value, forDisplay: false) ?? String(value)
-        } else {
-            self.display = "—"
-            self.raw = ""
-        }
+        let answer = ext.calculation(expr)
+        expression = expr
+        display = answer?.item.title ?? "—"
+        raw = answer?.raw ?? ""
+        page = SelectionResultsPage(title: ext.manifest.title, icon: ext.manifest.icon, query: expr,
+                                    items: answer.map { [$0.item] } ?? [], selectedID: answer?.item.id,
+                                    results: ext.evaluate)
     }
+
+    func expandedPage() -> LauncherPage { .list(page) }
 
     var content: AnyView {
         AnyView(

@@ -5,6 +5,31 @@ import Testing
 
 @MainActor
 struct ClipboardTests {
+    @Test("Expanding a clipboard hit keeps the exact entry even after a newer match arrives")
+    func expandClipboardHit() async throws {
+        let services = makeIsolatedServices()
+        let host = SpyExtensionHost()
+        let ext = ClipboardExtension(storage: services.storage(for: "clipboard"))
+        ext.activate(context: ExtensionContext(extensionID: "clipboard", services: services, host: host))
+        defer { ext.deactivate() }
+        let history = try #require(ext.history)
+        history.stopMonitoring()
+        let id = try #require(history.record(try captured(textSample("query original"))))
+        let selection = TextSelection(text: "query", bounds: nil)
+        let match = try #require(await services.capabilities.matchingSelectionTools(for: selection).first)
+        let session = match.makeSession(SelectionContext(selection: selection, host: host))
+        defer { session.end() }
+        history.record(try captured(textSample("query newer")))
+        guard case .list(let source) = session.expandedPage() else {
+            Issue.record("Expected clipboard history")
+            return
+        }
+        #expect(source.initialQuery == "query")
+        #expect(source.initialSelectionID == id.uuidString)
+        let results = await source.sections(for: SearchQuery(raw: source.initialQuery))
+        #expect(results.first?.items.last?.id == id.uuidString)
+    }
+
     @Test("Type detection prefers a file, then a color, then an image, then a link, then text")
     func typeDetection() throws {
         #expect(ClipboardColorValue(red: 0, green: 0, blue: 0, alpha: 1).hex == "#000000")

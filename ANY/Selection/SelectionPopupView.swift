@@ -14,7 +14,7 @@ struct SelectionPopupView: View {
     private var actions: [ItemAction] { model.session?.actions ?? [] }
 
     private var scrollMaxHeight: CGFloat {
-        let chrome = SelectionPopupLayout.headerHeight + (actions.isEmpty ? 0 : SelectionPopupLayout.footerHeight) + 2
+        let chrome = SelectionPopupLayout.headerHeight + (model.session == nil ? 0 : SelectionPopupLayout.footerHeight) + 2
         return max(model.maxHeight - chrome, 80)
     }
 
@@ -33,10 +33,10 @@ struct SelectionPopupView: View {
             .scrollEdgeEffectStyle(.soft, for: .vertical)
             .frame(height: min(scrollContentHeight, scrollMaxHeight))
 
-            if !actions.isEmpty {
+            if model.session != nil {
                 Divider()
                     .padding(.horizontal, Theme.Metrics.contentInset)
-                SelectionPopupFooter(actions: actions, perform: model.perform)
+                SelectionPopupFooter(actions: actions, perform: model.perform, expand: model.expand)
             }
         }
         .frame(width: SelectionPopupLayout.width)
@@ -234,10 +234,11 @@ private struct HeaderIconButton: View {
 
 // MARK: - Footer
 
-/// The session's actions as clickable key hints: the first two on the left, one more on the right.
+/// Expansion is independent of the result actions, including while a card is loading.
 private struct SelectionPopupFooter: View {
     let actions: [ItemAction]
     let perform: (ItemAction) -> Void
+    let expand: () -> Void
 
     var body: some View {
         HStack(spacing: Theme.Space.xxs) {
@@ -245,12 +246,16 @@ private struct SelectionPopupFooter: View {
                 KeyHintButton(title: action.title, keys: index == 0 ? "↩" : "⌘↩") { perform(action) }
             }
             Spacer(minLength: Theme.Space.s)
+            KeyHintButton(title: "展开", keys: "⌘O", action: expand)
+                .fixedSize()
+                .help("在 ANY 主窗口中继续操作")
             let extra = actions.dropFirst(2)
-            if extra.count == 1, let action = extra.first, let shortcut = action.shortcut {
-                KeyHintButton(title: action.title, keys: shortcut.displayText) { perform(action) }
-            } else if !extra.isEmpty {
+            if !extra.isEmpty {
                 Menu {
-                    ForEach(extra) { action in Button(action.title) { perform(action) } }
+                    ForEach(extra) { action in
+                        let title = action.shortcut.map { "\(action.title)  \($0.displayText)" } ?? action.title
+                        Button(title) { perform(action) }
+                    }
                 } label: {
                     Label("更多操作", systemImage: "ellipsis.circle")
                 }
@@ -277,6 +282,7 @@ private struct KeyHintButton: View {
             HStack(spacing: Theme.Space.xs + Theme.Space.xxs) {
                 Text(title)
                     .font(Theme.Typography.caption)
+                    .lineLimit(1)
                     .foregroundStyle(isHovering ? .primary : .secondary)
                 Text(keys)
                     .font(.system(size: 10, weight: .medium))

@@ -151,7 +151,8 @@ final class TranslateExtension: ANYExtension {
     // MARK: - Translating
 
     /// One card per service, in a fixed order, fetched in parallel. Nil when superseded by newer typing.
-    func translationItems(for text: String) async -> [ResultItem]? {
+    func translationItems(for text: String, using direction: TranslatePreferences? = nil) async -> [ResultItem]? {
+        let preferences = direction ?? self.preferences
         let source = preferences.sourceLanguage
         let requested = preferences.target(for: text)
         let correcting = preferences.correctsAutomatically
@@ -304,11 +305,10 @@ final class TranslateExtension: ANYExtension {
         from source: TranslationLanguage?,
         to target: TranslationLanguage,
         with service: TranslationService,
-        correctingSameLanguage: Bool = false
+        correctingSameLanguage correcting: Bool = false
     ) async -> Result<Translation, Error>? {
         guard preferences.availableServices.contains(service) else { return nil }
         let apiKey = preferences.apiKey(for: service)
-        let correcting = correctingSameLanguage && preferences.correctsAutomatically && target == preferences.target(for: text)
         let key = cacheKey(service, source, target, text, correcting: correcting)
         if let cached = cache[key] { return .success(cached) }
         let span = RuntimeLog.Span()
@@ -378,7 +378,7 @@ final class TranslateExtension: ANYExtension {
     }
 
     /// Lets a history entry be shown again without new requests.
-    func restore(_ entry: TranslationHistoryEntry) {
+    func restore(_ entry: TranslationHistoryEntry, using preferences: TranslatePreferences) {
         for translation in entry.translations {
             if translation.service == .ai {
                 guard let configuration = aiConfiguration,
@@ -386,7 +386,8 @@ final class TranslateExtension: ANYExtension {
                 else { continue }
                 _ = aiSession(for: entry.text, from: preferences.sourceLanguage, to: translation.target, configuration: configuration, restoring: translation)
             } else {
-                cache[cacheKey(translation.service, preferences.sourceLanguage, translation.target, entry.text)] = translation
+                cache[cacheKey(translation.service, preferences.sourceLanguage, translation.target, entry.text,
+                               correcting: preferences.correctsAutomatically)] = translation
             }
         }
     }
@@ -431,15 +432,42 @@ final class TranslateExtension: ANYExtension {
         )
     }
 
+    /// Reuse the live requests, including failures, instead of starting a second translation.
+    fileprivate func items(for selection: TranslationSelectionSession) -> [ResultItem] {
+        selection.rows.enumerated().compactMap { rank, service in
+            if service == .ai, let ai = selection.aiSession { return aiItem(for: ai, rank: rank) }
+            switch selection.outcome(for: service) {
+            case .success(let translation):
+                return item(for: translation, original: selection.text, source: selection.sourceOverride, rank: rank)
+            case .failure(let message, let needsConfiguration):
+                return errorItem(message: message, needsConfiguration: needsConfiguration, service: service, rank: rank)
+            case .loading:
+                return ResultItem(
+                    id: "result.\(service.rawValue)", title: service.name, icon: manifest.icon, actions: [],
+                    card: AnyView(HStack {
+                        ProgressView().controlSize(.small)
+                        Text("\(service.name) 正在翻译…")
+                    })
+                )
+            case nil:
+                return nil
+            }
+        }
+    }
+
     private func errorItem(_ error: Error, service: TranslationService, rank: Int) -> ResultItem {
-        let message = (error as? TranslationError)?.errorDescription ?? error.localizedDescription
-        let needsConfiguration = (error as? TranslationError)?.isAPIKeyProblem ?? false
+        let translationError = error as? TranslationError
+        return errorItem(message: translationError?.errorDescription ?? error.localizedDescription,
+                         needsConfiguration: translationError?.isAPIKeyProblem ?? false, service: service, rank: rank)
+    }
+
+    private func errorItem(message: String, needsConfiguration: Bool, service: TranslationService, rank: Int) -> ResultItem {
         let openSettings = ItemAction("前往翻译设置", systemImage: "gearshape") { [manifest] context in
             context.host.openSettings(extensionID: manifest.id)
             return .keepOpen
         }
         return ResultItem(
-            id: "error.\(service.rawValue)",
+            id: "result.\(service.rawValue)",
             title: message,
             icon: manifest.icon,
             kind: .instant(score: Self.score(rank: rank)),
@@ -456,22 +484,75 @@ final class TranslateDataSource: ListDataSource {
     let searchPlaceholder = "输入要翻译的文本…"
     let emptyText = "输入文本开始翻译"
     let initialQuery: String
+    let initialSelectionID: String?
 
     private let ext: TranslateExtension
+    let preferences: TranslatePreferences
+    private var selection: TranslationSelectionSession?
 
     init(ext: TranslateExtension, initialQuery: String = "") {
         self.ext = ext
         self.initialQuery = initialQuery
+        self.initialSelectionID = nil
+        self.preferences = ext.preferences
+    }
+
+    init(ext: TranslateExtension, selection: TranslationSelectionSession) {
+        self.ext = ext
+        self.selection = selection
+        initialQuery = selection.text
+        initialSelectionID = selection.selected.map { "result.\($0.rawValue)" }
+        preferences = TranslatePreferences(sharing: ext.preferences, source: selection.sourceOverride,
+                                           target: selection.targetOverride)
+        preferences.resolveTarget(selection.target, for: SearchQuery(raw: initialQuery).text, detectedSource: selection.source)
+    }
+
+    private func discardSelection() {
+        selection?.cancelRequests()
+        selection = nil
+    }
+
+    func sectionStream(for query: SearchQuery) -> AsyncStream<ListSnapshot> {
+        AsyncStream { continuation in
+            let task = Task {
+                defer { continuation.finish() }
+                guard !Task.isCancelled else { return }
+                if let selection, query.raw == initialQuery {
+                    // Observe each provider even when an earlier one is still loading.
+                    let updates = Observations { selection.rows.map { selection.isLoading($0) } }
+                    for await statuses in updates {
+                        guard !Task.isCancelled, self.selection === selection else { return }
+                        let loading = statuses.contains(true)
+                        let sections = selectionSections(selection, query: query)
+                        continuation.yield(ListSnapshot(sections: sections, isLoading: loading))
+                        if !loading { break }
+                    }
+                } else {
+                    continuation.yield(ListSnapshot(sections: await sections(for: query)))
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    private func selectionSections(_ selection: TranslationSelectionSession, query: SearchQuery) -> [ResultSection] {
+        preferences.resolveTarget(selection.target, for: query.text, detectedSource: selection.source)
+        return [ResultSection(id: "translation", title: nil, items: ext.items(for: selection))]
     }
 
     func sections(for query: SearchQuery) async -> [ResultSection] {
+        if let selection, query.raw == initialQuery { return selectionSections(selection, query: query) }
+        discardSelection()
         guard !query.isEmpty else { return historySections() }
-        guard let items = await ext.translationItems(for: query.text) else { return [] }
+        guard let items = await ext.translationItems(for: query.text, using: preferences) else { return [] }
         return [ResultSection(id: "translation", title: nil, items: items)]
     }
 
     func toolbar(query: String, reload: @escaping () -> Void) -> AnyView? {
-        AnyView(LanguageBar(preferences: ext.preferences, query: query.trimmingCharacters(in: .whitespacesAndNewlines), onChange: reload))
+        AnyView(LanguageBar(preferences: preferences, query: query.trimmingCharacters(in: .whitespacesAndNewlines)) { [weak self] in
+            self?.discardSelection()
+            reload()
+        })
     }
 
     private let dateFormatter: RelativeDateTimeFormatter = {
@@ -493,8 +574,8 @@ final class TranslateDataSource: ListDataSource {
             icon: .symbol("clock.arrow.circlepath"),
             accessory: dateFormatter.localizedString(for: entry.date, relativeTo: .now),
             actions: [
-                ItemAction("查看翻译", systemImage: "translate") { [ext] _ in
-                    ext.restore(entry)
+                ItemAction("查看翻译", systemImage: "translate") { [ext, preferences] _ in
+                    ext.restore(entry, using: preferences)
                     return .setQuery(entry.text)
                 },
                 .copy(entry.primaryTranslation, title: "复制译文"),
@@ -540,7 +621,7 @@ private struct LanguageBar: View {
         GlassEffectContainer(spacing: Theme.Space.s) {
             HStack(spacing: Theme.Space.s) {
                 LanguageMenu(
-                    title: preferences.sourceLanguage?.name ?? "自动检测",
+                    title: preferences.sourceLanguage?.name ?? preferences.detectedSource(for: query)?.name ?? "自动检测",
                     automaticTitle: "自动检测",
                     selection: preferences.sourceLanguage
                 ) { language in

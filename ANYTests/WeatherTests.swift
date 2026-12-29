@@ -94,6 +94,32 @@ struct WeatherTests {
         #expect(snapshot.placeLine == "伦敦")
     }
 
+    @Test("Moving a card to the launcher reuses its pending lookup, result and current retry")
+    func cardRequestSurvivesExpansion() async throws {
+        let request = CardRequest<Int, WeatherOutcome>()
+        let popup = try #require(request.load(for: request.retry) { .locationFailed(.denied) })
+        let expanded = request.load(for: request.retry) {
+            Issue.record("The launcher must not start a duplicate request")
+            return .unavailable
+        }
+        #expect(expanded == popup)
+        await expanded?.value
+        #expect(request.value == .locationFailed(.denied))
+        #expect(!request.isLoading)
+
+        request.copied = true
+        let completed = request.load(for: request.retry) { .unavailable }
+        #expect(completed == nil && request.copied)
+        request.retry += 1
+        let previous = try #require(request.load(for: request.retry) { .locationFailed(.timeout) })
+        #expect(request.isLoading && request.value == nil && !request.copied)
+        request.retry += 1
+        let replacement = try #require(request.load(for: request.retry) { .unavailable })
+        #expect(previous.isCancelled)
+        await replacement.value
+        #expect(request.value == .unavailable)
+    }
+
     @Test func unitsAliasLocationAndFailuresStayOnTheFixture() async throws {
         let forecastBody = forecast
         let geocodeBody = geocode

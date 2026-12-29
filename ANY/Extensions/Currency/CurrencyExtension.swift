@@ -7,10 +7,12 @@ final class CurrencyExtension: ANYExtension {
         subtitle: "在搜索框换算金额或查看货币对",
         icon: .symbol("arrow.left.arrow.right")
     )
+    private let storage: ExtensionStorage
     private let preference: Preference<String>
     private let service: ExchangeRateService
 
     init(storage: ExtensionStorage = ExtensionStorage(extensionID: "currency")) {
+        self.storage = storage
         preference = storage.preference("targetCurrency", default: "")
         service = ExchangeRateService(storage: storage)
     }
@@ -19,21 +21,19 @@ final class CurrencyExtension: ANYExtension {
         context.capabilities.register(command: CommandDescriptor(
             id: "open",
             title: manifest.title,
-            subtitle: "输入 123USD 或 USD/CNY",
+            subtitle: "编辑金额、切换币种和查看汇率走势",
             icon: manifest.icon,
             keywords: ["currency", "exchange rate", "外汇"]
-        ) { [preference] _ in
-            switch CurrencyQuery.resolve(explicit: nil, preference: preference.value) {
-            case .code(let target):
-                let source = target == "USD" ? "EUR" : "USD"
-                return .setQuery("\(source)/\(target)")
-            case .unsupportedDevice:
-                return .setQuery("USD/EUR")
-            }
+        ) { [preference, storage, service] _ in
+            let target = CurrencyQuery.defaultTarget(preference: preference.value) ?? "EUR"
+            let query = CurrencyQuery(amount: 1, source: target == "USD" ? "EUR" : "USD", target: target, isUnitRate: true)
+            let editor = CurrencyEditor(query: query, preference: preference)
+            return .push(CurrencyWorkspace.page(editor: editor, service: service, storage: storage))
         })
         context.capabilities.registerCardProvider(id: "convert", manifest: manifest) { [self] query in
             guard let parsed = await CurrencyQuery.recognize(query.text) else { return [] }
-            let card = CurrencyCard(query: parsed, preference: preference, service: service)
+            let editor = CurrencyEditor(query: parsed, preference: preference)
+            let card = CurrencyCard(editor: editor, service: service)
             return [ResultItem(
                 id: "conversion",
                 title: manifest.title,
@@ -45,7 +45,11 @@ final class CurrencyExtension: ANYExtension {
                     return .keepOpen
                 }],
                 card: AnyView(card.id(parsed)),
-                isInteractive: true
+                isInteractive: true,
+                selectionOutput: { editor.resultText },
+                expandedPage: { [service, storage] in
+                    CurrencyWorkspace.page(editor: editor, service: service, storage: storage)
+                }
             )]
         }
     }
@@ -57,7 +61,7 @@ final class CurrencyExtension: ANYExtension {
                 CurrencyOptions()
             }
         } footer: {
-            Text("输入 123USD 换算为默认币种，或输入 USD/CNY 查看汇率。也可以在结果卡片中切换本次换算的目标币种。")
+            Text("输入 123USD 换算为默认币种，或输入 USD/CNY 查看汇率。在卡片中可编辑任一金额或输入算式，切换币种只对本次换算生效。")
         })
     }
 }

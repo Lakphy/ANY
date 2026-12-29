@@ -132,4 +132,7 @@ final class MockExtension: ANYExtension {
 final class StubSelectionSession: SelectionSession {
     var content: AnyView { AnyView(EmptyView()) }
     var actions: [ItemAction] { [] }
+    func expandedPage() -> LauncherPage {
+        .detail(DetailPage(title: "Test", icon: .symbol("doc")) { EmptyView() })
+    }
 }

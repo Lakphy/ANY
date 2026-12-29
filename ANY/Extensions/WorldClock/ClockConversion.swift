@@ -87,19 +87,23 @@ final class ClockConversion {
         if wasLocal || !offsets.contains(selectedOffset) { selectedOffset = sourceOffset }
     }
 
-    var destinationTime: String? {
-        guard let instant, let zone = TimeZone(secondsFromGMT: selectedOffset) else { return nil }
+    var destinationTime: String? { time(at: selectedOffset) }
+
+    func time(at offset: Int) -> String? {
+        guard let instant, let zone = TimeZone(secondsFromGMT: offset) else { return nil }
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = zone
         return String(format: "%02d:%02d", cal.component(.hour, from: instant), cal.component(.minute, from: instant))
     }
 
-    var dayLabel: String {
+    var dayLabel: String { dayLabel(at: selectedOffset) }
+
+    func dayLabel(at offset: Int) -> String {
         guard let instant else { return "" }
         func civilDay(offset: Int) -> Int {
             Int(floor((instant.timeIntervalSince1970 + Double(offset)) / 86400))
         }
-        let delta = civilDay(offset: selectedOffset) - civilDay(offset: sourceOffset)
+        let delta = civilDay(offset: offset) - civilDay(offset: sourceOffset)
         switch delta {
         case 0: return "同日"
         case 1: return "次日"
