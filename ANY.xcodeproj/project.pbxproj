@@ -67,6 +67,9 @@
 		5B42FA4B91191C8B1C7D09CE /* LauncherView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA3882D1E579F6CA9A207E7D /* LauncherView.swift */; };
 		5BF83FC03D499022FD0EA1E1 /* Preference.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E2CF8399A879241D35D2A2B /* Preference.swift */; };
 		5D769135480AA8D000C71524 /* CurrencyQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = D56BC7E42617D62FBA09441D /* CurrencyQuery.swift */; };
+		E9E96AB8DC154FC99F3EDBB7 /* PriceTaxLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25990186FD484CF994FFFE8E /* PriceTaxLabel.swift */; };
+		DAE43B57BA0046C8A7E373ED /* LocalizedPriceNumber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92D40DE2827E4D8DA3010ABC /* LocalizedPriceNumber.swift */; };
+		3D29F736EC7E454192854939 /* CurrencyMarkers.swift in Sources */ = {isa = PBXBuildFile; fileRef = A69E001400B94583B12DB253 /* CurrencyMarkers.swift */; };
 		5E5F6F4678C346DFD05838C8 /* CoreExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F184140F17F8DB10240DE89 /* CoreExtension.swift */; };
 		63993CCBBA8FF29248E7FA5B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F0B63C782360C0951F27A98F /* Assets.xcassets */; };
 		641FEFAAB4B773FA576E1B07 /* Toast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82637BCFD67411FA2DCA876E /* Toast.swift */; };
@@ -362,6 +365,9 @@
 		D22314F03E333C521CD0032C /* CommandStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandStore.swift; sourceTree = "<group>"; };
 		D3E2F0777F351B5CC74ABBE1 /* AppInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppInfo.swift; sourceTree = "<group>"; };
 		D56BC7E42617D62FBA09441D /* CurrencyQuery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyQuery.swift; sourceTree = "<group>"; };
+		25990186FD484CF994FFFE8E /* PriceTaxLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PriceTaxLabel.swift; sourceTree = "<group>"; };
+		92D40DE2827E4D8DA3010ABC /* LocalizedPriceNumber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizedPriceNumber.swift; sourceTree = "<group>"; };
+		A69E001400B94583B12DB253 /* CurrencyMarkers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyMarkers.swift; sourceTree = "<group>"; };
 		DE18DA024BA1DC40C5DE8A69 /* ItemAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemAction.swift; sourceTree = "<group>"; };
 		E015C591B4E8BD96E63DAF46 /* AIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIService.swift; sourceTree = "<group>"; };
 		D1FD3B0C781046328FE2470C /* CardDecisionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardDecisionService.swift; sourceTree = "<group>"; };
@@ -782,6 +788,9 @@
 				C3F5D81A6B2E4097D4A15C68 /* CurrencyTrendChart.swift */,
 				BE1714B754E907A91D6A8DC7 /* CurrencyExtension.swift */,
 				D56BC7E42617D62FBA09441D /* CurrencyQuery.swift */,
+				25990186FD484CF994FFFE8E /* PriceTaxLabel.swift */,
+				92D40DE2827E4D8DA3010ABC /* LocalizedPriceNumber.swift */,
+				A69E001400B94583B12DB253 /* CurrencyMarkers.swift */,
 				A7B36564A802D4A51C334831 /* ExchangeRateService.swift */,
 				B7E2A91C4D5F6083A1C24E70 /* RateHistory.swift */,
 			);
@@ -1070,6 +1079,9 @@
 				1A46FAEDE1A9E6B0599580EC /* CurrencyCard.swift in Sources */,
 				00BDB2DF3BC4B8160E9FE163 /* CurrencyExtension.swift in Sources */,
 				5D769135480AA8D000C71524 /* CurrencyQuery.swift in Sources */,
+				E9E96AB8DC154FC99F3EDBB7 /* PriceTaxLabel.swift in Sources */,
+				DAE43B57BA0046C8A7E373ED /* LocalizedPriceNumber.swift in Sources */,
+				3D29F736EC7E454192854939 /* CurrencyMarkers.swift in Sources */,
 				25C14510AD26B9DF80539069 /* ExchangeRateService.swift in Sources */,
 				4A9C1E7B2D6F8053C1A84B29 /* RateHistory.swift in Sources */,
 				8E1B4C7A9D3052F6A2B74E13 /* CurrencyTrendChart.swift in Sources */,

@@ -1,6 +1,6 @@
 import Foundation
 
-struct CurrencyQuery: Hashable {
+nonisolated struct CurrencyQuery: Hashable, Sendable {
     let amount: Decimal
     let source: String
     let target: String?
@@ -17,7 +17,7 @@ struct CurrencyQuery: Hashable {
         RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SYP SZL THB TJS TMT TND TOP TRY TTD \
         TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG
         """.split(separator: " ").map(String.init)
-    private static let knownCodes = Set(codes)
+    static let knownCodes = Set(codes)
 
     enum Resolution: Equatable {
         case code(String)
@@ -57,44 +57,95 @@ struct CurrencyQuery: Hashable {
         }
     }
 
-    private static let currencyNames = [
-        "₩": "KRW", "원": "KRW", "韩元": "KRW", "韓元": "KRW", "韩币": "KRW", "韓幣": "KRW",
-        "€": "EUR", "£": "GBP", "₹": "INR",
-    ]
-
-    private static func currencyCode(for token: String) -> String? {
-        let code = token.uppercased()
-        return knownCodes.contains(code) ? code : currencyNames[token]
+    // The first lookup may build the multilingual name index. Keep it off the UI thread.
+    @concurrent static func recognize(_ text: String) async -> Self? {
+        parse(text)
     }
 
-    static func parse(_ text: String) -> Self? {
+    static func parse(_ text: String, locale: Locale = .autoupdatingCurrent) -> Self? {
         let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !input.isEmpty, input.utf8.count <= 80 else { return nil }
-        let parts = input.folding(options: .widthInsensitive, locale: nil)
-            .components(separatedBy: "/").map { $0.trimmingCharacters(in: .whitespaces) }
+        guard !input.isEmpty, input.utf8.count <= 256, !input.contains(where: \.isNewline) else { return nil }
+        // Currency formatters add direction marks around Arabic amounts. Do not strip arbitrary
+        // punctuation or whitespace between digits: it must still pass the grouping checks.
+        var normalized = CurrencyMarkers.normalized(input)
+            .replacingOccurrences(of: "−", with: "-")
+        if normalized.hasSuffix("-"), locale.identifier == "fy_NL" {
+            normalized = "-" + normalized.dropLast()
+        }
+        // These currency symbols contain the same slash used for a conversion target.
+        let signPrefix = normalized.prefix(while: { $0 == "-" || $0 == "+" })
+        let unsigned = normalized.dropFirst(signPrefix.count)
+        for (symbol, code) in [("S/.", "PEN"), ("S/", "PEN"), ("B/.", "PAB")] where unsigned.hasPrefix(symbol) {
+            let rest = unsigned.dropFirst(symbol.count)
+            guard let next = rest.first, next.isWhitespace || isDigit(next) else { return nil }
+            normalized = String(signPrefix) + code + rest
+            break
+        }
+        let hasSlashEnding = normalized.hasSuffix("/-")
+        if hasSlashEnding {
+            normalized.removeLast(2)
+            guard !normalized.contains("/"), normalized.last.map(isDigit) == true else { return nil }
+        }
+        let parts = normalized.components(separatedBy: "/").map { $0.trimmingCharacters(in: .whitespaces) }
         guard parts.count <= 2 else { return nil }
-        let target = parts.count == 2 ? currencyCode(for: parts[1]) : nil
+        // The slash makes ISO intent explicit even for codes such as RUB and TRY.
+        let target = parts.count == 2 ? CurrencyMarkers.code(for: parts[1], locale: locale, inPair: true) : nil
         guard parts.count == 1 || target != nil else { return nil }
+
         let expression = parts[0]
-        if let source = currencyCode(for: expression), target != nil {
+        guard expression.contains(where: isDigit) else {
+            guard let target, let source = CurrencyMarkers.code(for: expression, locale: locale, inPair: true) else { return nil }
             return Self(amount: 1, source: source, target: target, isUnitRate: true)
         }
 
-        // Validate grouping before stripping commas. Any unconsumed text must be exactly one currency.
-        guard let match = expression.firstMatch(of: /[+-]?(?:(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?|\.[0-9]+)/)
-        else { return nil }
-        var prefix = expression[..<match.range.lowerBound].trimmingCharacters(in: .whitespaces)
-        let suffix = expression[match.range.upperBound...].trimmingCharacters(in: .whitespaces)
-        var digits = match.output.replacingOccurrences(of: ",", with: "")
-        // The sign may precede the currency marker, as in -₩30,000.
-        if let sign = prefix.first, sign == "-" || sign == "+" {
-            guard digits.first != "-", digits.first != "+" else { return nil }
-            prefix.removeFirst()
-            digits.insert(sign, at: digits.startIndex)
+        let price = PriceTaxLabel.stripping(from: expression)
+        guard let first = price.firstIndex(where: isDigit), let last = price.lastIndex(where: isDigit) else { return nil }
+        var prefix = price[..<first].trimmingCharacters(in: .whitespaces)
+        var suffix = price[price.index(after: last)...].trimmingCharacters(in: .whitespaces)
+        var number = String(price[first...last])
+
+        // Accounting negatives and signed amounts may have only one sign, before the
+        // currency marker or directly before the number (e.g. -€12, €-12, or (€12)).
+        var sign: Character?
+        if prefix.first == "(", suffix.last == ")" {
+            sign = "-"
+            prefix = prefix.dropFirst().trimmingCharacters(in: .whitespaces)
+            suffix = suffix.dropLast().trimmingCharacters(in: .whitespaces)
         }
-        guard prefix.isEmpty != suffix.isEmpty, let source = currencyCode(for: prefix.isEmpty ? suffix : prefix),
-              digits.filter(\.isNumber).count <= 38,
-              let amount = Decimal(string: digits, locale: Locale(identifier: "en_US_POSIX")) else { return nil }
-        return Self(amount: amount, source: source, target: target, isUnitRate: false)
+        if let mark = prefix.first, mark == "-" || mark == "+" {
+            guard sign == nil else { return nil }
+            sign = mark
+            prefix = prefix.dropFirst().trimmingCharacters(in: .whitespaces)
+        }
+        if let mark = prefix.last, ".,٫".contains(mark), !CurrencyMarkers.isDottedSymbol(prefix, locale: locale) {
+            guard price[..<first].last == mark else { return nil }
+            number.insert(mark, at: number.startIndex)
+            prefix.removeLast()
+        }
+        if let mark = prefix.last, mark == "-" || mark == "+" {
+            guard sign == nil else { return nil }
+            sign = mark
+            prefix = prefix.dropLast().trimmingCharacters(in: .whitespaces)
+        }
+
+        let hasZeroFraction = [".–", ".-", ",–", ",-"].contains(where: suffix.hasPrefix)
+        if hasZeroFraction, let mark = suffix.first {
+            guard !hasSlashEnding, !number.contains(mark) else { return nil }
+            suffix = suffix.dropFirst(2).trimmingCharacters(in: .whitespaces)
+        }
+        // Cabo Verde's formatter uses a zero-width prefix and a dollar sign as the
+        // decimal mark. Require the local currency and exactly two centavo digits.
+        if number.contains("$"), locale.currency?.identifier == "CVE", prefix.isEmpty, suffix.isEmpty {
+            prefix = "CVE"
+        }
+        guard let source = CurrencyMarkers.source(prefix: prefix, suffix: suffix, price: expression, locale: locale,
+                                                 inPair: target != nil),
+              let amount = LocalizedPriceNumber.parse(number, currency: source, locale: locale,
+                                                      integerOnly: hasZeroFraction || hasSlashEnding) else { return nil }
+        return Self(amount: sign == "-" ? -amount : amount, source: source, target: target, isUnitRate: false)
+    }
+
+    private static func isDigit(_ character: Character) -> Bool {
+        character.unicodeScalars.first?.properties.numericType == .decimal
     }
 }

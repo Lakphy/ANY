@@ -152,6 +152,10 @@ struct BuiltinExtensionsContractTests {
         }
         for (text, id) in [
             (" 100USD ", "currency/convert"), ("USD/CNY", "currency/convert"), ("₩30,000", "currency/convert"),
+            ("13,200日元", "currency/convert"), ("13,200日元（含税）", "currency/convert"),
+            ("13.200,00 € (incl. VAT)", "currency/convert"), ("US$1,234.50", "currency/convert"),
+            ("13,200원(부가세 포함)", "currency/convert"), ("1,23,456.78 INR", "currency/convert"),
+            ("1 234,50 euros", "currency/convert"), ("١٢٬٣٤٥٫٦٧ ر.س.‏", "currency/convert"),
             ("#FF6363", "color-conversion/convert"), ("BA1444", "flight/status"),
             ("北京天气", "weather/forecast"), ("北京", "city/overview"),
             ("UTC+05:45", "world-clock/time"), ("sin(x)", "calculator/plot"),

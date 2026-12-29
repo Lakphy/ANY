@@ -39,6 +39,121 @@ struct CurrencyTests {
         }
     }
 
+    @Test func yenPricesAndTaxLabels() throws {
+        let yen = try #require(CurrencyQuery.parse("13200JPY"))
+        for text in ["13,200日元", "13,200日元（含税）", "13,200JPY（含税）", "13,200 日圆 (含税)", "13,200日圓（含稅）",
+                     "１３，２００円（税込）", "13,200円(税込み)", "JPY 13,200（含税）"] {
+            #expect(CurrencyQuery.parse(text) == yen)
+        }
+        #expect(CurrencyQuery.parse("13,200日元（含税）/CNY") == CurrencyQuery.parse("13200JPY/CNY"))
+        for text in ["13,20日元（含税）", "13,200（含税）", "13,200日元（含税）（含税）", "13,200日元（含运费）",
+                     "13,200日元（含税）起", "售价13,200日元（含税）", "USD13,200日元", "日元（含税）/CNY"] {
+            #expect(CurrencyQuery.parse(text) == nil)
+        }
+    }
+
+    @Test func localizedNamesAndPriceLabels() throws {
+        let locale = Locale(identifier: "zh_CN")
+        let cases = [
+            ("13,200人民币", "CNY"), ("13,200元", "CNY"), ("13,200人民幣（離岸）", "CNH"),
+            ("13,200美元", "USD"), ("13,200美金", "USD"), ("13,200欧元", "EUR"), ("13,200港币", "HKD"),
+            ("13,200英镑", "GBP"), ("13,200泰铢", "THB"), ("13,200卢比", "INR"), ("13,200新台币", "TWD"),
+            ("13,200日币", "JPY"), ("13,200원(부가세 포함)", "KRW"), ("13,200米ドル（税込）", "USD"),
+            ("13,200 dollars", "USD"), ("13,200 yen", "JPY"), ("13,200 euros", "EUR"),
+            ("13,200 USD (tax included)", "USD"), ("13,200EUR (incl. VAT)", "EUR"),
+            ("13 200,00 euros TTC", "EUR"), ("13.200,00 € inkl. MwSt.", "EUR"),
+            ("13.200,00 dólares estadounidenses (IVA incluido)", "USD"), ("13.200,00 € IVA inclusa", "EUR"),
+            ("13 200 рублей (с НДС)", "RUB"), ("13 200 British pounds", "GBP"), ("13,200 Mexican pesos", "MXN"),
+            ("13,200 บาท", "THB"), ("13,200 रुपये", "INR"), ("13,200 Vietnamese dong", "VND"),
+            ("١٣٬٢٠٠ دولار (شامل الضريبة)", "USD"),
+        ]
+        for (text, source) in cases {
+            let price = try #require(CurrencyQuery.parse(text, locale: locale), "\(text)")
+            #expect(price.source == source && price.amount == 13200 && price.target == nil && !price.isUnitRate, "\(text)")
+        }
+        #expect(CurrencyQuery.parse("美元/人民币") == CurrencyQuery.parse("USD/CNY"))
+        #expect(CurrencyQuery.parse("usd/rub") == CurrencyQuery.parse("USD/RUB"))
+        #expect(CurrencyQuery.parse("100try/eur") == CurrencyQuery.parse("100TRY/EUR"))
+        #expect(CurrencyQuery.parse("13,20 euros (incl. VAT)/日元") == CurrencyQuery.parse("13.20 EUR/JPY"))
+    }
+
+    @Test func everyQuotedCodeAndItsLocalizedNames() {
+        for id in ["zh_CN", "zh_TW", "en_US", "ja_JP", "ko_KR"] {
+            let locale = Locale(identifier: id)
+            for code in CurrencyQuery.codes {
+                let expected = CurrencyQuery(amount: 1200, source: code, target: nil, isUnitRate: false)
+                #expect(CurrencyQuery.parse("1,200\(code)", locale: locale) == expected)
+                if let name = locale.localizedString(forCurrencyCode: code) {
+                    #expect(CurrencyQuery.parse("1200 \(name)", locale: locale) == expected, "\(id) \(name) → \(code)")
+                }
+            }
+        }
+    }
+
+    @Test func internationalPriceFormats() throws {
+        let cases = [
+            ("US$13,200.00", "USD", "13200"), ("１３，２００．５０　ＵＳＤ", "USD", "13200.50"),
+            ("13.200,00 EUR", "EUR", "13200"), ("13 200 EUR", "EUR", "13200"), ("13,20 EUR", "EUR", "13.20"),
+            ("0,125 EUR", "EUR", "0.125"), ("1 234,50 €", "EUR", "1234.50"), ("1 234,50 Kč", "CZK", "1234.50"),
+            ("CHF 1’234.50", "CHF", "1234.50"), ("CHF 1'234.–", "CHF", "1234"), ("€ 1.234,-", "EUR", "1234"),
+            ("R$ 1.234,56", "BRL", "1234.56"), ("₹1,23,45,678.90", "INR", "12345678.90"),
+            ("₹१२,३४,५६७/-", "INR", "1234567"), ("١٢٬٣٤٥٫٦٧ ر.س.‏", "SAR", "12345.67"),
+            ("؜−۱۲۳٬۴۵۶ ریال", "IRR", "-123456"), ("−HK$1,200.50", "HKD", "-1200.50"),
+            ("(NZ$234.50)", "NZD", "-234.50"), ("₽-1 234,50", "RUB", "-1234.50"),
+            ("Rp. 15.000", "IDR", "15000"), ("10.000 ₫", "VND", "10000"), ("S/ 45.90", "PEN", "45.90"),
+        ]
+        for (text, source, amount) in cases {
+            let price = try #require(CurrencyQuery.parse(text, locale: Locale(identifier: "zh_CN")), "\(text)")
+            #expect(price.source == source && price.amount == decimal(amount), "\(text)")
+        }
+    }
+
+    @Test func systemFormattedPricesRoundTrip() {
+        for id in ["zh_CN", "zh_TW", "ja_JP", "ko_KR", "fr_FR", "de_DE", "de_CH", "es_PE", "pt_BR",
+                   "en_IN", "sv_SE", "pl_PL", "en_ZA", "fa_IR", "ar_EG", "ar_SA", "id_ID", "vi_VN", "ne_NP"] {
+            let locale = Locale(identifier: id)
+            guard let code = locale.currency?.identifier else {
+                Issue.record("Missing currency for \(id)")
+                continue
+            }
+            for value: Decimal in [12345678, -1234] {
+                let text = value.formatted(.currency(code: code).locale(locale))
+                let expected = CurrencyQuery(amount: value, source: code, target: nil, isUnitRate: false)
+                #expect(CurrencyQuery.parse(text, locale: locale) == expected, "\(id) \(text)")
+            }
+        }
+    }
+
+    @Test func regionalSymbolAndSeparatorDisambiguation() {
+        for (text, id, expected) in [
+            ("$100", "zh_CN", "USD"), ("$100", "en_CA", "CAD"), ("US$100", "en_AU", "USD"),
+            ("$100 CAD", "en_US", "CAD"), ("NT$100", "en_US", "TWD"), ("HK$100", "zh_CN", "HKD"),
+            ("¥100", "ja_JP", "JPY"), ("￥100", "zh_CN", "CNY"), ("CN¥100", "ja_JP", "CNY"),
+            ("JP¥100", "zh_CN", "JPY"), ("¥100円", "zh_CN", "JPY"), ("¥100人民币", "ja_JP", "CNY"),
+            ("¥100（税込）", "zh_CN", "JPY"), ("100 kr", "sv_SE", "SEK"), ("100 kr", "nb_NO", "NOK"),
+        ] {
+            #expect(CurrencyQuery.parse(text, locale: Locale(identifier: id))?.source == expected, "\(id) \(text)")
+        }
+        #expect(CurrencyQuery.parse("100 kr", locale: Locale(identifier: "en_US")) == nil)
+        #expect(CurrencyQuery.parse("1.234 EUR", locale: Locale(identifier: "de_DE"))?.amount == 1234)
+        #expect(CurrencyQuery.parse("1.234 EUR", locale: Locale(identifier: "en_US"))?.amount == decimal("1.234"))
+    }
+
+    @Test func rejectsNonPricesAndMalformedPrices() {
+        for text in [
+            "售价 13,200日元", "今なら500円お得", "¥1,200 起", "USD 20 shipping", "I paid $12", "($12) per person",
+            "1+2", "$1 + $2", "12/3", "$10–$30", "$5$", "€10€", "￥12 USD", "USD 3 EUR", "$23 or €20",
+            "USD/CNY/-", "USD1.23.-", "$10.-/-", "10 € (VAT 20%)", "100元（含税）（含税）", "100元（含运费）",
+            "123,45,678 INR", "1 234'567 CHF", "12,345,67,890 INR", "1..23USD", "12,34.56 USD",
+            "USD. 99", "1٬234.56 SAR", "1٢3 USD", "USD１２③", "--$4", "(-$2)", "EUR 1\n200",
+            "1 cup", "2 pounds", "10 kgs", "12 ft", "100 km", "try 2", "php 8.4", "BA1444", "RM1234",
+            "100%", "2026-12-31", "100", "1,234", "$", "美元", "123 BTC", "https://shop.example/$100",
+        ] {
+            #expect(CurrencyQuery.parse(text, locale: Locale(identifier: "zh_CN")) == nil, "\(text)")
+        }
+        #expect(CurrencyQuery.parse(String(repeating: "9", count: 39) + " USD") == nil)
+    }
+
     @Test func rootSearchReturnsCurrencyCard() async {
         let services = makeIsolatedServices()
         let host = SpyExtensionHost()
@@ -49,7 +164,7 @@ struct CurrencyTests {
         registry.activateEnabled(host: host)
         let engine = SearchEngine(capabilities: services.capabilities, commands: services.commands,
                                   usage: UsageStore(defaults: services.defaults))
-        for text in ["123USD", "USD/CNY", "₩30,000"] {
+        for text in ["123USD", "USD/CNY", "₩30,000", "13,200日元", "13,200日元（含税）", "12 345,67 €", "₹1,23,456.78"] {
             let first = await engine.sections(for: SearchQuery(raw: text)).first?.items.first
             #expect(first?.id == "currency/conversion" && first?.card != nil && first?.isInteractive == true)
         }
@@ -58,12 +173,15 @@ struct CurrencyTests {
         #expect(await engine.sections(for: SearchQuery(raw: "123USD")).isEmpty)
     }
 
-    @Test(arguments: [("100USD", "700.00 CNY"), ("₩30,000", "150.00 CNY")])
+    @Test(arguments: [
+        ("100USD", "700.00 CNY"), ("₩30,000", "150.00 CNY"),
+        ("13,200日元", "660.00 CNY"), ("13,200日元（含税）", "660.00 CNY"),
+    ])
     func selectedAmountRendersAndPublishesItsConversion(text: String, expected: String) async throws {
         let services = makeIsolatedServices()
         let storage = services.storage(for: "currency")
         storage.set("CNY", forKey: "targetCurrency")
-        storage.set(RateTable(source: .hourly, published: .now, rates: ["USD": 1, "CNY": 7, "KRW": 1400]),
+        storage.set(RateTable(source: .hourly, published: .now, rates: ["USD": 1, "CNY": 7, "KRW": 1400, "JPY": 140]),
                     forKey: RateSource.hourly.rawValue)
         let host = SpyExtensionHost()
         CurrencyExtension(storage: storage).activate(context: ExtensionContext(

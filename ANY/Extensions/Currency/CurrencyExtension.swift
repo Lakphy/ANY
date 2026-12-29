@@ -32,7 +32,7 @@ final class CurrencyExtension: ANYExtension {
             }
         })
         context.capabilities.registerCardProvider(id: "convert", manifest: manifest) { [self] query in
-            guard let parsed = CurrencyQuery.parse(query.text) else { return [] }
+            guard let parsed = await CurrencyQuery.recognize(query.text) else { return [] }
             let card = CurrencyCard(query: parsed, preference: preference, service: service)
             return [ResultItem(
                 id: "conversion",
