@@ -42,6 +42,20 @@ final class LauncherViewModel {
     @ObservationIgnored private var pushTask: Task<Void, Never>?
     @ObservationIgnored private var lastHoverLocation: NSPoint?
     @ObservationIgnored private var userMovedSelection = false
+    @ObservationIgnored private(set) var sessionOperation: UUID?
+    @ObservationIgnored private(set) var sessionHadAction = false
+
+    func beginSession(operation: UUID = UUID()) {
+        sessionOperation = operation
+        sessionHadAction = false
+    }
+
+    func endSession() -> (operation: UUID?, hadAction: Bool, pageKind: StaticString) {
+        let result = (sessionOperation, sessionHadAction, current.page.logKind(isRoot: !canGoBack))
+        sessionOperation = nil
+        sessionHadAction = false
+        return result
+    }
 
     init(root: any ListDataSource, usage: UsageStore) {
         self.root = root
@@ -120,10 +134,15 @@ final class LauncherViewModel {
 
     // MARK: - Lifecycle
 
-    func prepareForPresentation(resetToRoot: Bool = true, rootQuery: String = "") {
+    func prepareForPresentation(resetToRoot: Bool = true, rootQuery: String = "", operation: UUID? = nil) {
         searchTask?.cancel()
         pushTask?.cancel()
         pendingConfirmation = nil
+        if let operation {
+            beginSession(operation: operation)
+        } else if sessionOperation == nil {
+            beginSession()
+        }
         if resetToRoot {
             stack = [PageState(page: .list(root), query: rootQuery)]
             userMovedSelection = false
@@ -143,23 +162,65 @@ final class LauncherViewModel {
 
     private func reload(preservingSelection: Bool) {
         let pageID = current.id
+        let page = current.page
+        let isRoot = !canGoBack
+        let pageKind = page.logKind(isRoot: isRoot)
         let query = SearchQuery(raw: current.query)
         let previousIndex = items.firstIndex { $0.id == current.selectedID }
+        let operation = sessionOperation ?? UUID()
 
-        switch current.page {
+        func searchMetrics(for snapshot: ListSnapshot) -> [String: Int] {
+            let resultCount = snapshot.sections.reduce(0) { $0 + $1.items.count }
+            return [
+                "isEmpty": query.isEmpty ? 1 : 0,
+                "lengthBucket": RuntimeLog.lengthBucket(for: query.text),
+                "sections": snapshot.sections.count,
+                "results": resultCount,
+                "isLoading": snapshot.isLoading ? 1 : 0,
+                "isRoot": isRoot ? 1 : 0,
+            ]
+        }
+
+        func searchTags(for snapshot: ListSnapshot) -> [String: StaticString] {
+            let shape: SearchEngine.QueryShape = if isRoot, let engine = root as? SearchEngine {
+                engine.queryShape(for: query, snapshot: snapshot)
+            } else {
+                .plain
+            }
+            return ["page": pageKind, "queryShape": shape.logTag]
+        }
+
+        switch page {
         case .list(let source):
             searchTask?.cancel()
-            let span = RuntimeLog.Span()
+            let span = RuntimeLog.Span(id: operation)
             searchTask = Task {
-                await RuntimeLog.$operation.withValue(span.id) {
+                await RuntimeLog.$operation.withValue(operation) {
                     var isFirstEmission = true
-                    defer { RuntimeLog.record("search.finished", Task.isCancelled ? .cancelled : .ok, span: span) }
+                    var lastSnapshot = ListSnapshot(sections: [], isLoading: false)
+                    defer {
+                        RuntimeLog.record(
+                            "search.finished",
+                            Task.isCancelled ? .cancelled : .ok,
+                            component: pageKind.description,
+                            span: span,
+                            metrics: searchMetrics(for: lastSnapshot),
+                            tags: searchTags(for: lastSnapshot)
+                        )
+                    }
                     for await snapshot in source.sectionStream(for: query) {
                         guard !Task.isCancelled, let index = stack.firstIndex(where: { $0.id == pageID }) else { return }
+                        lastSnapshot = snapshot
                         let shouldPreserve = isFirstEmission ? preservingSelection : userMovedSelection
                         applySnapshot(snapshot, to: index, preservingSelection: shouldPreserve, previousIndex: previousIndex)
                         if isFirstEmission {
-                            RuntimeLog.record("search.firstSnapshot", span: span, metrics: ["sections": snapshot.sections.count])
+                            RuntimeLog.record(
+                                "search.firstSnapshot",
+                                component: pageKind.description,
+                                span: span,
+                                metrics: searchMetrics(for: snapshot),
+                                tags: searchTags(for: snapshot)
+                            )
                             isFirstEmission = false
                         }
                     }
@@ -167,10 +228,33 @@ final class LauncherViewModel {
             }
         case .grid(let source):
             searchTask?.cancel()
+            let span = RuntimeLog.Span(id: operation)
             searchTask = Task {
-                let sections = await source.sections(for: query)
-                guard !Task.isCancelled, let index = stack.firstIndex(where: { $0.id == pageID }) else { return }
-                applySnapshot(ListSnapshot(sections: sections, isLoading: false), to: index, preservingSelection: preservingSelection, previousIndex: previousIndex)
+                await RuntimeLog.$operation.withValue(operation) {
+                    var lastSnapshot = ListSnapshot(sections: [], isLoading: false)
+                    defer {
+                        RuntimeLog.record(
+                            "search.finished",
+                            Task.isCancelled ? .cancelled : .ok,
+                            component: pageKind.description,
+                            span: span,
+                            metrics: searchMetrics(for: lastSnapshot),
+                            tags: searchTags(for: lastSnapshot)
+                        )
+                    }
+                    let sections = await source.sections(for: query)
+                    guard !Task.isCancelled, let index = stack.firstIndex(where: { $0.id == pageID }) else { return }
+                    let snapshot = ListSnapshot(sections: sections, isLoading: false)
+                    lastSnapshot = snapshot
+                    applySnapshot(snapshot, to: index, preservingSelection: preservingSelection, previousIndex: previousIndex)
+                    RuntimeLog.record(
+                        "search.firstSnapshot",
+                        component: pageKind.description,
+                        span: span,
+                        metrics: searchMetrics(for: snapshot),
+                        tags: searchTags(for: snapshot)
+                    )
+                }
             }
         case .form, .detail, .custom:
             break
@@ -183,6 +267,7 @@ final class LauncherViewModel {
         preservingSelection: Bool,
         previousIndex: Int?
     ) {
+        let span = RuntimeLog.Span(id: sessionOperation)
         let ids = snapshot.sections.flatMap { $0.items.map(\.id) }
         var selection = ids.first
         if let requested = stack[index].pendingSelectionID, ids.contains(requested) {
@@ -202,6 +287,11 @@ final class LauncherViewModel {
         stack[index].hasLoaded = true
         stack[index].isLoading = snapshot.isLoading
         scrollRequest += 1
+        RuntimeLog.record("launcher.applySnapshot", span: span, metrics: [
+            "sections": snapshot.sections.count,
+            "results": ids.count,
+            "isLoading": snapshot.isLoading ? 1 : 0,
+        ])
     }
 
     var pageToolbar: AnyView? {
@@ -459,27 +549,36 @@ final class LauncherViewModel {
     func performAction(at index: Int) {
         let actions = currentActions
         guard actions.indices.contains(index) else { return }
-        perform(actions[index])
+        let slot: StaticString = index == 0 ? "primary" : index == 1 ? "secondary" : "other"
+        perform(actions[index], slot: slot)
     }
 
     func performShortcut(matching event: NSEvent) -> Bool {
-        guard let action = currentActions.first(where: { $0.shortcut?.matches(event) == true }) else { return false }
-        perform(action)
+        guard let index = currentActions.firstIndex(where: { $0.shortcut?.matches(event) == true }) else { return false }
+        let slot: StaticString = index == 0 ? "primary" : index == 1 ? "secondary" : "other"
+        perform(currentActions[index], slot: slot)
         return true
     }
 
     func confirmPending() {
         guard let pending = pendingConfirmation else { return }
         withAnimation(Motion.overlay) { pendingConfirmation = nil }
-        execute(pending.action, on: pending.item)
+        execute(pending.action, on: pending.item, slot: "other")
     }
 
     func cancelPending() {
         withAnimation(Motion.overlay) { pendingConfirmation = nil }
     }
 
-    func perform(_ action: ItemAction, item: ResultItem? = nil) {
+    func perform(_ action: ItemAction, item: ResultItem? = nil, slot: StaticString? = nil) {
         let resolvedItem = item ?? selectedItem
+        let resolvedSlot: StaticString = slot ?? {
+            switch currentActions.firstIndex(where: { $0.id == action.id }) {
+            case 0: "primary"
+            case 1: "secondary"
+            default: "other"
+            }
+        }()
         if let confirmation = action.confirmation {
             withAnimation(Motion.overlay) {
                 pendingConfirmation = PendingConfirmation(
@@ -491,18 +590,41 @@ final class LauncherViewModel {
             }
             return
         }
-        execute(action, on: resolvedItem)
+        execute(action, on: resolvedItem, slot: resolvedSlot)
     }
 
-    private func execute(_ action: ItemAction, on item: ResultItem?) {
+    private func execute(_ action: ItemAction, on item: ResultItem?, slot: StaticString) {
         guard let host else { return }
-        if let item, !canGoBack {
+        sessionHadAction = true
+        let isRoot = !canGoBack
+        let pageKind = current.page.logKind(isRoot: isRoot)
+        let resultKind: StaticString = item?.kind.logTag ?? "none"
+        let rank = item.flatMap { target in items.firstIndex { $0.id == target.id } }
+        let op = sessionOperation
+        if let item, isRoot {
             usage.recordUse(of: item.id)
         }
         let context = ActionContext(query: current.query, host: host)
+        let span = RuntimeLog.Span(id: op)
         Task {
-            let outcome = await action.handler(context)
-            apply(outcome)
+            await RuntimeLog.$operation.withValue(op) {
+                let outcome = await action.handler(context)
+                var metrics: [String: Int] = ["isRoot": isRoot ? 1 : 0]
+                if let rank { metrics["rank"] = rank }
+                RuntimeLog.record(
+                    "action.executed",
+                    component: pageKind.description,
+                    span: span,
+                    metrics: metrics,
+                    tags: [
+                        "page": pageKind,
+                        "resultKind": resultKind,
+                        "slot": slot,
+                        "actionOutcome": outcome.logTag,
+                    ]
+                )
+                apply(outcome)
+            }
         }
     }
 

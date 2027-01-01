@@ -320,6 +320,8 @@ private func pasteOriginalAction(for entry: ClipboardEntry, history: ClipboardHi
     ItemAction("粘贴到当前应用", systemImage: "doc.on.clipboard") { context in
         let images = history.imageBytes(for: entry)
         guard ClipboardPasteboardWriter.writeOriginal(entry, images: images) else {
+            RuntimeLog.record("clipboard.paste", .failed, component: "clipboard",
+                              tags: ["reason": "writeFailed", "kind": entry.kind.logTag])
             context.host.showToast("无法粘贴这项记录", style: .failure)
             return .keepOpen
         }
@@ -344,6 +346,8 @@ private func copyAction(for entry: ClipboardEntry, history: ClipboardHistory) ->
         } else {
             let images = history.imageBytes(for: entry)
             guard ClipboardPasteboardWriter.writeOriginal(entry, images: images) else {
+                RuntimeLog.record("clipboard.copy", .failed, component: "clipboard",
+                                  tags: ["reason": "writeFailed", "kind": entry.kind.logTag])
                 context.host.showToast("无法复制这项记录", style: .failure)
                 return .keepOpen
             }
@@ -359,6 +363,7 @@ private func finishPaste(_ context: ActionContext) async -> ActionOutcome {
     if Permissions.accessibilityGranted {
         await Pasteboard.simulatePaste()
     } else {
+        RuntimeLog.record("clipboard.paste", .skipped, component: "clipboard", tags: ["reason": "noAccessibility"])
         context.host.showToast("已复制。授予辅助功能权限后可直接粘贴", style: .info)
     }
     return .dismiss
@@ -378,6 +383,7 @@ private func recognizeTextAction(for entry: ClipboardEntry, history: ClipboardHi
         let images = history.imageBytes(for: entry)
         switch await ImageVision.recognizeText(png: images.png, tiff: images.tiff) {
         case .unreadable:
+            RuntimeLog.record("clipboard.ocr", .failed, component: "clipboard", tags: ["reason": "unreadable"])
             context.host.showToast("无法读取图片", style: .failure)
             return .keepOpen
         case .text(let text):

@@ -74,11 +74,16 @@ final class ColorPickerExtension: ANYExtension {
         let color = await sample()
         // A disabled or reactivated extension must ignore the previous sampler's result.
         guard activeSession == session else { return }
-        guard let color else { return }
+        guard let color else {
+            RuntimeLog.record("colorPicker.sample", .cancelled, component: manifest.id)
+            return
+        }
         guard let rgb = color.usingColorSpace(.sRGB) else {
+            RuntimeLog.record("colorPicker.convert", .failed, component: manifest.id)
             host.showToast("无法将所选颜色转换为 sRGB", style: .failure)
             return
         }
+        RuntimeLog.record("colorPicker.sample", .ok, component: manifest.id)
         func byte(_ component: CGFloat) -> Int {
             Int((min(1, max(0, component)) * 255).rounded())
         }

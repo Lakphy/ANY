@@ -21,6 +21,7 @@ extension ItemAction {
             if Permissions.accessibilityGranted {
                 await Pasteboard.simulatePaste()
             } else {
+                RuntimeLog.record("clipboard.paste", .skipped, component: "clipboard", tags: ["reason": "noAccessibility"])
                 context.host.showToast("已复制。授予辅助功能权限后可直接粘贴", style: .info)
             }
             return .dismiss

@@ -4,6 +4,7 @@ struct WeatherCard: View {
     let query: WeatherQuery
     let preference: Preference<String>
     let service: WeatherService
+    var operationID: UUID? = RuntimeLog.operation
     @Environment(\.locale) private var locale
     private let request = CardRequest<RefreshKey, WeatherOutcome>()
 
@@ -36,8 +37,26 @@ struct WeatherCard: View {
             if granted, case .locationFailed = request.value { request.retry += 1 }
         }
         .onChange(of: key, initial: true) { _, key in
-            request.load(for: key) { [service] in
-                await service.forecast(for: key.query, preference: key.unit, locale: key.locale)
+            let op = operationID
+            request.load(for: key, operationID: op) { [service] in
+                let span = RuntimeLog.Span(id: op)
+                let outcome = await service.forecast(for: key.query, preference: key.unit, locale: key.locale)
+                let placeKind: StaticString = key.query.place == .here ? "here" : "named"
+                let (logOutcome, resultTag): (RuntimeLog.Outcome, StaticString) = switch outcome {
+                case .ready: (.ok, "ready")
+                case .locationFailed: (.failed, "locationFailed")
+                case .placeNotFound: (.failed, "placeNotFound")
+                case .unavailable: (Task.isCancelled ? .cancelled : .failed, Task.isCancelled ? "cancelled" : "unavailable")
+                }
+                RuntimeLog.record(
+                    "card.load",
+                    logOutcome,
+                    component: "weather",
+                    span: span,
+                    metrics: ["cached": 0, "stale": 0, "retry": key.retry],
+                    tags: ["placeKind": placeKind, "result": resultTag]
+                )
+                return outcome
             }
         }
         .id(ObjectIdentifier(request))

@@ -81,27 +81,29 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
         isVisible ? hide() : show()
     }
 
-    func show() {
+    func show(operation: UUID? = nil) {
         guard !isVisible else { return }
         if !isHiding {
-            prepare(resetToRoot: shouldResetToRoot())
+            prepare(resetToRoot: shouldResetToRoot(), operation: operation)
+        } else if let operation {
+            model.beginSession(operation: operation)
         }
         present()
     }
 
     /// Always return to root search after a capture, independent of the normal reopen policy.
-    func show(rootQuery: String) {
-        prepare(resetToRoot: true, rootQuery: rootQuery)
+    func show(rootQuery: String, operation: UUID? = nil) {
+        prepare(resetToRoot: true, rootQuery: rootQuery, operation: operation)
         present()
     }
 
     /// Shows the launcher already on `page`, or slides to it if the launcher is open.
-    func open(_ page: LauncherPage, selecting itemID: String? = nil) {
+    func open(_ page: LauncherPage, selecting itemID: String? = nil, operation: UUID? = nil) {
         Task {
             if isVisible {
                 await model.open(page, selecting: itemID, animated: true)
             } else {
-                if !isHiding { prepare(resetToRoot: true) }
+                if !isHiding { prepare(resetToRoot: true, operation: operation) }
                 await model.open(page, selecting: itemID, animated: false)
                 present()
             }
@@ -109,8 +111,8 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
     }
 
     /// Shows the launcher already on `source`, or slides to it if the launcher is open.
-    func open(_ source: any ListDataSource, selecting itemID: String? = nil) {
-        open(.list(source), selecting: itemID)
+    func open(_ source: any ListDataSource, selecting itemID: String? = nil, operation: UUID? = nil) {
+        open(.list(source), selecting: itemID, operation: operation)
     }
 
     private func shouldResetToRoot() -> Bool {
@@ -120,9 +122,12 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
         return Date.now.timeIntervalSince(lastHiddenAt) >= interval
     }
 
-    private func prepare(resetToRoot: Bool, rootQuery: String = "") {
-        registry.enabledExtensions.forEach { $0.launcherWillAppear() }
-        model.prepareForPresentation(resetToRoot: resetToRoot, rootQuery: rootQuery)
+    private func prepare(resetToRoot: Bool, rootQuery: String = "", operation: UUID? = nil) {
+        let op = operation ?? UUID()
+        RuntimeLog.$operation.withValue(op) {
+            registry.enabledExtensions.forEach { $0.launcherWillAppear() }
+        }
+        model.prepareForPresentation(resetToRoot: resetToRoot, rootQuery: rootQuery, operation: op)
         placeForPresentation()
     }
 
@@ -167,6 +172,7 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
 
     private func present() {
         guard !isVisible else { return }
+        let span = RuntimeLog.Span(id: model.sessionOperation)
         let wasHiding = isHiding
         stopDismissFade()
         isHiding = false
@@ -182,10 +188,20 @@ final class LauncherWindowController: NSObject, NSWindowDelegate {
         installKeyMonitor()
 
         animateScale(from: wasHiding ? Motion.dismissScale : Motion.presentScale, to: 1, spring: true)
+        RuntimeLog.record("launcher.present", span: span, metrics: ["wasHiding": wasHiding ? 1 : 0])
     }
 
     func hide(animated: Bool = true) {
         guard panel.isVisible, !isHiding || !animated else { return }
+        let dismissed = model.endSession()
+        if let op = dismissed.operation {
+            RuntimeLog.record(
+                "launcher.dismissed",
+                operation: op,
+                metrics: ["executedAction": dismissed.hadAction ? 1 : 0],
+                tags: ["page": dismissed.pageKind]
+            )
+        }
         isHiding = true
         lastHiddenAt = .now
         removeKeyMonitor()

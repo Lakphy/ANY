@@ -234,8 +234,16 @@ nonisolated struct EmojiIndex: Sendable {
     }
 
     static func load(from bundle: Bundle = .main) -> EmojiIndex {
-        guard let url = bundle.url(forResource: "emoji-catalog", withExtension: "tsv"),
-              let text = try? String(contentsOf: url, encoding: .utf8) else {
+        let span = RuntimeLog.Span()
+        guard let url = bundle.url(forResource: "emoji-catalog", withExtension: "tsv") else {
+            RuntimeLog.record("catalog.read", .failed, component: "emoji", tags: ["file": "emoji", "reason": "missing"])
+            return EmojiIndex(entries: [])
+        }
+        let text: String
+        do {
+            text = try String(contentsOf: url, encoding: .utf8)
+        } catch {
+            RuntimeLog.record("catalog.read", .failed, component: "emoji", error: error, tags: ["file": "emoji"])
             return EmojiIndex(entries: [])
         }
 
@@ -264,6 +272,7 @@ nonisolated struct EmojiIndex: Sendable {
                 foldedAliases: EmojiText.searchAliases(name: fields[2], englishName: fields[3])
             ))
         }
+        RuntimeLog.record("catalog.load", component: "emoji", span: span, metrics: ["entries": entries.count])
         return EmojiIndex(entries: entries)
     }
 }

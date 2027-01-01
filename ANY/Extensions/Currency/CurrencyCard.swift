@@ -174,6 +174,7 @@ struct CurrencyCard: View {
     @Bindable var editor: CurrencyEditor
     let service: ExchangeRateService
     var expanded = false
+    var operationID: UUID? = RuntimeLog.operation
     @Environment(\.locale) private var locale
     @Environment(\.appearsActive) private var appearsActive
     @State private var retry = 0
@@ -291,26 +292,50 @@ struct CurrencyCard: View {
 
     private func refresh(_ key: RefreshKey) async {
         guard let pair = key.pair else { return }
-        if let cached = service.cachedQuote(from: pair.source, to: pair.target) {
-            editor.update(quote: cached, for: pair)
-        }
-        repeat {
-            let manualRetry = key.retry != handledRetry
-            handledRetry = key.retry
-            let quote = await service.quote(from: pair.source, to: pair.target, retry: manualRetry)
-            guard !Task.isCancelled else { return }
-            editor.update(quote: quote, for: pair)
-            if key.active, key.showTrend, let quote, let table = quote.table {
-                let series = await service.trend(
-                    from: pair.source, to: pair.target, source: table.source,
-                    headlinePublished: table.published, headlineRate: quote.rate, retry: manualRetry
-                )
-                guard !Task.isCancelled else { return }
-                editor.update(trend: series, for: pair, source: table.source)
+        await RuntimeLog.$operation.withValue(operationID) {
+            let span = RuntimeLog.Span(id: operationID)
+            var reportedLoad = false
+            if let cached = service.cachedQuote(from: pair.source, to: pair.target) {
+                editor.update(quote: cached, for: pair)
+                if !cached.isStale || pair.source == pair.target {
+                    RuntimeLog.record("card.load", .ok, component: "currency", span: span,
+                                      metrics: ["cached": 1, "stale": 0, "retry": key.retry],
+                                      tags: ["result": "ready"])
+                    reportedLoad = true
+                }
             }
-            guard key.active, pair.source != pair.target else { return }
-            try? await Task.sleep(for: .seconds(service.pollInterval()))
-        } while !Task.isCancelled
+            repeat {
+                let manualRetry = key.retry != handledRetry
+                handledRetry = key.retry
+                let quote = await service.quote(from: pair.source, to: pair.target, retry: manualRetry)
+                guard !Task.isCancelled else {
+                    if !reportedLoad {
+                        RuntimeLog.record("card.load", .cancelled, component: "currency", span: span,
+                                          metrics: ["cached": 0, "stale": 0, "retry": key.retry],
+                                          tags: ["result": "cancelled"])
+                    }
+                    return
+                }
+                editor.update(quote: quote, for: pair)
+                if !reportedLoad {
+                    let outcome: RuntimeLog.Outcome = quote != nil ? .ok : .failed
+                    RuntimeLog.record("card.load", outcome, component: "currency", span: span,
+                                      metrics: ["cached": 0, "stale": (quote?.isStale ?? false) ? 1 : 0, "retry": key.retry],
+                                      tags: ["result": quote != nil ? "ready" : "failed"])
+                    reportedLoad = true
+                }
+                if key.active, key.showTrend, let quote, let table = quote.table {
+                    let series = await service.trend(
+                        from: pair.source, to: pair.target, source: table.source,
+                        headlinePublished: table.published, headlineRate: quote.rate, retry: manualRetry
+                    )
+                    guard !Task.isCancelled else { return }
+                    editor.update(trend: series, for: pair, source: table.source)
+                }
+                guard key.active, pair.source != pair.target else { return }
+                try? await Task.sleep(for: .seconds(service.pollInterval()))
+            } while !Task.isCancelled
+        }
     }
 
     private func quoteDetails(_ quote: ExchangeQuote, table: RateTable) -> some View {

@@ -28,6 +28,7 @@ final class AITranslationSession {
 
     @ObservationIgnored var onComplete: ((Translation) -> Void)?
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private let operationID: UUID?
 
     /// The first attempt plus repairs.
     private static let maxAttempts = 2
@@ -41,17 +42,27 @@ final class AITranslationSession {
         phase == .waiting || phase == .generating || phase == .repairing
     }
 
-    init(text: String, source: TranslationLanguage?, target: TranslationLanguage, configuration: LanguageModelConfiguration) {
+    init(
+        text: String,
+        source: TranslationLanguage?,
+        target: TranslationLanguage,
+        configuration: LanguageModelConfiguration,
+        operationID: UUID? = RuntimeLog.operation
+    ) {
         self.text = text
         self.source = source
         self.target = target
         self.configuration = configuration
+        self.operationID = operationID
     }
 
     /// Shows a finished translation from history without asking the model again.
     func restore(_ translation: Translation) {
         task?.cancel()
         draftText = translation.text
+        RuntimeLog.record("card.load", .ok, component: "translate", operation: operationID,
+                          metrics: ["cached": 1, "stale": 0],
+                          tags: ["service": "ai", "result": "restored"])
         guard let document = translation.document else {
             phase = .fallback("")
             return
@@ -64,12 +75,15 @@ final class AITranslationSession {
         task?.cancel()
         draftText = nil
         phase = .waiting
+        let op = operationID
         task = Task { [weak self] in
-            if delay > .zero {
-                try? await Task.sleep(for: delay)
+            await RuntimeLog.$operation.withValue(op) {
+                if delay > .zero {
+                    try? await Task.sleep(for: delay)
+                }
+                guard !Task.isCancelled else { return }
+                await self?.run()
             }
-            guard !Task.isCancelled else { return }
-            await self?.run()
         }
     }
 
@@ -80,10 +94,13 @@ final class AITranslationSession {
     }
 
     private func run() async {
+        let span = RuntimeLog.Span(id: operationID)
         var messages = [LanguageModelMessage(role: .user, content: text)]
         var lastError = ""
+        var attempts = 0
 
         for attempt in 0..<Self.maxAttempts {
+            attempts = attempt + 1
             phase = attempt == 0 ? .generating : .repairing
             var reply = ""
             do {
@@ -92,16 +109,32 @@ final class AITranslationSession {
                     if let draft = Self.leadingText(in: Self.code(in: reply)) { draftText = draft }
                 }
             } catch {
-                if Task.isCancelled || (error as? URLError)?.code == .cancelled { return }
+                if Task.isCancelled || (error as? URLError)?.code == .cancelled {
+                    RuntimeLog.record("card.load", .cancelled, component: "translate", span: span,
+                                      metrics: ["cached": 0, "stale": 0, "attempts": attempts],
+                                      tags: ["service": "ai", "result": "cancelled"])
+                    return
+                }
                 let modelError = error as? LanguageModelError
                 phase = .failed(modelError?.errorDescription ?? error.localizedDescription, isConfigurationProblem: modelError?.isConfigurationProblem ?? false)
+                RuntimeLog.record("card.load", .failed, component: "translate", span: span, error: error,
+                                  metrics: ["cached": 0, "stale": 0, "attempts": attempts],
+                                  tags: ["service": "ai", "result": "failed"])
                 return
             }
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else {
+                RuntimeLog.record("card.load", .cancelled, component: "translate", span: span,
+                                  metrics: ["cached": 0, "stale": 0, "attempts": attempts],
+                                  tags: ["service": "ai", "result": "cancelled"])
+                return
+            }
 
             let code = Self.code(in: reply)
             guard !code.isEmpty else {
                 phase = .failed(LanguageModelError.emptyResponse.errorDescription ?? "", isConfigurationProblem: false)
+                RuntimeLog.record("card.load", .failed, component: "translate", span: span,
+                                  metrics: ["cached": 0, "stale": 0, "attempts": attempts],
+                                  tags: ["service": "ai", "result": "empty"])
                 return
             }
 
@@ -109,6 +142,9 @@ final class AITranslationSession {
             case .success(let exported):
                 if let exported, !exported.isEmpty { draftText = exported }
                 phase = .done
+                RuntimeLog.record("card.load", .ok, component: "translate", span: span,
+                                  metrics: ["cached": 0, "stale": 0, "attempts": attempts],
+                                  tags: ["service": "ai", "result": "ready"])
                 complete(document: code)
                 return
             case .failure(.failed(let stage, let message)):
@@ -124,9 +160,15 @@ final class AITranslationSession {
 
         if draftText != nil {
             phase = .fallback(lastError)
+            RuntimeLog.record("card.load", .fallback, component: "translate", span: span,
+                              metrics: ["cached": 0, "stale": 0, "attempts": attempts],
+                              tags: ["service": "ai", "result": "fallback"])
             complete(document: nil)
         } else {
             phase = .failed("生成的内容无法渲染（\(lastError)）", isConfigurationProblem: false)
+            RuntimeLog.record("card.load", .failed, component: "translate", span: span,
+                              metrics: ["cached": 0, "stale": 0, "attempts": attempts],
+                              tags: ["service": "ai", "result": "renderFailed"])
         }
     }
 

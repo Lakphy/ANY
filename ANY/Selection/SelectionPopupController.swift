@@ -77,6 +77,8 @@ final class SelectionPopupController: NSObject, NSWindowDelegate {
     /// The panel's left edge, and its top (below the selection) or bottom (above it).
     private var windowX: CGFloat = 0
     private var edgeY: CGFloat = 0
+    private var sessionOperation: UUID?
+    private var sessionHadAction = false
 
     weak var host: (any ExtensionHost)?
     /// The tool last used, which the shortcut opens next time.
@@ -103,12 +105,16 @@ final class SelectionPopupController: NSObject, NSWindowDelegate {
     // MARK: - Presenting
 
     func show(_ selection: TextSelection, near anchor: NSRect, toolID: String?,
+              operation: UUID? = nil,
               matches: @escaping () async -> [SelectionTool.Match],
               decide: @escaping ([SelectionTool.Match]) async -> [SelectionTool.Match]?) {
         close(animated: false)
         closeTask?.cancel()
         resizeTask?.cancel()
         isClosing = false
+        let op = operation ?? UUID()
+        sessionOperation = op
+        sessionHadAction = false
 
         model.selection = selection
         model.isPinned = false
@@ -129,30 +135,38 @@ final class SelectionPopupController: NSObject, NSWindowDelegate {
         installKeyMonitor()
 
         loadTask = Task {
-            guard !Task.isCancelled, isVisible else { return }
-            withAnimation(.spring(duration: 0.34, bounce: 0.2)) { model.isPresented = true }
+            await RuntimeLog.$operation.withValue(op) {
+                guard !Task.isCancelled, isVisible else { return }
+                withAnimation(.spring(duration: 0.34, bounce: 0.2)) { model.isPresented = true }
 
-            let local = await matches()
-            guard !Task.isCancelled else { return }
-            let ranked = local.count > 1 ? await decide(local) : nil
-            guard !Task.isCancelled, isVisible else { return }
+                let local = await matches()
+                guard !Task.isCancelled else { return }
+                let ranked = local.count > 1 ? await decide(local) : nil
+                guard !Task.isCancelled, isVisible else { return }
 
-            if let ranked, !ranked.isEmpty {
-                model.tools = ranked
-                startSession(ranked[0])
-            } else {
-                model.tools = local
-                let preferred = local.first { $0.id == toolID && $0.score == local.first?.score }
-                if let tool = preferred ?? local.first { startSession(tool) }
+                if let ranked, !ranked.isEmpty {
+                    model.tools = ranked
+                    startSession(ranked[0])
+                } else {
+                    model.tools = local
+                    let preferred = local.first { $0.id == toolID && $0.score == local.first?.score }
+                    if let tool = preferred ?? local.first { startSession(tool) }
+                }
+                model.isLoading = false
+                loadTask = nil
             }
-            model.isLoading = false
-            loadTask = nil
         }
     }
 
     func close(animated: Bool = true) {
         loadTask?.cancel()
         loadTask = nil
+        if let op = sessionOperation {
+            sessionOperation = nil
+            RuntimeLog.record("selection.dismissed", operation: op,
+                              metrics: ["executedAction": sessionHadAction ? 1 : 0])
+            sessionHadAction = false
+        }
         guard panel.isVisible else { clearSession(); return }
         if isClosing {
             guard !animated else { return }
@@ -198,16 +212,21 @@ final class SelectionPopupController: NSObject, NSWindowDelegate {
         panel.makeFirstResponder(nil)
         model.session?.end()
         model.toolID = tool.id
-        model.session = tool.makeSession(SelectionContext(selection: selection, host: popupHost))
+        model.session = RuntimeLog.$operation.withValue(sessionOperation) {
+            tool.makeSession(SelectionContext(selection: selection, host: popupHost))
+        }
         lastToolID = tool.id
     }
 
     private func expand() {
         guard isVisible, let host, let session = model.session else { return }
+        let op = sessionOperation
         let page = session.expandedPage()
         // Detach the popup and its key monitor before the main panel takes focus.
         close(animated: false)
-        host.open(page)
+        RuntimeLog.$operation.withValue(op) {
+            host.open(page)
+        }
     }
 
     private func switchTool(to id: String) {
@@ -217,19 +236,41 @@ final class SelectionPopupController: NSObject, NSWindowDelegate {
 
     private func perform(_ action: ItemAction) {
         guard let selection = model.selection, let session = model.session else { return }
+        sessionHadAction = true
+        let op = sessionOperation
+        let slot: StaticString = switch session.actions.firstIndex(where: { $0.id == action.id }) {
+        case 0: "primary"
+        case 1: "secondary"
+        default: "other"
+        }
+        let span = RuntimeLog.Span(id: op)
         let context = ActionContext(query: selection.text, host: popupHost)
         Task {
-            guard isVisible, model.session === session else { return }
-            let outcome = await action.handler(context)
-            guard isVisible, model.session === session else { return }
-            switch outcome {
-            case .dismiss:
-                close()
-            case .push(let page):
-                close()
-                host?.open(page)
-            case .keepOpen, .refresh, .pop, .setQuery:
-                break
+            await RuntimeLog.$operation.withValue(op) {
+                guard isVisible, model.session === session else { return }
+                let outcome = await action.handler(context)
+                RuntimeLog.record(
+                    "action.executed",
+                    component: "selection",
+                    span: span,
+                    metrics: ["isRoot": 0],
+                    tags: [
+                        "page": "selection",
+                        "resultKind": "instant",
+                        "slot": slot,
+                        "actionOutcome": outcome.logTag,
+                    ]
+                )
+                guard isVisible, model.session === session else { return }
+                switch outcome {
+                case .dismiss:
+                    close()
+                case .push(let page):
+                    close()
+                    host?.open(page)
+                case .keepOpen, .refresh, .pop, .setQuery:
+                    break
+                }
             }
         }
     }

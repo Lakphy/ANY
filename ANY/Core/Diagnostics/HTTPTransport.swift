@@ -9,10 +9,13 @@ nonisolated enum HTTPTransport {
             let result = try await URLSession.shared.data(for: request)
             let status = (result.1 as? HTTPURLResponse)?.statusCode
             let ok = status.map { (200..<400).contains($0) } ?? false
-            RuntimeLog.record(operation, ok ? .ok : .failed, span: span, code: status)
+            RuntimeLog.record(operation, ok ? .ok : .failed, span: span, code: status,
+                              metrics: ["responseBytes": result.0.count, "timedOut": 0])
             return result
         } catch {
-            RuntimeLog.record(operation, .failed, span: span, error: error)
+            let timedOut = (error as? URLError)?.code == .timedOut
+            RuntimeLog.record(operation, .failed, span: span, error: error,
+                              metrics: ["timedOut": timedOut ? 1 : 0])
             throw error
         }
     }

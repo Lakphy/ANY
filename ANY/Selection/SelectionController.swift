@@ -1,5 +1,19 @@
 import AppKit
 
+enum SelectionHotKeyRoute: Equatable {
+    case launcher
+    /// Selection is wanted but can't be read; guide the user to grant Accessibility.
+    case requestAccess
+    case readSelection
+}
+
+enum SelectionHotKeyPolicy {
+    static func route(usesSelection: Bool, hasTools: Bool, accessibility: Bool) -> SelectionHotKeyRoute {
+        guard usesSelection, hasTools else { return .launcher }
+        return accessibility ? .readSelection : .requestAccess
+    }
+}
+
 /// Decides what the launcher's hotkey opens: the selection popup beside text selected in the
 /// frontmost app, or the launcher when nothing is selected. Its tools come from `CapabilityRegistry`,
 /// filtered and ranked using the selected text.
@@ -24,24 +38,32 @@ final class SelectionController {
     }
 
     /// Shows the popup when text is selected in the frontmost app, and calls `otherwise` (opening
-    /// the launcher) when nothing is, or the check isn't possible.
-    func handleHotKey(otherwise: @escaping () -> Void) {
+    /// the launcher) when nothing is, or the check isn't possible. Without Accessibility the
+    /// selection can't be read, so `needsAccess` guides the user instead of opening the launcher.
+    func handleHotKey(operation: UUID = UUID(), needsAccess: @escaping () -> Void = {}, otherwise: @escaping () -> Void) {
         readTask?.cancel()
-        let hasRegisteredTools = !capabilities.selectionTools.isEmpty
-        let wantsSelection = settings.hotKeyUsesSelection && hasRegisteredTools
         let hasAccess = Permissions.accessibilityGranted
-        guard wantsSelection, hasAccess else {
-            RuntimeLog.record("selection.bypass", .skipped, metrics: [
+        switch SelectionHotKeyPolicy.route(usesSelection: settings.hotKeyUsesSelection,
+                                           hasTools: !capabilities.selectionTools.isEmpty, accessibility: hasAccess) {
+        case .launcher:
+            RuntimeLog.record("selection.bypass", .skipped, operation: operation, metrics: [
                 "enabled": settings.hotKeyUsesSelection ? 1 : 0, "tools": capabilities.selectionTools.count,
                 "accessibility": hasAccess ? 1 : 0
             ])
             popup.close()
             otherwise()
             return
+        case .requestAccess:
+            RuntimeLog.record("selection.permission", .skipped, component: "accessibility", operation: operation)
+            popup.close()
+            needsAccess()
+            return
+        case .readSelection:
+            break
         }
 
         let shown = popup.selection
-        let span = RuntimeLog.Span()
+        let span = RuntimeLog.Span(id: operation)
         let result = SelectionReader.accessibilitySelection()
         switch result {
         case .selection(let selection):
@@ -51,7 +73,7 @@ final class SelectionController {
                 popup.close()
             } else {
                 popup.close(animated: false)
-                present(selection)
+                present(selection, operation: operation)
             }
         case .empty:
             RuntimeLog.record("selection.read", component: "empty", span: span)
@@ -62,25 +84,27 @@ final class SelectionController {
             // A synthesized ⌘C has to reach the app, not the popup.
             popup.close(animated: false)
             readTask = Task {
-                let copied = await SelectionReader.copySelection()
-                guard !Task.isCancelled else { return }
-                guard let text = copied else {
-                    RuntimeLog.record("selection.copy", .skipped, span: span)
-                    otherwise()
-                    return
+                await RuntimeLog.$operation.withValue(operation) {
+                    let copied = await SelectionReader.copySelection()
+                    guard !Task.isCancelled else { return }
+                    guard let text = copied else {
+                        RuntimeLog.record("selection.copy", .skipped, span: span)
+                        otherwise()
+                        return
+                    }
+                    RuntimeLog.record("selection.copy", span: span)
+                    let selection = TextSelection(text: text, bounds: nil)
+                    guard truncated(selection) != shown else { return }
+                    present(selection, operation: operation)
                 }
-                RuntimeLog.record("selection.copy", span: span)
-                let selection = TextSelection(text: text, bounds: nil)
-                guard truncated(selection) != shown else { return }
-                present(selection)
             }
         }
     }
 
-    private func present(_ raw: TextSelection) {
+    private func present(_ raw: TextSelection, operation: UUID) {
         let selection = truncated(raw)
         let anchor = Self.anchor(for: selection.bounds, pointer: NSEvent.mouseLocation)
-        popup.show(selection, near: anchor, toolID: popup.lastToolID) { [capabilities] in
+        popup.show(selection, near: anchor, toolID: popup.lastToolID, operation: operation) { [capabilities] in
             await capabilities.matchingSelectionTools(for: selection)
         } decide: { [decisions] matches in
             guard decisions.isEnabled(for: .selection) else { return nil }

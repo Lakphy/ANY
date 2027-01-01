@@ -53,7 +53,7 @@ struct GeneralSettingsView: View {
             Section {
                 Button("打开本地诊断日志") { NSWorkspace.shared.open(RuntimeLog.directory) }
             } footer: {
-                Text("记录运行结果、错误码和性能数据。日志仅保存在本机，按 UTC 日期轮转，最多保留最近 7 天、约 14 MiB。")
+                Text("记录运行结果、错误码和性能数据。日志仅保存在本机，按 UTC 日期轮转，最多保留最近 7 天、约 14 MiB。风扇后台服务日志由系统统一日志记录，可在终端运行：log show --predicate 'subsystem == \"com.lakphy.any.fan-control\"' --last 7d --info")
             }
         }
     }
@@ -78,7 +78,7 @@ struct AISettingsView: View {
                 TextField("决策接口地址", text: $decisions.endpoint, prompt: Text(CardDecisionService.defaultEndpoint))
                 ModelAPIKeyField(key: $decisions.apiKey)
                 TextField("模型", text: $decisions.model, prompt: Text(CardDecisionService.defaultModel))
-                ModelConnectionTest(canTest: decisions.configuration != nil, run: decisions.testConnection)
+                ModelConnectionTest(component: "ai.decision", canTest: decisions.configuration != nil, run: decisions.testConnection)
                     .id(decisions.configuration)
                 Toggle("用于搜索框", isOn: $decisions.searchEnabled)
                 Toggle("用于划词", isOn: $decisions.selectionEnabled)
@@ -104,7 +104,7 @@ private struct ModelConfigurationFields: View {
             TextField("Base URL", text: $ai.baseURL, prompt: Text(ai.api.defaultBaseURL))
             ModelAPIKeyField(key: $ai.apiKey)
             TextField("模型", text: $ai.model, prompt: Text("模型名称"))
-            ModelConnectionTest(canTest: ai.isConfigured, run: ai.testConnection)
+            ModelConnectionTest(component: "ai", canTest: ai.isConfigured, run: ai.testConnection)
                 .id(ai.configurationSignature)
         }
     }
@@ -159,6 +159,7 @@ private struct ModelAPIKeyField: View {
 }
 
 private struct ModelConnectionTest: View {
+    let component: String
     let canTest: Bool
     let run: () async throws -> String
 
@@ -206,11 +207,19 @@ private struct ModelConnectionTest: View {
 
     private func test() {
         testState = .testing
+        let span = RuntimeLog.Span()
         Task {
             do {
                 let reply = try await run()
+                RuntimeLog.record("settings.connectionTest", .ok, component: component, span: span)
                 testState = .succeeded(reply.isEmpty ? "已连接" : reply)
             } catch {
+                let statusCode: Int? = switch error {
+                case LanguageModelError.rejected(let status, _): status
+                case SystemOneClient.ServiceError.http(let status): status
+                default: nil
+                }
+                RuntimeLog.record("settings.connectionTest", .failed, component: component, span: span, error: error, code: statusCode)
                 testState = .failed((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
             }
         }

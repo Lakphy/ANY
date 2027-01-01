@@ -135,6 +135,14 @@ nonisolated enum TranslationService: String, CaseIterable, Identifiable, Codable
 
     var id: String { rawValue }
 
+    var logTag: StaticString {
+        switch self {
+        case .deepL: "deepL"
+        case .google: "google"
+        case .ai: "ai"
+        }
+    }
+
     var requiresAPIKey: Bool { self != .google }
 
     var name: String {

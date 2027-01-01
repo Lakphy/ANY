@@ -117,6 +117,7 @@ final class KeyboardCleaningSession: NSObject {
             guard blocker.isEnabled else { throw SystemControlError.unavailable("键盘拦截未启用。") }
         } catch {
             guard generation == startingGeneration else { return }
+            RuntimeLog.record("keyboardCleaning.start", .failed, component: "system", error: error)
             finish()
             host.showToast(error.localizedDescription, style: .failure)
             return
@@ -146,6 +147,8 @@ final class KeyboardCleaningSession: NSObject {
             if panelRecoveryDeadline == nil { panelRecoveryDeadline = now + .milliseconds(350) }
             if let panelRecoveryDeadline, now < panelRecoveryDeadline { return }
         }
+        let reason: StaticString = blocker.isEnabled ? "panelLost" : "blockerDisabled"
+        RuntimeLog.record("keyboardCleaning.abort", .failed, component: "system", tags: ["reason": reason])
         finish()
         host.showToast("键盘清理已中止，键盘已恢复。", style: .warning)
     }

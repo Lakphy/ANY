@@ -62,10 +62,21 @@ nonisolated struct WorldClockCatalog: Sendable {
     private let instantNames: [String: [ClockPlace]]
 
     init() {
+        let span = RuntimeLog.Span()
         let locale = Locale(identifier: "zh_Hans")
         let profiles = Self.loadProfiles()
-        let contents = Bundle.main.url(forResource: "world-clock-cities", withExtension: "tsv")
-            .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+        let contents: String
+        if let url = Bundle.main.url(forResource: "world-clock-cities", withExtension: "tsv") {
+            do {
+                contents = try String(contentsOf: url, encoding: .utf8)
+            } catch {
+                RuntimeLog.record("catalog.read", .failed, component: "world-clock", error: error, tags: ["file": "cities"])
+                contents = ""
+            }
+        } else {
+            RuntimeLog.record("catalog.read", .failed, component: "world-clock", tags: ["file": "cities", "reason": "missing"])
+            contents = ""
+        }
         cities = contents.split(separator: "\n").compactMap { line in
             guard !line.hasPrefix("#") else { return nil }
             let fields = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
@@ -121,6 +132,8 @@ nonisolated struct WorldClockCatalog: Sendable {
         }
         exactNames = index
         instantNames = instantIndex
+        RuntimeLog.record("catalog.load", component: "world-clock", span: span,
+                          metrics: ["cities": cities.count, "zones": zones.count])
     }
 
     /// Use offsets at the input instant so a city moves with its own daylight-saving rules.
@@ -216,8 +229,17 @@ nonisolated struct WorldClockCatalog: Sendable {
     }
 
     private static func loadProfiles() -> [String: CityProfile] {
-        guard let url = Bundle.main.url(forResource: "city-profiles", withExtension: "tsv"),
-              let text = try? String(contentsOf: url, encoding: .utf8) else { return [:] }
+        guard let url = Bundle.main.url(forResource: "city-profiles", withExtension: "tsv") else {
+            RuntimeLog.record("catalog.read", .failed, component: "world-clock", tags: ["file": "profiles", "reason": "missing"])
+            return [:]
+        }
+        let text: String
+        do {
+            text = try String(contentsOf: url, encoding: .utf8)
+        } catch {
+            RuntimeLog.record("catalog.read", .failed, component: "world-clock", error: error, tags: ["file": "profiles"])
+            return [:]
+        }
         var profiles: [String: CityProfile] = [:]
         for line in text.split(whereSeparator: \.isNewline) {
             guard !line.hasPrefix("#") else { continue }

@@ -93,11 +93,27 @@ final class CityWeatherService {
         self.load = load
     }
 
-    func cached(id: String) -> CityWeather? { cache[id] }
+    func cached(id: String) -> CityWeather? {
+        let hit = cache[id]
+        RuntimeLog.record("cache.access", component: "city.weather", metrics: [hit != nil ? "hit" : "miss": 1])
+        return hit
+    }
 
     func current(id: String, latitude: Double, longitude: Double) async -> CityWeather? {
         guard let url = Self.currentURL(latitude: latitude, longitude: longitude) else { return nil }
-        guard let body = try? await load(url), body.status == 200, let reading = CityWeather.decode(body.data) else {
+        let body: CityWeatherHTTP
+        do {
+            body = try await load(url)
+        } catch {
+            RuntimeLog.record("city.weather.fetch", .failed, component: "city", error: error)
+            return nil
+        }
+        guard body.status == 200 else {
+            RuntimeLog.record("city.weather.fetch", .failed, component: "city", code: body.status)
+            return nil
+        }
+        guard let reading = CityWeather.decode(body.data) else {
+            RuntimeLog.record("city.weather.decode", .failed, component: "city")
             return nil
         }
         cache[id] = reading

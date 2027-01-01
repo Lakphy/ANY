@@ -189,7 +189,16 @@ final class ExchangeRateService {
 
     private func refresh(_ source: RateSource, retry: Bool) async {
         let date = now()
-        if let table = tables[source], (-300..<source.interval).contains(date.timeIntervalSince(table.published)) { return }
+        let sourceTag: StaticString = source == .hourly ? "hourly" : "daily"
+        if let table = tables[source] {
+            if (-300..<source.interval).contains(date.timeIntervalSince(table.published)) {
+                RuntimeLog.record("cache.access", component: "currency.rates", metrics: ["hit": 1], tags: ["source": sourceTag])
+                return
+            }
+            RuntimeLog.record("cache.access", component: "currency.rates", metrics: ["stale": 1], tags: ["source": sourceTag])
+        } else {
+            RuntimeLog.record("cache.access", component: "currency.rates", metrics: ["miss": 1], tags: ["source": sourceTag])
+        }
         if let pending = inFlight[source] {
             await pending.value
             return
@@ -342,6 +351,7 @@ final class ExchangeRateService {
             let data = try await historyFetch(RateHistory.url("history/index.json"))
             catalog = try JSONDecoder().decode(HistoryCatalog.self, from: data)
         } catch {
+            RuntimeLog.record("currency.history.load", .failed, component: "currency", error: error, tags: ["stage": "catalog"])
             // Keep a window we already have and try again on the hourly cadence.
             if observations.contains(where: { isInWindow($0, now: now()) }) {
                 finishHistoryLoad(problem: .none, succeeded: true)
@@ -386,6 +396,11 @@ final class ExchangeRateService {
         let indexesMissing = !expectedDays.isEmpty && hoursByDay.isEmpty
         let samplesMissing = attempted > 0 && failed == attempted && !readable
         let problem: HistoryProblem = (indexesMissing || samplesMissing) ? .unreadable : .none
+        if problem != .none {
+            RuntimeLog.record("currency.history.load", .failed, component: "currency",
+                              metrics: ["attempted": attempted, "failed": failed],
+                              tags: ["stage": indexesMissing ? "dayIndex" : "samples"])
+        }
         finishHistoryLoad(problem: problem, succeeded: problem == .none)
     }
 

@@ -393,15 +393,24 @@ final class WeatherService {
             let lookup = WeatherQuery.geocodeName(for: name)
             switch await geocode(lookup) {
             case .unavailable:
+                RuntimeLog.record("weather.geocode", .failed, component: "weather",
+                                  tags: ["placeKind": "named", "reason": "unavailable"])
                 return .unavailable
             case .missing:
+                RuntimeLog.record("weather.geocode", .failed, component: "weather",
+                                  tags: ["placeKind": "named", "reason": "notFound"])
                 return .placeNotFound(lookup)
             case .place(let place):
                 let line = [place.name, place.country].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
                 located = (WeatherFix(latitude: place.latitude, longitude: place.longitude, name: place.name), line, true, false)
             }
         }
-        guard let report = await forecastReport(fix: located.0, temperature: temperature, wind: wind) else { return .unavailable }
+        guard let report = await forecastReport(fix: located.0, temperature: temperature, wind: wind) else {
+            let placeKind: StaticString = query.place == .here ? "here" : "named"
+            RuntimeLog.record("weather.forecast", .failed, component: "weather",
+                              tags: ["placeKind": placeKind, "reason": "unavailable"])
+            return .unavailable
+        }
         guard !Task.isCancelled else { return .unavailable }
         return .ready(WeatherSnapshot.make(
             report: report, query: query, placeLine: located.1, showsGeonames: located.2, unnamedHere: located.3

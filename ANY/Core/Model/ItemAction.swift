@@ -54,4 +54,15 @@ enum ActionOutcome {
     case push(LauncherPage)
     case pop
     case setQuery(String)
+
+    var logTag: StaticString {
+        switch self {
+        case .dismiss: "dismiss"
+        case .keepOpen: "keepOpen"
+        case .refresh: "refresh"
+        case .push: "push"
+        case .pop: "pop"
+        case .setQuery: "setQuery"
+        }
+    }
 }

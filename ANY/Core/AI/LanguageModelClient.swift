@@ -99,6 +99,8 @@ nonisolated enum LanguageModelClient {
         AsyncThrowingStream { continuation in
             let task = Task {
                 let span = RuntimeLog.Span()
+                var firstTokenMs: Int?
+                var responseBytes = 0
                 do {
                     let request = try makeRequest(configuration, system: system, messages: messages, maxTokens: maxTokens)
                     let (bytes, response) = try await URLSession.shared.bytes(for: request)
@@ -106,9 +108,11 @@ nonisolated enum LanguageModelClient {
                     guard (200..<300).contains(status) else {
                         var body = Data()
                         for try await byte in bytes { body.append(byte) }
+                        responseBytes = body.count
                         throw LanguageModelError.rejected(status: status, message: errorMessage(in: body))
                     }
                     for try await line in bytes.lines {
+                        responseBytes += line.utf8.count
                         guard line.hasPrefix("data:") else { continue }
                         let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
                         if payload == "[DONE]" { break }
@@ -119,16 +123,25 @@ nonisolated enum LanguageModelClient {
                             throw LanguageModelError.rejected(status: status, message: message)
                         }
                         if let delta = textDelta(in: event, api: configuration.api), !delta.isEmpty {
+                            if firstTokenMs == nil { firstTokenMs = span.elapsedMs }
                             continuation.yield(delta)
                         }
                     }
-                    RuntimeLog.record("ai.stream", Task.isCancelled ? .cancelled : .ok, span: span)
+                    var metrics: [String: Int] = ["responseBytes": responseBytes, "timedOut": 0]
+                    if let firstTokenMs { metrics["firstTokenMs"] = firstTokenMs }
+                    RuntimeLog.record("ai.stream", Task.isCancelled ? .cancelled : .ok,
+                                      component: configuration.api.rawValue, span: span, metrics: metrics)
                     continuation.finish()
                 } catch {
+                    let timedOut = (error as? URLError)?.code == .timedOut
+                    var metrics: [String: Int] = ["responseBytes": responseBytes, "timedOut": timedOut ? 1 : 0]
+                    if let firstTokenMs { metrics["firstTokenMs"] = firstTokenMs }
                     if case LanguageModelError.rejected(let status, _) = error {
-                        RuntimeLog.record("ai.stream", .failed, span: span, code: status)
+                        RuntimeLog.record("ai.stream", .failed, component: configuration.api.rawValue,
+                                          span: span, code: status, metrics: metrics)
                     } else {
-                        RuntimeLog.record("ai.stream", .failed, span: span, error: error)
+                        RuntimeLog.record("ai.stream", .failed, component: configuration.api.rawValue,
+                                          span: span, error: error, metrics: metrics)
                     }
                     continuation.finish(throwing: error)
                 }

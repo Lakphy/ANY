@@ -18,6 +18,16 @@ nonisolated enum ClipboardKind: String, Codable, Equatable, Sendable {
         case .color: "颜色"
         }
     }
+
+    var logTag: StaticString {
+        switch self {
+        case .text: "text"
+        case .image: "image"
+        case .file: "file"
+        case .link: "link"
+        case .color: "color"
+        }
+    }
 }
 
 /// Pasteboard type identifiers the detector understands. The reader copies AppKit's raw values,
@@ -238,9 +248,13 @@ nonisolated enum ClipboardPreview {
 /// RTF alongside a PNG or TIFF is a rendered preview (Word and PowerPoint), so the entry stays
 /// rich text and paste restores that text rather than the preview bitmap.
 nonisolated enum ClipboardDetector {
-    static func capture(from sample: ClipboardSample, ignoresSensitiveContent: Bool) -> ClipboardCapture? {
+    static func isSensitive(_ sample: ClipboardSample) -> Bool {
         let types = sample.items.reduce(into: sample.types) { $0.formUnion($1.types) }
-        if ignoresSensitiveContent && !types.isDisjoint(with: ClipboardTypes.ignored) {
+        return !types.isDisjoint(with: ClipboardTypes.ignored)
+    }
+
+    static func capture(from sample: ClipboardSample, ignoresSensitiveContent: Bool) -> ClipboardCapture? {
+        if ignoresSensitiveContent && isSensitive(sample) {
             return nil
         }
 

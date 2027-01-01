@@ -3,6 +3,7 @@ import SwiftUI
 struct CityOverviewCard: View {
     let overview: CityOverview
     let weather: CityWeatherService
+    var operationID: UUID? = RuntimeLog.operation
     private let request = CardRequest<Int, CityWeather>()
 
     var body: some View {
@@ -26,9 +27,21 @@ struct CityOverviewCard: View {
             .foregroundStyle(.secondary)
         }
         .onChange(of: request.retry, initial: true) { _, attempt in
-            request.load(for: attempt) { [overview, weather] in
-                guard let latitude = overview.latitude, let longitude = overview.longitude else { return nil }
-                return await weather.current(id: overview.geonamesID, latitude: latitude, longitude: longitude)
+            let op = operationID
+            request.load(for: attempt, operationID: op) { [overview, weather] in
+                let span = RuntimeLog.Span(id: op)
+                guard let latitude = overview.latitude, let longitude = overview.longitude else {
+                    RuntimeLog.record("card.load", .skipped, component: "city.weather", span: span,
+                                      metrics: ["cached": 0, "stale": 0, "retry": attempt],
+                                      tags: ["reason": "noCoordinates"])
+                    return nil
+                }
+                let reading = await weather.current(id: overview.geonamesID, latitude: latitude, longitude: longitude)
+                let outcome: RuntimeLog.Outcome = reading != nil ? .ok : (Task.isCancelled ? .cancelled : .failed)
+                RuntimeLog.record("card.load", outcome, component: "city.weather", span: span,
+                                  metrics: ["cached": 0, "stale": 0, "retry": attempt],
+                                  tags: ["result": reading != nil ? "ready" : (Task.isCancelled ? "cancelled" : "failed")])
+                return reading
             }
         }
         .id(ObjectIdentifier(request))

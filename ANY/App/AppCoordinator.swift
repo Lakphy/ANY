@@ -4,20 +4,23 @@ enum LauncherHotKeyAction: Equatable {
     /// Screen selection is in progress; leave the screen alone.
     case ignore
     case hide
+    /// A required permission is missing; show the permission onboarding instead.
+    case onboard
     case present
 }
 
 enum LauncherHotKeyPolicy {
-    static func action(hotKeySuppressed: Bool, launcherVisible: Bool) -> LauncherHotKeyAction {
+    static func action(hotKeySuppressed: Bool, launcherVisible: Bool, permissionsReady: Bool) -> LauncherHotKeyAction {
         if hotKeySuppressed { return .ignore }
-        return launcherVisible ? .hide : .present
+        if launcherVisible { return .hide }
+        return permissionsReady ? .present : .onboard
     }
 }
 
 /// Owns the app's long-lived services and wires them together.
 final class AppCoordinator {
     let settings = AppSettings()
-    let services = ServiceContainer()
+    let services: ServiceContainer
     let registry: ExtensionRegistry
 
     private let usage = UsageStore()
@@ -26,44 +29,49 @@ final class AppCoordinator {
     private lazy var launcher = makeLauncher()
     private lazy var settingsPage = SettingsDataSource(settings: settings, registry: registry)
     private lazy var selection = SelectionController(settings: settings, capabilities: services.capabilities, decisions: services.cardDecisions, host: self)
+    private lazy var permissions = PermissionGate(probe: SystemPermissionProbe())
+    private lazy var onboarding = makeOnboarding()
 
     private static let launcherHotKeyID = "launcher.toggle"
 
     init() {
+        let launchID = ANYMain.launchSpan.id
+        let initSpan = RuntimeLog.Span(id: launchID)
+        let keychainSpan = RuntimeLog.Span(id: launchID)
+        let services = ServiceContainer()
+        RuntimeLog.record("app.startup.keychain", span: keychainSpan)
+        self.services = services
         self.registry = ExtensionRegistry(services: services)
+        let registerSpan = RuntimeLog.Span(id: launchID)
         BuiltinExtensions.all(services: services).forEach(registry.register)
+        RuntimeLog.record("app.startup.registerExtensions", span: registerSpan, metrics: ["count": registry.extensions.count])
+        RuntimeLog.record("app.startup.coordinatorInit", span: initSpan)
     }
 
     private var health: RuntimeHealth?
 
     func start() {
-        let span = RuntimeLog.Span()
+        let launchID = ANYMain.launchSpan.id
+        let span = RuntimeLog.Span(id: launchID)
         RuntimeLog.record("app.start", .started, span: span)
         health = RuntimeHealth()
+        let activateSpan = RuntimeLog.Span(id: launchID)
         registry.activateEnabled(host: self)
+        RuntimeLog.record("app.startup.activateExtensions", span: activateSpan, metrics: ["count": registry.enabledExtensions.count])
+        let hotKeySpan = RuntimeLog.Span(id: launchID)
         registerLauncherHotKey()
+        RuntimeLog.record("app.startup.hotKeyRegistered", span: hotKeySpan)
+        DispatchQueue.main.async {
+            RuntimeLog.record("app.startup.hotKeyReady", span: ANYMain.launchSpan)
+        }
+        // Nothing is requested at launch. The onboarding lists what's missing and the user grants
+        // each permission from there.
+        if !permissions.hasCompletedOnboarding { presentPermissionOnboarding(reason: "first-launch") }
         Task {
-            let system = registry.isEnabled("system")
-            let fans = registry.isEnabled("fan-control")
-            let clipboard = registry.isEnabled("clipboard")
-            var missingAutomation = false
-            if system {
-                for id in Permissions.targets {
-                    do { try await Permissions.startTarget(id) }
-                    catch { RuntimeLog.record("permissions.startTarget", .failed, component: id, error: error) }
-                    let status = await Task.detached(operation: { Permissions.automation(id) }).value
-                    if status != noErr {
-                        missingAutomation = true
-                        RuntimeLog.record("permissions.automation", .failed, component: id, code: Int(status))
-                    }
-                }
-            }
-            if missingAutomation || !Permissions.accessibilityGranted
-                || (fans && Permissions.fan.status != .enabled)
-                || (clipboard && NSPasteboard.general.accessBehavior != .alwaysAllow) {
-                openSettings(pageID: "permissions")
-                await Permissions.beginInitialSetup(fans: fans, system: system, clipboard: clipboard)
-            }
+            await permissions.refresh()
+            let missing = permissions.required.filter { permissions.state(of: $0) != .granted }
+            RuntimeLog.record("permissions.check", missing.isEmpty ? .ok : .failed, metrics: ["missing": missing.count])
+            if permissions.needsOnboarding && !onboarding.isVisible { presentPermissionOnboarding(reason: "missing") }
         }
         RuntimeLog.record("app.services.ready", span: span)
         settings.onHotKeyChange = { [weak self] in self?.registerLauncherHotKey() }
@@ -79,6 +87,10 @@ final class AppCoordinator {
 
     @discardableResult
     func handleURL(_ url: URL) -> Bool {
+        guard requirePermissions(reason: "url") else {
+            RuntimeLog.record("url.route", .skipped, component: "permissions")
+            return false
+        }
         let handled = services.capabilities.route(url: url, host: self)
         RuntimeLog.record("url.route", handled ? .ok : .skipped)
         return handled
@@ -96,18 +108,53 @@ final class AppCoordinator {
     /// Closes an open launcher; otherwise text selected in the frontmost app gets the selection
     /// popup, and anything else opens the launcher. Leave screen selection sessions uninterrupted.
     private func handleHotKey() {
-        let span = RuntimeLog.Span()
-        switch LauncherHotKeyPolicy.action(hotKeySuppressed: suppressesLauncherHotKey, launcherVisible: launcher.isVisible) {
+        let operation = UUID()
+        let span = RuntimeLog.Span(id: operation)
+        let action = LauncherHotKeyPolicy.action(
+            hotKeySuppressed: suppressesLauncherHotKey,
+            launcherVisible: launcher.isVisible,
+            permissionsReady: suppressesLauncherHotKey || permissions.checkReady()
+        )
+        switch action {
         case .ignore:
             return
         case .hide:
             launcher.hide()
+        case .onboard:
+            presentPermissionOnboarding(reason: "hotkey")
         case .present:
-            selection.handleHotKey { [weak self] in
-                self?.launcher.show()
+            selection.handleHotKey(operation: operation, needsAccess: { [weak self] in
+                self?.permissions.noteMissing(.accessibility)
+                self?.presentPermissionOnboarding(reason: "selection")
+            }, otherwise: { [weak self] in
+                self?.launcher.show(operation: operation)
                 RuntimeLog.record("hotkey.launcher.presented", span: span)
-            }
+            })
         }
+    }
+
+    /// True when ANY is ready to use; otherwise shows the permission onboarding.
+    private func requirePermissions(reason: String) -> Bool {
+        guard permissions.checkReady() else {
+            presentPermissionOnboarding(reason: reason)
+            return false
+        }
+        return true
+    }
+
+    private func presentPermissionOnboarding(reason: String) {
+        RuntimeLog.record("permissions.onboarding.presented", component: reason)
+        launcher.hide(animated: false)
+        onboarding.show()
+    }
+
+    private func makeOnboarding() -> PermissionOnboardingWindowController {
+        let controller = PermissionOnboardingWindowController(gate: permissions) { [settings] in settings.hotKey.hotKey.displayText }
+        controller.onFinish = { [weak self] in
+            RuntimeLog.record("permissions.onboarding.completed")
+            self?.launcher.show()
+        }
+        return controller
     }
 
     private func captureText() {
@@ -143,8 +190,8 @@ final class AppCoordinator {
                 }
             } catch ScreenTextCapture.CaptureError.permission {
                 RuntimeLog.record("ocr.permission", .failed)
-                launcher.show(rootQuery: originalQuery)
-                openScreenRecordingPermission()
+                permissions.noteMissing(.screenRecording)
+                presentPermissionOnboarding(reason: "screen-recording")
                 return
             } catch {
                 RuntimeLog.record("ocr.captureOrRecognize", .failed, error: error)
@@ -152,11 +199,6 @@ final class AppCoordinator {
             }
             launcher.show(rootQuery: query)
         }
-    }
-
-    private func openScreenRecordingPermission() {
-        openSettings(pageID: "permissions")
-        showToast("请在「屏幕录制」一项中允许 ANY。", style: .info)
     }
 
     private func makeLauncher() -> LauncherWindowController {
@@ -178,6 +220,7 @@ final class AppCoordinator {
 
 extension AppCoordinator: ExtensionHost {
     func showLauncher() {
+        guard requirePermissions(reason: "launcher") else { return }
         launcher.show()
     }
 
@@ -196,18 +239,22 @@ extension AppCoordinator: ExtensionHost {
     }
 
     func open(_ page: LauncherPage) {
-        launcher.open(page)
+        guard requirePermissions(reason: "page") else { return }
+        launcher.open(page, operation: RuntimeLog.operation)
     }
 
     func open(_ source: any ListDataSource, selecting itemID: String?) {
-        launcher.open(source, selecting: itemID)
+        guard requirePermissions(reason: "page") else { return }
+        launcher.open(source, selecting: itemID, operation: RuntimeLog.operation)
     }
 
     func openSettings(pageID: String?) {
+        guard requirePermissions(reason: "settings") else { return }
         launcher.open(settingsPage, selecting: pageID)
     }
 
     func invoke(commandID: String, argument: String?) {
+        guard requirePermissions(reason: "command") else { return }
         guard let registered = services.capabilities.command(qualifiedID: commandID) else { return }
 
         let descriptor = registered.descriptor

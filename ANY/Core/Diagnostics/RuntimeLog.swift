@@ -17,6 +17,7 @@ nonisolated final class RuntimeLog: Sendable {
         let domain: String?
         let code: Int?
         let metrics: [String: Int]?
+        let tags: [String: String]?
     }
 
     static var directory: URL {
@@ -57,7 +58,7 @@ nonisolated final class RuntimeLog: Sendable {
     private let retryDelay: Duration
     private static let fallback = Logger(subsystem: "com.lakphy.any", category: "diagnostics")
 
-    init(capacity: Int = 256, retryDelay: Duration = .seconds(30), write: @escaping @Sendable ([Event]) throws -> Void) {
+    init(capacity: Int = 2048, retryDelay: Duration = .seconds(30), write: @escaping @Sendable ([Event]) throws -> Void) {
         self.capacity = capacity
         self.write = write
         self.retryDelay = retryDelay
@@ -67,24 +68,46 @@ nonisolated final class RuntimeLog: Sendable {
     @TaskLocal static var operation: UUID?
 
     struct Span: Sendable {
-        let id = RuntimeLog.operation ?? UUID()
+        let id: UUID
         let start = ContinuousClock.now
+
+        init(id: UUID? = nil) {
+            self.id = id ?? RuntimeLog.operation ?? UUID()
+        }
+
         var elapsedMs: Int {
             let parts = start.duration(to: .now).components
             return Int(parts.seconds * 1000 + parts.attoseconds / 1_000_000_000_000_000)
         }
     }
 
-    // Names must be literals. Components are registered provider/extension IDs or fixed enum values.
-    // Never pass user content, URLs, paths, error descriptions, or server messages here.
+    /// Quantizes text length into coarse upper-bound buckets so raw text length isn't exposed verbatim.
+    static func lengthBucket(for text: String) -> Int {
+        switch text.count {
+        case 0: 0
+        case 1...3: 3
+        case 4...10: 10
+        case 11...30: 30
+        case 31...100: 100
+        case 101...500: 500
+        default: 1000
+        }
+    }
+
+    // Names and tag values must be compile-time StaticString literals. Components are registered
+    // provider/extension IDs or fixed enum values. Never pass user content, URLs, paths,
+    // error descriptions, or server messages here.
     static func record(_ name: StaticString, _ outcome: Outcome = .ok, component: String? = nil,
-                       span: Span? = nil, error: Error? = nil, code: Int? = nil, metrics: [String: Int]? = nil) {
+                       span: Span? = nil, operation: UUID? = nil, error: Error? = nil, code: Int? = nil,
+                       metrics: [String: Int]? = nil, tags: [String: StaticString]? = nil) {
         guard let destination else { return }
-        destination.submit(makeEvent(name, outcome, component: component, span: span, error: error, code: code, metrics: metrics))
+        destination.submit(makeEvent(name, outcome, component: component, span: span, operation: operation,
+                                     error: error, code: code, metrics: metrics, tags: tags))
     }
 
     static func makeEvent(_ name: StaticString, _ outcome: Outcome, component: String? = nil,
-                          span: Span? = nil, error: Error? = nil, code: Int? = nil, metrics: [String: Int]? = nil) -> Event {
+                          span: Span? = nil, operation: UUID? = nil, error: Error? = nil, code: Int? = nil,
+                          metrics: [String: Int]? = nil, tags: [String: StaticString]? = nil) -> Event {
         let ns = error as NSError?
         let domain = ns.map { value in
             switch value.domain {
@@ -93,9 +116,10 @@ nonisolated final class RuntimeLog: Sendable {
             }
         }
         let cancelled = error is CancellationError || (ns?.domain == NSURLErrorDomain && ns?.code == NSURLErrorCancelled)
+        let resolvedTags = tags.map { Dictionary(uniqueKeysWithValues: $0.map { ($0.key, $0.value.description) }) }
         return Event(time: .now, event: name.description, outcome: cancelled ? .cancelled : outcome,
-                     component: component, operation: span?.id ?? operation, elapsedMs: span?.elapsedMs,
-                     domain: domain, code: code ?? ns?.code, metrics: metrics)
+                     component: component, operation: span?.id ?? operation ?? Self.operation, elapsedMs: span?.elapsedMs,
+                     domain: domain, code: code ?? ns?.code, metrics: metrics, tags: resolvedTags)
     }
 
     func submit(_ event: Event) {

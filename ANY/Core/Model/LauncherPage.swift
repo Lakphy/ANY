@@ -57,6 +57,16 @@ enum LauncherPage {
         case .form, .detail, .custom: false
         }
     }
+
+    func logKind(isRoot: Bool) -> StaticString {
+        switch self {
+        case .list: isRoot ? "root" : "list"
+        case .grid: "grid"
+        case .form: "form"
+        case .detail: "detail"
+        case .custom: "custom"
+        }
+    }
 }
 
 /// One emission from a list or grid data source; allows fast local results to render immediately

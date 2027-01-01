@@ -5,27 +5,6 @@ import ServiceManagement
 import SwiftUI
 
 enum Permissions {
-    // Set before opening system UI so a declined grant is retried from Settings.
-    static func beginInitialSetup(fans: Bool, system: Bool, clipboard: Bool) async {
-        let defaults = UserDefaults.standard
-        let key = "permissions.didBeginSetup.v1"
-        guard !defaults.bool(forKey: key) else { return }
-        defaults.set(true, forKey: key)
-        if fans && fan.status == .notRegistered {
-            do { try fan.register() }
-            catch { RuntimeLog.record("permissions.fan.register", .failed, error: error) }
-        }
-        for id in targets where system {
-            if await Task.detached(operation: { automation(id) }).value != noErr {
-                do { try await requestAutomation(id) }
-                catch { RuntimeLog.record("permissions.request", .failed, component: id, error: error) }
-            }
-        }
-        if clipboard && NSPasteboard.general.accessBehavior == .default { _ = NSPasteboard.general.string(forType: .string) }
-        if !accessibilityGranted { _ = promptForAccessibility() }
-        if fans && fan.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
-    }
-
     static var accessibilityGranted: Bool {
         if AXIsProcessTrusted() { return true }
         // A running process can still see the old trust flag. Check a live AX operation

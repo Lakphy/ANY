@@ -9,13 +9,24 @@ final class ClipboardHistory {
 
     static let blobDirectoryName = "blobs"
 
+    struct PollSummary: Equatable {
+        var polls = 0
+        var recorded = 0
+        var pausedForPermission = 0
+        var skippedSensitive = 0
+        var blobFailures = 0
+    }
+
     @ObservationIgnored private let fileURL: URL
     @ObservationIgnored private let preferences: ClipboardPreferences
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var lastChangeCount: Int?
     @ObservationIgnored private var blockedChangeCount: Int?
+    @ObservationIgnored private var pollSummary = PollSummary()
+    @ObservationIgnored private var lastSummaryAt = ContinuousClock.now
 
     private static let pollInterval = Duration.milliseconds(500)
+    private static let summaryInterval = Duration.seconds(60)
 
     init(fileURL: URL, preferences: ClipboardPreferences) {
         self.fileURL = fileURL
@@ -27,12 +38,16 @@ final class ClipboardHistory {
     func startMonitoring() {
         guard pollTask == nil else { return }
         lastChangeCount = NSPasteboard.general.changeCount
+        lastSummaryAt = ContinuousClock.now
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.pollInterval)
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, let self else { return }
                 let pasteboard = NSPasteboard.general
-                self?.captureChange(from: pasteboard, access: pasteboard.accessBehavior)
+                self.captureChange(from: pasteboard, access: pasteboard.accessBehavior)
+                if self.lastSummaryAt.duration(to: .now) >= Self.summaryInterval {
+                    self.flushPollSummary()
+                }
             }
         }
     }
@@ -40,6 +55,22 @@ final class ClipboardHistory {
     func stopMonitoring() {
         pollTask?.cancel()
         pollTask = nil
+        flushPollSummary()
+    }
+
+    func flushPollSummary() {
+        let summary = pollSummary
+        lastSummaryAt = ContinuousClock.now
+        guard summary.polls > 0 || summary.recorded > 0 || summary.pausedForPermission > 0
+                || summary.skippedSensitive > 0 || summary.blobFailures > 0 else { return }
+        pollSummary = PollSummary()
+        RuntimeLog.record("clipboard.poll.summary", .sample, component: "clipboard", metrics: [
+            "polls": summary.polls,
+            "recorded": summary.recorded,
+            "pausedForPermission": summary.pausedForPermission,
+            "skippedSensitive": summary.skippedSensitive,
+            "blobFailures": summary.blobFailures,
+        ])
     }
 
     /// Inserts `capture` at the front. The same contents, copied again, replace the older row
@@ -104,6 +135,7 @@ final class ClipboardHistory {
     }
 
     func captureChange(from pasteboard: NSPasteboard, access: NSPasteboard.AccessBehavior) {
+        pollSummary.polls += 1
         let count = pasteboard.changeCount
         guard !Pasteboard.isBorrowed, count != lastChangeCount else { return }
         if pasteboard.name == .general, count == Pasteboard.restoredChangeCount || count == Pasteboard.ownChangeCount {
@@ -114,12 +146,19 @@ final class ClipboardHistory {
         // can read the current item even if the user hasn't copied anything else yet.
         guard access != .ask, access != .alwaysDeny else {
             blockedChangeCount = count
+            pollSummary.pausedForPermission += 1
             return
         }
         let sample = ClipboardPasteboardReader.sample(from: pasteboard)
+        if preferences.ignoresSensitiveContent && ClipboardDetector.isSensitive(sample) {
+            lastChangeCount = count
+            pollSummary.skippedSensitive += 1
+            return
+        }
         let capture = ClipboardDetector.capture(from: sample, ignoresSensitiveContent: preferences.ignoresSensitiveContent)
         if capture == nil, access == .default, [.alwaysDeny, .ask].contains(pasteboard.accessBehavior) {
             blockedChangeCount = count
+            pollSummary.pausedForPermission += 1
             return
         }
         lastChangeCount = count
@@ -127,7 +166,9 @@ final class ClipboardHistory {
         // The foreground app may have changed while we waited for permission.
         let sourceApp = blockedChangeCount == count ? nil : NSWorkspace.shared.frontmostApplication?.localizedName
         blockedChangeCount = nil
-        guard let id = record(capture, sourceApp: sourceApp), capture.kind == .image else { return }
+        guard let id = record(capture, sourceApp: sourceApp) else { return }
+        pollSummary.recorded += 1
+        guard capture.kind == .image else { return }
         let png = capture.pngData
         let tiff = capture.tiffData
         Task { [weak self] in
@@ -179,6 +220,7 @@ final class ClipboardHistory {
             try data.write(to: blobsDirectory.appending(path: name), options: [.atomic, .completeFileProtection])
             return name
         } catch {
+            pollSummary.blobFailures += 1
             RuntimeLog.record("clipboard.blob.write", .failed, error: error)
             return nil
         }

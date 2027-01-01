@@ -6,6 +6,26 @@ struct FlightHTTP: Equatable {
 }
 
 struct FlightSnapshot: Equatable {
+    enum LoadStatus: Equatable {
+        case ready
+        case notFound
+        case ambiguousAirline
+        case unknownAirline
+        case unavailable
+        case cancelled
+
+        var logTag: StaticString {
+            switch self {
+            case .ready: "ready"
+            case .notFound: "notFound"
+            case .ambiguousAirline: "ambiguousAirline"
+            case .unknownAirline: "unknownAirline"
+            case .unavailable: "unavailable"
+            case .cancelled: "cancelled"
+            }
+        }
+    }
+
     var code: String
     var callsign: String?
     var airlineName: String?
@@ -17,6 +37,7 @@ struct FlightSnapshot: Equatable {
     var missingLines: [String]
     var answerText: String
     var canRetry: Bool
+    var loadStatus: LoadStatus = .ready
 
     static let adsb = URL(string: "https://www.adsb.lol/")!
     static let openFlights = URL(string: "https://openflights.org/data.html")!
@@ -38,21 +59,23 @@ final class FlightService {
 
     func lookup(_ query: FlightQuery) async -> FlightSnapshot {
         if AirlineCodes.isAmbiguous(query.airline) {
+            RuntimeLog.record("flight.lookup", .failed, component: "flight", tags: ["reason": "ambiguousAirline"])
             return make(query, callsign: nil, airlineName: nil,
                         stateTitle: "\(query.airline) 对应多家呼号，免费数据源无法确定查哪一个",
-                        canRetry: false)
+                        canRetry: false, loadStatus: .ambiguousAirline)
         }
         guard let airline = AirlineCodes.airline(for: query.airline) else {
+            RuntimeLog.record("flight.lookup", .failed, component: "flight", tags: ["reason": "unknownAirline"])
             return make(query, callsign: nil, airlineName: nil,
                         stateTitle: "不认识航空公司代码 \(query.airline)，无法向免费数据源查询",
-                        canRetry: false)
+                        canRetry: false, loadStatus: .unknownAirline)
         }
         let callsigns = query.callsigns(icao: airline.icao)
         let route = await first(callsigns) { await self.loadRoute($0) }
         let live = await first(callsigns) { await self.loadLive($0) }
         guard !Task.isCancelled else {
             return make(query, callsign: callsigns.first, airlineName: airline.name,
-                        stateTitle: "暂时无法查询这趟航班", canRetry: true)
+                        stateTitle: "暂时无法查询这趟航班", canRetry: true, loadStatus: .cancelled)
         }
 
         let callsign = live.callsign ?? route.callsign ?? callsigns.first
@@ -82,23 +105,29 @@ final class FlightService {
         }
 
         let stateTitle: String
+        let loadStatus: FlightSnapshot.LoadStatus
         if failed {
             stateTitle = "暂时无法查询这趟航班"
+            loadStatus = .unavailable
+            RuntimeLog.record("flight.lookup", .failed, component: "flight", tags: ["reason": "unavailable"])
         } else if !foundSomething {
             stateTitle = "没有找到这趟航班"
+            loadStatus = .notFound
+            RuntimeLog.record("flight.lookup", .failed, component: "flight", tags: ["reason": "notFound"])
         } else {
             stateTitle = routeLine ?? liveLine ?? "已找到"
+            loadStatus = .ready
         }
 
         return make(query, callsign: callsign, airlineName: airline.name, stateTitle: stateTitle,
                     routeLine: routeLine, routeNote: routeNote, liveLine: liveLine,
-                    mapURL: mapURL, canRetry: true)
+                    mapURL: mapURL, canRetry: true, loadStatus: loadStatus)
     }
 
     private func make(
         _ query: FlightQuery, callsign: String?, airlineName: String?, stateTitle: String,
         routeLine: String? = nil, routeNote: String? = nil, liveLine: String? = nil,
-        mapURL: URL? = nil, canRetry: Bool
+        mapURL: URL? = nil, canRetry: Bool, loadStatus: FlightSnapshot.LoadStatus = .ready
     ) -> FlightSnapshot {
         var gaps = FlightSnapshot.fieldGaps
         if let day = query.day {
@@ -111,7 +140,8 @@ final class FlightService {
         return FlightSnapshot(
             code: query.code, callsign: callsign, airlineName: airlineName, stateTitle: stateTitle,
             routeLine: routeLine, routeNote: routeNote, liveLine: liveLine, mapURL: mapURL,
-            missingLines: gaps, answerText: unique.joined(separator: "\n"), canRetry: canRetry
+            missingLines: gaps, answerText: unique.joined(separator: "\n"), canRetry: canRetry,
+            loadStatus: loadStatus
         )
     }
 

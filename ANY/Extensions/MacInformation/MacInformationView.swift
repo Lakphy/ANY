@@ -61,6 +61,7 @@ struct MacInformationView: View {
         }
         .onChange(of: category == .network && Permissions.location.isGranted) { revision += 1 }
         .task(id: revision) {
+            let span = RuntimeLog.Span()
             loading = true
             error = nil
             do {
@@ -68,9 +69,15 @@ struct MacInformationView: View {
                 try Task.checkCancellation()
                 cards = result
                 updated = Date()
-                if cards.isEmpty { error = "系统未报告此分类的详细信息。" }
+                if cards.isEmpty {
+                    error = "系统未报告此分类的详细信息。"
+                    RuntimeLog.record("macInfo.load", .failed, component: category.rawValue, span: span, tags: ["reason": "empty"])
+                } else {
+                    RuntimeLog.record("macInfo.load", .ok, component: category.rawValue, span: span, metrics: ["cards": cards.count])
+                }
             } catch {
                 guard !Task.isCancelled else { return }
+                RuntimeLog.record("macInfo.load", .failed, component: category.rawValue, span: span, error: error)
                 self.error = "未能读取系统报告，请点击刷新重试。"
             }
             loading = false

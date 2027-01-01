@@ -20,6 +20,15 @@ struct ResultItem: Identifiable {
         /// `SearchEngine.strongInstantScore` give way to a strong title match.
         case instant(score: Double)
         case fallback
+
+        var logTag: StaticString {
+            switch self {
+            case .application: "application"
+            case .command: "command"
+            case .instant: "instant"
+            case .fallback: "fallback"
+            }
+        }
     }
 
     var id: String
@@ -100,7 +109,11 @@ final class CardRequest<Key: Equatable, Value> {
     @ObservationIgnored private var task: Task<Void, Never>?
 
     @discardableResult
-    func load(for key: Key, operation: @escaping @MainActor () async -> Value?) -> Task<Void, Never>? {
+    func load(
+        for key: Key,
+        operationID: UUID? = RuntimeLog.operation,
+        operation: @escaping @MainActor () async -> Value?
+    ) -> Task<Void, Never>? {
         guard key != self.key else { return task }
         task?.cancel()
         self.key = key
@@ -108,12 +121,14 @@ final class CardRequest<Key: Equatable, Value> {
         isLoading = true
         copied = false
         task = Task { [weak self] in
-            guard !Task.isCancelled else { return }
-            let result = await operation()
-            guard let self, !Task.isCancelled else { return }
-            self.value = result
-            self.isLoading = false
-            self.task = nil
+            await RuntimeLog.$operation.withValue(operationID) {
+                guard !Task.isCancelled else { return }
+                let result = await operation()
+                guard let self, !Task.isCancelled else { return }
+                self.value = result
+                self.isLoading = false
+                self.task = nil
+            }
         }
         return task
     }

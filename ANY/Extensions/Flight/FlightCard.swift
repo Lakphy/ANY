@@ -3,6 +3,7 @@ import SwiftUI
 struct FlightCard: View {
     let query: FlightQuery
     let service: FlightService
+    var operationID: UUID? = RuntimeLog.operation
     private let request = CardRequest<Int, FlightSnapshot>()
 
     var body: some View {
@@ -21,8 +22,24 @@ struct FlightCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onChange(of: request.retry, initial: true) { _, attempt in
-            request.load(for: attempt) { [service, query] in
-                await service.lookup(query)
+            let op = operationID
+            request.load(for: attempt, operationID: op) { [service, query] in
+                let span = RuntimeLog.Span(id: op)
+                let snapshot = await service.lookup(query)
+                let logOutcome: RuntimeLog.Outcome = switch snapshot.loadStatus {
+                case .ready: .ok
+                case .cancelled: .cancelled
+                case .notFound, .ambiguousAirline, .unknownAirline, .unavailable: .failed
+                }
+                RuntimeLog.record(
+                    "card.load",
+                    logOutcome,
+                    component: "flight",
+                    span: span,
+                    metrics: ["cached": 0, "stale": 0, "retry": attempt],
+                    tags: ["result": snapshot.loadStatus.logTag]
+                )
+                return snapshot
             }
         }
         .id(ObjectIdentifier(request))

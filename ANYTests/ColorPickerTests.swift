@@ -101,10 +101,10 @@ struct ColorPickerTests {
 struct LauncherHotKeyPolicyTests {
     @Test("A suppressed hotkey does not hide or present, whether or not the launcher is visible")
     func suppressedHotKeyDoesNothing() {
-        #expect(LauncherHotKeyPolicy.action(hotKeySuppressed: true, launcherVisible: false) == .ignore)
-        #expect(LauncherHotKeyPolicy.action(hotKeySuppressed: true, launcherVisible: true) == .ignore)
-        #expect(LauncherHotKeyPolicy.action(hotKeySuppressed: false, launcherVisible: true) == .hide)
-        #expect(LauncherHotKeyPolicy.action(hotKeySuppressed: false, launcherVisible: false) == .present)
+        #expect(LauncherHotKeyPolicy.action(hotKeySuppressed: true, launcherVisible: false, permissionsReady: true) == .ignore)
+        #expect(LauncherHotKeyPolicy.action(hotKeySuppressed: true, launcherVisible: true, permissionsReady: true) == .ignore)
+        #expect(LauncherHotKeyPolicy.action(hotKeySuppressed: false, launcherVisible: true, permissionsReady: true) == .hide)
+        #expect(LauncherHotKeyPolicy.action(hotKeySuppressed: false, launcherVisible: false, permissionsReady: true) == .present)
     }
 }
 

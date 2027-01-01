@@ -310,24 +310,43 @@ final class TranslateExtension: ANYExtension {
         guard preferences.availableServices.contains(service) else { return nil }
         let apiKey = preferences.apiKey(for: service)
         let key = cacheKey(service, source, target, text, correcting: correcting)
-        if let cached = cache[key] { return .success(cached) }
+        if let cached = cache[key] {
+            RuntimeLog.record("cache.access", component: "translate.memory", metrics: ["hit": 1], tags: ["service": service.logTag])
+            RuntimeLog.record("card.load", .ok, component: "translate",
+                              metrics: ["cached": 1, "stale": 0],
+                              tags: ["service": service.logTag, "result": "ready"])
+            return .success(cached)
+        }
+        RuntimeLog.record("cache.access", component: "translate.memory", metrics: ["miss": 1], tags: ["service": service.logTag])
         let span = RuntimeLog.Span()
         do {
             let translation = try await correctedTranslation(
                 text, from: source, to: target, service: service, apiKey: apiKey, correcting: correcting
             )
             RuntimeLog.record("translate.request", component: service.rawValue, span: span)
+            RuntimeLog.record("card.load", .ok, component: "translate", span: span,
+                              metrics: ["cached": 0, "stale": 0],
+                              tags: ["service": service.logTag, "result": "ready"])
             cache[key] = translation
             return .success(translation)
         } catch {
             if Task.isCancelled || (error as? URLError)?.code == .cancelled {
                 RuntimeLog.record("translate.request", .cancelled, component: service.rawValue, span: span)
+                RuntimeLog.record("card.load", .cancelled, component: "translate", span: span,
+                                  metrics: ["cached": 0, "stale": 0],
+                                  tags: ["service": service.logTag, "result": "cancelled"])
                 return nil
             }
             if case TranslationError.rejected(_, let status, _, _) = error {
                 RuntimeLog.record("translate.request", .failed, component: service.rawValue, span: span, code: status)
+                RuntimeLog.record("card.load", .failed, component: "translate", span: span, code: status,
+                                  metrics: ["cached": 0, "stale": 0],
+                                  tags: ["service": service.logTag, "result": "failed"])
             } else {
                 RuntimeLog.record("translate.request", .failed, component: service.rawValue, span: span, error: error)
+                RuntimeLog.record("card.load", .failed, component: "translate", span: span, error: error,
+                                  metrics: ["cached": 0, "stale": 0],
+                                  tags: ["service": service.logTag, "result": "failed"])
             }
             return .failure(error)
         }
@@ -886,10 +905,17 @@ private struct ConnectionTestRow: View {
 
     private func test() {
         state = .testing
+        let span = RuntimeLog.Span()
         Task {
             do {
                 state = .succeeded(try await ext.test(service).text)
+                RuntimeLog.record("settings.connectionTest", .ok, component: "translate.\(service.rawValue)", span: span)
             } catch {
+                if case TranslationError.rejected(_, let status, _, _) = error {
+                    RuntimeLog.record("settings.connectionTest", .failed, component: "translate.\(service.rawValue)", span: span, code: status)
+                } else {
+                    RuntimeLog.record("settings.connectionTest", .failed, component: "translate.\(service.rawValue)", span: span, error: error)
+                }
                 state = .failed((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
             }
         }

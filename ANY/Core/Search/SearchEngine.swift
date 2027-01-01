@@ -135,8 +135,8 @@ final class SearchEngine: ListDataSource {
         for entry in capabilities.searchProviders where entry.provider.mode == .fast {
             guard entry.provider.canHandle?(query) ?? true else { continue }
             let span = RuntimeLog.Span()
-            defer { Self.logSlowProvider(entry.qualifiedID, span) }
             let items = await entry.provider.items(query)
+            Self.logProvider(entry.qualifiedID, span, items: items.count)
             fastCandidates.append(contentsOf: items.map { namespacing($0, with: entry.extensionID) })
         }
 
@@ -144,18 +144,20 @@ final class SearchEngine: ListDataSource {
         for entry in capabilities.instantProviders where entry.provider.mode == .fast {
             guard entry.provider.canHandle?(query) ?? true else { continue }
             let span = RuntimeLog.Span()
-            defer { Self.logSlowProvider(entry.qualifiedID, span) }
+            var count = 0
             for await items in entry.provider.stream(query) {
+                count = items.count
                 fastCandidates.append(contentsOf: items.map { namespacing($0, with: entry.extensionID) })
                 break
             }
+            Self.logProvider(entry.qualifiedID, span, items: count)
         }
 
         // Fallbacks (e.g. search engines, translate fallback).
         for entry in capabilities.fallbackProviders {
             let span = RuntimeLog.Span()
-            defer { Self.logSlowProvider(entry.qualifiedID, span) }
             let items = entry.provider.items(query)
+            Self.logProvider(entry.qualifiedID, span, items: items.count)
             fastCandidates.append(contentsOf: items.map { namespacing($0, with: entry.extensionID) })
         }
 
@@ -185,8 +187,10 @@ final class SearchEngine: ListDataSource {
             for entry in asyncSearch {
                 group.addTask {
                     let span = RuntimeLog.Span()
-                    defer { Self.logSlowProvider(entry.qualifiedID, span) }
+                    var count = 0
+                    defer { Self.logProvider(entry.qualifiedID, span, items: count) }
                     let items = await entry.provider.items(query)
+                    count = items.count
                     guard !Task.isCancelled else { return }
                     let namespaced = await MainActor.run {
                         items.map { self.namespacing($0, with: entry.extensionID) }
@@ -199,11 +203,11 @@ final class SearchEngine: ListDataSource {
                 group.addTask {
                     let span = RuntimeLog.Span()
                     var sawFirst = false
-                    defer { if !sawFirst { Self.logSlowProvider(entry.qualifiedID, span) } }
+                    defer { if !sawFirst { Self.logProvider(entry.qualifiedID, span, items: 0) } }
                     let stream = await MainActor.run { entry.provider.stream(query) }
                     for await items in stream {
                         if !sawFirst {
-                            Self.logSlowProvider(entry.qualifiedID, span)
+                            Self.logProvider(entry.qualifiedID, span, items: items.count)
                             sawFirst = true
                         }
                         guard !Task.isCancelled else { break }
@@ -237,9 +241,49 @@ final class SearchEngine: ListDataSource {
         continuation.yield(ListSnapshot(sections: latestSections, isLoading: false))
     }
 
-    private nonisolated static func logSlowProvider(_ id: String, _ span: RuntimeLog.Span) {
-        guard span.elapsedMs >= 100 else { return }
-        RuntimeLog.record("search.provider", Task.isCancelled ? .cancelled : .slow, component: id, span: span)
+    private nonisolated static func logProvider(_ id: String, _ span: RuntimeLog.Span, items: Int) {
+        let outcome: RuntimeLog.Outcome = Task.isCancelled ? .cancelled : (span.elapsedMs >= 100 ? .slow : .ok)
+        RuntimeLog.record("search.provider", outcome, component: id, span: span, metrics: ["results": items])
+    }
+
+    enum QueryShape: String, Sendable {
+        case calculator
+        case weather
+        case flight
+        case currency
+        case translatePrefix = "translate-prefix"
+        case url
+        case aliasArgument = "alias-argument"
+        case plain
+
+        var logTag: StaticString {
+            switch self {
+            case .calculator: "calculator"
+            case .weather: "weather"
+            case .flight: "flight"
+            case .currency: "currency"
+            case .translatePrefix: "translate-prefix"
+            case .url: "url"
+            case .aliasArgument: "alias-argument"
+            case .plain: "plain"
+            }
+        }
+    }
+
+    func queryShape(for query: SearchQuery, snapshot: ListSnapshot) -> QueryShape {
+        guard !query.isEmpty else { return .plain }
+        let ids = snapshot.sections.flatMap { $0.items.map(\.id) }
+        if ids.contains("weather/forecast") { return .weather }
+        if ids.contains("flight/status") { return .flight }
+        if ids.contains("currency/conversion") { return .currency }
+        if ids.contains("calculator/result") || ids.contains("calculator/plot") { return .calculator }
+        if ids.contains("web-search/open-url") { return .url }
+        if ids.contains(where: { $0.hasPrefix("translate/result.") }) { return .translatePrefix }
+        if capabilities.instantProviders.contains(where: { $0.qualifiedID == "translate/prefix" && ($0.provider.canHandle?(query) ?? false) }) {
+            return .translatePrefix
+        }
+        if ids.contains(where: { $0.hasSuffix("#arg") }) { return .aliasArgument }
+        return .plain
     }
 
     // MARK: - Commands & Aliases
@@ -326,6 +370,7 @@ final class SearchEngine: ListDataSource {
         query: SearchQuery,
         exactAliasIDs: Set<String>
     ) async -> [ResultSection] {
+        let span = RuntimeLog.Span()
         var instant: [(item: ResultItem, score: Double)] = []
         var searchable: [ResultItem] = []
         var fallbacks: [ResultItem] = []
@@ -369,12 +414,15 @@ final class SearchEngine: ListDataSource {
             ? (instant.filter { $0.score >= Self.strongInstantScore }, instant.filter { $0.score < Self.strongInstantScore })
             : (instant, [])
 
-        return [
+        let sections = [
             ResultSection(id: "instant", title: nil, items: leading.map(\.item)),
             ResultSection(id: "results", title: "结果", items: matched.prefix(Self.resultLimit).map(\.item)),
             ResultSection(id: "instant-trailing", title: nil, items: trailing.map(\.item)),
             ResultSection(id: "fallback", title: "使用 “\(query.text)” 进行…", items: fallbacks),
         ].filter { !$0.items.isEmpty }
+        let outputs = sections.reduce(0) { $0 + $1.items.count }
+        RuntimeLog.record("search.rank", span: span, metrics: ["candidates": candidates.count, "outputs": outputs])
+        return sections
     }
 
     private func namespacing(_ item: ResultItem, with extensionID: String) -> ResultItem {

@@ -50,7 +50,11 @@ final class ApplicationsExtension: ANYExtension {
     }
 
     func launcherWillAppear() {
-        if let lastIndexed, Date.now.timeIntervalSince(lastIndexed) < Self.reindexInterval { return }
+        if let lastIndexed, Date.now.timeIntervalSince(lastIndexed) < Self.reindexInterval {
+            RuntimeLog.record("cache.access", component: "apps.index", metrics: ["hit": 1])
+            return
+        }
+        RuntimeLog.record("cache.access", component: "apps.index", metrics: [lastIndexed == nil ? "miss" : "stale": 1])
         reindex()
     }
 
@@ -82,7 +86,12 @@ final class ApplicationsExtension: ANYExtension {
             kind: .application,
             actions: [
                 ItemAction("打开应用", systemImage: "arrow.up.forward.app") { _ in
-                    NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+                    let op = RuntimeLog.operation
+                    NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+                        if let error {
+                            RuntimeLog.record("app.open", .failed, component: "applications", operation: op, error: error)
+                        }
+                    }
                     return .dismiss
                 },
                 .showInFinder(app.path),
