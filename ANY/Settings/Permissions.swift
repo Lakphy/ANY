@@ -10,8 +10,10 @@ enum Permissions {
         // when ANY itself is frontmost, reading its own focused element succeeds even without
         // Accessibility access, making the status flip between granted and missing as focus moves.
         if #available(macOS 27.3, *) {
+            // Xcode 27.2's SDK does not declare the 27.3 constants. The runtime
+            // values are the option key and the all-apps target.
             let options: [CFString: Any] = [
-                kAXTrustedCheckOptionTargetBundleIdentifier: kAXTrustedCheckTargetAllApplications,
+                "AXTrustedCheckOptionTargetBundleIdentifier" as CFString: "*" as CFString,
             ]
             return AXIsProcessTrustedWithOptions(options as CFDictionary)
         }
@@ -29,7 +31,7 @@ enum Permissions {
         if #available(macOS 27.3, *) {
             let options: [CFString: Any] = [
                 promptKey: true,
-                kAXTrustedCheckOptionTargetBundleIdentifier: kAXTrustedCheckTargetAllApplications,
+                "AXTrustedCheckOptionTargetBundleIdentifier" as CFString: "*" as CFString,
             ]
             return AXIsProcessTrustedWithOptions(options as CFDictionary)
         }
