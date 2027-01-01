@@ -37,6 +37,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         RuntimeLog.record("app.launch.ready", span: ANYMain.launchSpan)
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        coordinator?.declinesPermissionRestart() == true ? .terminateCancel : .terminateNow
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         coordinator?.stop()
     }

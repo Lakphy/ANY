@@ -32,6 +32,7 @@ final class AppCoordinator {
     private lazy var permissions = PermissionGate(probe: SystemPermissionProbe(), readiness: services.permissionReadiness)
     private var pendingHotKey: Task<Void, Never>?
     private lazy var onboarding = makeOnboarding()
+    private var hasOnboarding = false
 
     private static let launcherHotKeyID = "launcher.toggle"
 
@@ -79,6 +80,9 @@ final class AppCoordinator {
     }
 
     func stop() {
+        // A normal quit ends the guide. If System Settings kills ANY mid-guide instead, this
+        // doesn't run and the guide resumes on the next launch.
+        permissions.stopGuide()
         health = nil
         RuntimeLog.record("app.stop")
         services.hotKeys.unregisterAll()
@@ -177,7 +181,22 @@ final class AppCoordinator {
         onboarding.show()
     }
 
+    /// System Settings asks to quit and reopen ANY after a Screen Recording grant. ANY doesn't need
+    /// it, so during onboarding it stays open, re-checks, and moves on to the next step.
+    func declinesPermissionRestart() -> Bool {
+        let sender = PermissionQuitPolicy.currentQuitSender
+        guard PermissionQuitPolicy.declinesQuit(senderBundleID: sender, onboardingVisible: onboardingVisible) else { return false }
+        RuntimeLog.record("permissions.restart.declined", component: sender)
+        Task { await permissions.refresh() }
+        return true
+    }
+
+    private var onboardingVisible: Bool {
+        hasOnboarding && onboarding.isVisible
+    }
+
     private func makeOnboarding() -> PermissionOnboardingWindowController {
+        hasOnboarding = true
         let controller = PermissionOnboardingWindowController(gate: permissions) { [settings] in settings.hotKey.hotKey.displayText }
         controller.onFinish = { [weak self] in
             RuntimeLog.record("permissions.onboarding.completed")

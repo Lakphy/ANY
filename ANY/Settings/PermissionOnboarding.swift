@@ -1,4 +1,5 @@
 import AppKit
+import Carbon
 import ServiceManagement
 import SwiftUI
 
@@ -51,9 +52,9 @@ enum PermissionKind: String, CaseIterable, Identifiable {
     var instructions: String {
         switch self {
         case .accessibility:
-            "在「隐私与安全性 › 辅助功能」列表中打开 ANY 的开关。如果列表里没有 ANY，点击列表下方的 + 添加 ANY。"
+            "在「隐私与安全性 › 辅助功能」列表中打开 ANY 的开关。如果列表里没有 ANY，把旁边的 ANY 图标拖进列表。"
         case .screenRecording:
-            "在「隐私与安全性」的屏幕录制列表中打开 ANY 的开关。系统提示退出并重新打开时，可以先不退出，这里会自动检测到授权。"
+            "在「隐私与安全性」的屏幕录制列表中打开 ANY 的开关，没有 ANY 就把旁边的 ANY 图标拖进列表。系统提示退出并重新打开时，点哪个都可以：ANY 会继续运行并自动检测授权，即使被重新打开也会接着引导。"
         case .location:
             "在弹出的系统提示中选择「允许」。如果没有弹出，在「隐私与安全性 › 定位服务」中打开 ANY 的开关。"
         case .automation:
@@ -63,6 +64,11 @@ enum PermissionKind: String, CaseIterable, Identifiable {
         case .backgroundService:
             "在「通用 › 登录项与扩展」的「允许在后台」中打开 ANY 的开关。"
         }
+    }
+
+    /// System Settings lists apps for this permission and accepts an app dragged into the list.
+    var acceptsDraggedApp: Bool {
+        self == .accessibility || self == .screenRecording
     }
 
     /// Screen recording is checked in a fresh worker process, so only re-check it when the user
@@ -125,7 +131,10 @@ final class PermissionGate {
     private(set) var requesting: Set<PermissionKind> = []
     /// Walking the user through each missing permission: the current step's prompt or System
     /// Settings pane opens by itself, then the next one once it's granted.
-    private(set) var isGuiding = false
+    private(set) var isGuiding: Bool {
+        didSet { defaults.set(isGuiding, forKey: Self.guideKey) }
+    }
+    private(set) var isRefreshing = false
     var message: String?
     /// The request the guide opened for the current step.
     @ObservationIgnored private(set) var guideTask: Task<Void, Never>?
@@ -138,12 +147,15 @@ final class PermissionGate {
     static let completedKey = "permissions.onboarding.completed.v1"
     /// Set by earlier versions once they had requested permissions at launch.
     static let legacySetupKey = "permissions.didBeginSetup.v1"
+    /// Keeps the guide going if ANY is quit and relaunched mid-way, e.g. by System Settings.
+    static let guideKey = "permissions.guide.active.v1"
 
     init(probe: any PermissionProbe, defaults: UserDefaults = .standard, readiness: PermissionReadiness? = nil) {
         self.probe = probe
         self.defaults = defaults
         self.readiness = readiness
         hasCompletedOnboarding = defaults.bool(forKey: Self.completedKey) || defaults.bool(forKey: Self.legacySetupKey)
+        isGuiding = defaults.bool(forKey: Self.guideKey)
     }
 
     func state(of kind: PermissionKind) -> PermissionState {
@@ -193,6 +205,8 @@ final class PermissionGate {
 
     /// Checks every required permission, including the ones that need a worker process.
     func refresh() async {
+        isRefreshing = true
+        defer { isRefreshing = false }
         for kind in required {
             let state = await probe.checkState(of: kind)
             guard !Task.isCancelled else { return }
@@ -261,6 +275,7 @@ final class PermissionGate {
             hasCompletedOnboarding = true
             defaults.set(true, forKey: Self.completedKey)
         }
+        isGuiding = false
         readiness?.update(!needsOnboarding)
         return true
     }
@@ -268,6 +283,24 @@ final class PermissionGate {
     private func set(_ kind: PermissionKind, _ state: PermissionState) {
         states[kind] = state
         readiness?.update(!needsOnboarding)
+    }
+}
+
+/// After a Screen Recording grant, System Settings offers to quit and reopen the app. ANY checks
+/// that grant in a fresh worker process, so it never needs the restart: while onboarding is
+/// open, a quit request sent by System Settings is declined and the guide just carries on.
+enum PermissionQuitPolicy {
+    static func declinesQuit(senderBundleID: String?, onboardingVisible: Bool) -> Bool {
+        onboardingVisible && senderBundleID == PermissionGuidePanel.settingsBundleID
+    }
+
+    /// The app that sent the quit Apple event being handled, if any.
+    static var currentQuitSender: String? {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent,
+              event.eventClass == AEEventClass(kCoreEventClass), event.eventID == AEEventID(kAEQuitApplication),
+              let pid = event.attributeDescriptor(forKeyword: AEKeyword(keySenderPIDAttr))?.int32Value, pid > 0
+        else { return nil }
+        return NSRunningApplication(processIdentifier: pid_t(pid))?.bundleIdentifier
     }
 }
 
@@ -427,6 +460,15 @@ struct PermissionOnboardingView: View {
                 Text("已完成 \(gate.grantedCount)/\(gate.required.count)")
                     .font(Theme.Typography.callout)
                     .foregroundStyle(.secondary)
+                Button {
+                    revision += 1
+                } label: {
+                    Label("重新检测", systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(.borderless)
+                .disabled(gate.isRefreshing)
+                .help("立即重新检查全部权限")
+                if gate.isRefreshing { ProgressView().controlSize(.small) }
                 Spacer()
                 if gate.isReady {
                     Button("开始使用 ANY", action: onFinish)
@@ -531,11 +573,11 @@ final class PermissionOnboardingWindowController: NSObject, NSWindowDelegate {
         self.hotKey = hotKey
         super.init()
         // The guide card stands in for this window while System Settings is in front.
-        for name in [NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification] {
-            activationObservers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.updateGuide() }
-            })
-        }
+        activationObservers.append(NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateGuide() }
+        })
         observeGuide()
     }
 
@@ -549,7 +591,8 @@ final class PermissionOnboardingWindowController: NSObject, NSWindowDelegate {
 
     private func updateGuide() {
         let step = gate.isGuiding ? gate.currentStep : nil
-        if let step, isVisible, !NSApp.isActive {
+        let settingsInFront = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == PermissionGuidePanel.settingsBundleID
+        if let step, isVisible, settingsInFront {
             guide.show(step)
         } else {
             guide.hide()
@@ -600,12 +643,18 @@ final class PermissionOnboardingWindowController: NSObject, NSWindowDelegate {
     }
 }
 
-/// A small floating card in the top-right corner that keeps the current step's instructions
-/// visible while System Settings is in front. It never takes focus from System Settings.
+/// A floating card docked beside the System Settings window while it's in front. It shows the
+/// current step's instructions and an ANY icon that can be dragged into the permission list.
+/// It never takes focus from System Settings, and follows its window when it moves.
 final class PermissionGuidePanel {
     private let gate: PermissionGate
     private let onReturn: () -> Void
     private var panel: NSPanel?
+    private var shownStep: PermissionKind?
+    private var tracking: Timer?
+
+    static let settingsBundleID = "com.apple.systempreferences"
+    private static let gap: CGFloat = 12
 
     init(gate: PermissionGate, onReturn: @escaping () -> Void) {
         self.gate = gate
@@ -615,23 +664,78 @@ final class PermissionGuidePanel {
     func show(_ step: PermissionKind) {
         let panel = panel ?? makePanel()
         self.panel = panel
-        panel.contentView = NSHostingView(rootView: PermissionGuideCard(
-            step: step,
-            number: (gate.required.firstIndex(of: step) ?? 0) + 1,
-            total: gate.required.count,
-            onReturn: onReturn
-        ))
-        let size = panel.contentView?.fittingSize ?? .zero
-        if let screen = NSScreen.main?.visibleFrame {
-            let inset = Theme.Space.xl
-            panel.setFrame(NSRect(x: screen.maxX - size.width - inset, y: screen.maxY - size.height - inset,
-                                  width: size.width, height: size.height), display: true)
+        if shownStep != step {
+            shownStep = step
+            panel.contentView = FirstClickHostingView(rootView: PermissionGuideCard(
+                step: step,
+                number: (gate.required.firstIndex(of: step) ?? 0) + 1,
+                total: gate.required.count,
+                gate: gate,
+                onReturn: onReturn
+            ))
+            panel.setContentSize(panel.contentView?.fittingSize ?? .zero)
         }
+        place()
         panel.orderFrontRegardless()
+        if tracking == nil {
+            tracking = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.place() }
+            }
+        }
     }
 
     func hide() {
+        tracking?.invalidate()
+        tracking = nil
+        shownStep = nil
         panel?.orderOut(nil)
+    }
+
+    private func place() {
+        guard let panel else { return }
+        let screens = NSScreen.screens.map(\.visibleFrame)
+        let settings = Self.settingsWindowFrame()
+        let screen = settings.flatMap { frame in screens.first { $0.intersects(frame) } } ?? NSScreen.main?.visibleFrame ?? .zero
+        let frame = Self.frame(for: panel.frame.size, beside: settings, in: screen)
+        if panel.frame.origin != frame.origin { panel.setFrameOrigin(frame.origin) }
+    }
+
+    /// Beside the System Settings window, top-aligned: on its right when there's room, else on
+    /// its left, else inside its bottom-right corner. Top-right of the screen without a window.
+    static func frame(for size: NSSize, beside settings: NSRect?, in screen: NSRect) -> NSRect {
+        guard let settings else {
+            return NSRect(x: screen.maxX - size.width - gap * 2, y: screen.maxY - size.height - gap * 2,
+                          width: size.width, height: size.height)
+        }
+        let top = min(settings.maxY, screen.maxY) - size.height
+        let y = max(screen.minY, top)
+        if settings.maxX + gap + size.width <= screen.maxX {
+            return NSRect(x: settings.maxX + gap, y: y, width: size.width, height: size.height)
+        }
+        if settings.minX - gap - size.width >= screen.minX {
+            return NSRect(x: settings.minX - gap - size.width, y: y, width: size.width, height: size.height)
+        }
+        return NSRect(x: settings.maxX - size.width - gap, y: max(screen.minY, settings.minY + gap),
+                      width: size.width, height: size.height)
+    }
+
+    /// The largest on-screen System Settings window, in AppKit coordinates. Window bounds
+    /// are available without Screen Recording; only titles are not.
+    private static func settingsWindowFrame() -> NSRect? {
+        guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: settingsBundleID).first,
+              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+                as? [[String: Any]],
+              let primaryHeight = NSScreen.screens.first?.frame.height else { return nil }
+        let frames = windows.compactMap { info -> CGRect? in
+            guard (info[kCGWindowOwnerPID as String] as? pid_t) == app.processIdentifier,
+                  (info[kCGWindowLayer as String] as? Int) == 0,
+                  let bounds = info[kCGWindowBounds as String] as? NSDictionary,
+                  let rect = CGRect(dictionaryRepresentation: bounds), rect.width > 200, rect.height > 200 else { return nil }
+            return rect
+        }
+        guard let rect = frames.max(by: { $0.width * $0.height < $1.width * $1.height }) else { return nil }
+        // Core Graphics measures from the top of the primary screen; AppKit from its bottom.
+        return NSRect(x: rect.minX, y: primaryHeight - rect.maxY, width: rect.width, height: rect.height)
     }
 
     private func makePanel() -> NSPanel {
@@ -651,29 +755,97 @@ private struct PermissionGuideCard: View {
     let step: PermissionKind
     let number: Int
     let total: Int
+    let gate: PermissionGate
     let onReturn: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
+        VStack(alignment: .leading, spacing: Theme.Space.m) {
             HStack(spacing: Theme.Space.s) {
                 Image(systemName: step.symbol).foregroundStyle(.tint)
-                Text("ANY 权限 · 第 \(number)/\(total) 项：\(step.title)")
+                Text("第 \(number)/\(total) 项：\(step.title)")
                     .font(Theme.Typography.bodySemibold)
             }
             Text(step.instructions)
                 .font(Theme.Typography.callout)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack {
-                Text("完成后会自动进入下一项。")
-                    .font(Theme.Typography.caption)
-                    .foregroundStyle(.secondary)
+            if step.acceptsDraggedApp {
+                HStack(spacing: Theme.Space.m) {
+                    AppDragSource()
+                        .frame(width: 48, height: 48)
+                    VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                        Text("拖动 ANY 到左侧列表")
+                            .font(Theme.Typography.bodyMedium)
+                        Text("列表里找不到 ANY 时使用")
+                            .font(Theme.Typography.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(Theme.Space.s)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: Theme.Space.s))
+            }
+            HStack(spacing: Theme.Space.s) {
+                if gate.isRefreshing {
+                    ProgressView().controlSize(.small)
+                    Text("正在检测…")
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("完成后自动进入下一项")
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
+                Button("重新检测") {
+                    Task { await gate.refresh() }
+                }
+                .controlSize(.small)
+                .disabled(gate.isRefreshing)
                 Button("回到 ANY", action: onReturn)
                     .controlSize(.small)
             }
         }
         .padding(Theme.Space.l)
-        .frame(width: 340)
+        .frame(width: 320)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Theme.Space.m))
+    }
+}
+
+/// The card's panel never becomes key, so its buttons have to respond to the first click.
+private final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+/// ANY's icon as a drag source carrying the app bundle's file URL, which System Settings
+/// accepts when it's dropped on a privacy list.
+private struct AppDragSource: NSViewRepresentable {
+    func makeNSView(context: Context) -> AppDragSourceView { AppDragSourceView() }
+    func updateNSView(_ view: AppDragSourceView, context: Context) {}
+}
+
+final class AppDragSourceView: NSView, NSDraggingSource {
+    private let icon = NSApp.applicationIconImage ?? NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath)
+
+    override var intrinsicContentSize: NSSize { NSSize(width: 48, height: 48) }
+
+    // The panel never becomes key, so the first click has to start the drag.
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: .openHand)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        icon.draw(in: bounds)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        let item = NSDraggingItem(pasteboardWriter: Bundle.main.bundleURL as NSURL)
+        item.setDraggingFrame(bounds, contents: icon)
+        beginDraggingSession(with: [item], event: event, source: self)
+    }
+
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        context == .outsideApplication ? [.copy, .generic, .link] : []
     }
 }

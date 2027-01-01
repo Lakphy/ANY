@@ -323,4 +323,70 @@ struct PermissionOnboardingTests {
         #expect(gate.isReady)
         #expect(gate.complete())
     }
+
+    @Test("A guide in progress resumes after ANY is relaunched, and ends once onboarding is finished")
+    func guideResumesAfterRelaunch() async {
+        let defaults = makeIsolatedDefaults()
+        let probe = FakePermissionProbe(granted: [.accessibility])
+        probe.grantsOnRequest = false
+        let gate = makeGate(probe: probe, defaults: defaults)
+        await gate.refresh()
+        gate.startGuide()
+        await gate.guideTask?.value
+        #expect(probe.requests == [.screenRecording])
+
+        // Quit mid-way: the relaunched gate picks up at the next missing step by itself.
+        probe.granted.insert(.screenRecording)
+        let relaunched = makeGate(probe: probe, defaults: defaults)
+        #expect(relaunched.isGuiding)
+        await relaunched.refresh()
+        await relaunched.guideTask?.value
+        #expect(probe.requests == [.screenRecording, .location])
+
+        probe.granted = Set(PermissionKind.allCases)
+        await relaunched.refresh()
+        #expect(relaunched.complete())
+        #expect(!relaunched.isGuiding)
+        #expect(!makeGate(probe: probe, defaults: defaults).isGuiding)
+    }
+
+    @Test("Re-checking runs the full check, including screen recording, which polling skips")
+    func recheckIncludesScreenRecording() async {
+        let probe = FakePermissionProbe(granted: [.accessibility])
+        let gate = makeGate(probe: probe)
+        await gate.refresh()
+        #expect(gate.state(of: .screenRecording) == .missing("未授权"))
+
+        probe.granted.insert(.screenRecording)
+        await gate.poll()
+        #expect(gate.state(of: .screenRecording) == .missing("未授权"))
+        #expect(!gate.isRefreshing)
+        await gate.refresh()
+        #expect(gate.state(of: .screenRecording) == .granted)
+        #expect(!gate.isRefreshing)
+    }
+
+    @Test("Only System Settings' quit request is declined, and only while onboarding is open")
+    func quitPolicy() {
+        #expect(PermissionQuitPolicy.declinesQuit(senderBundleID: "com.apple.systempreferences", onboardingVisible: true))
+        #expect(!PermissionQuitPolicy.declinesQuit(senderBundleID: "com.apple.systempreferences", onboardingVisible: false))
+        #expect(!PermissionQuitPolicy.declinesQuit(senderBundleID: "com.apple.dock", onboardingVisible: true))
+        #expect(!PermissionQuitPolicy.declinesQuit(senderBundleID: nil, onboardingVisible: true))
+    }
+
+    @Test("The guide card docks beside System Settings: right if it fits, else left, else inside")
+    func guideCardPlacement() {
+        let screen = NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let size = NSSize(width: 320, height: 200)
+        let centered = NSRect(x: 360, y: 150, width: 715, height: 600)
+        #expect(PermissionGuidePanel.frame(for: size, beside: centered, in: screen) == NSRect(x: 1087, y: 550, width: 320, height: 200))
+
+        let right = NSRect(x: 700, y: 150, width: 715, height: 600)
+        #expect(PermissionGuidePanel.frame(for: size, beside: right, in: screen) == NSRect(x: 368, y: 550, width: 320, height: 200))
+
+        let wide = NSRect(x: 100, y: 100, width: 1240, height: 700)
+        #expect(PermissionGuidePanel.frame(for: size, beside: wide, in: screen) == NSRect(x: 1008, y: 112, width: 320, height: 200))
+
+        #expect(PermissionGuidePanel.frame(for: size, beside: nil, in: screen) == NSRect(x: 1096, y: 676, width: 320, height: 200))
+    }
 }
