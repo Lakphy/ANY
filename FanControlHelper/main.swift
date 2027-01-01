@@ -188,9 +188,15 @@ private nonisolated func currentSigningTeamID() -> String? {
     return teamID
 }
 
+#if DEBUG
+private let clientBundleID = "com.lakphy.any.debug"
+#else
+private let clientBundleID = "com.lakphy.any"
+#endif
+
 guard geteuid() == 0, let teamID = currentSigningTeamID() else { exit(EXIT_FAILURE) }
 private let listener = NSXPCListener(machServiceName: FanServiceID.name)
-listener.setConnectionCodeSigningRequirement("anchor apple generic and identifier \"com.lakphy.any\" and certificate leaf[subject.OU] = \"\(teamID)\"")
+listener.setConnectionCodeSigningRequirement("anchor apple generic and identifier \"\(clientBundleID)\" and certificate leaf[subject.OU] = \"\(teamID)\"")
 private let delegate = Delegate()
 listener.delegate = delegate
 signal(SIGTERM, SIG_IGN)

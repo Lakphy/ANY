@@ -1306,7 +1306,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.lakphy.any;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lakphy.any.debug;
 				PRODUCT_NAME = ANY;
 				SDKROOT = macosx;
 			};
