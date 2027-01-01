@@ -2,6 +2,10 @@
 
 All notable changes to ANY are documented in this file.
 
+## [0.0.11] - 2027-01-02
+
+- The Accessibility guide again asks you to drag ANY into the list. The whole guide card is the drag source, so you can drag from the icon or the surrounding card into Accessibility or Screen Recording.
+
 ## [0.0.10] - 2027-01-02
 
 - On macOS 27.3 and later, the Accessibility guide no longer asks you to drag ANY into the list. Add ANY.app with the + button at the bottom of System and App Protection Overrides, or reveal ANY in Finder from the guide card.
