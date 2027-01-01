@@ -47,6 +47,24 @@ enum PermissionKind: String, CaseIterable, Identifiable {
         }
     }
 
+    /// What to do once the system prompt or the System Settings pane for this permission opens.
+    var instructions: String {
+        switch self {
+        case .accessibility:
+            "在「隐私与安全性 › 辅助功能」列表中打开 ANY 的开关。如果列表里没有 ANY，点击列表下方的 + 添加 ANY。"
+        case .screenRecording:
+            "在「隐私与安全性」的屏幕录制列表中打开 ANY 的开关。系统提示退出并重新打开时，可以先不退出，这里会自动检测到授权。"
+        case .location:
+            "在弹出的系统提示中选择「允许」。如果没有弹出，在「隐私与安全性 › 定位服务」中打开 ANY 的开关。"
+        case .automation:
+            "在弹出的系统提示中依次允许 ANY 控制「访达」和「System Events」。如果没有弹出，在「隐私与安全性 › 自动化」中展开 ANY，打开这两项开关。"
+        case .pasteboard:
+            "在「隐私与安全性」的粘贴设置中，把 ANY 设为始终允许。"
+        case .backgroundService:
+            "在「通用 › 登录项与扩展」的「允许在后台」中打开 ANY 的开关。"
+        }
+    }
+
     /// Screen recording is checked in a fresh worker process, so only re-check it when the user
     /// comes back to the onboarding page instead of on every poll.
     var isPolled: Bool { self != .screenRecording }
@@ -105,7 +123,13 @@ final class PermissionGate {
     private(set) var states: [PermissionKind: PermissionState] = [:]
     private(set) var hasCompletedOnboarding: Bool
     private(set) var requesting: Set<PermissionKind> = []
+    /// Walking the user through each missing permission: the current step's prompt or System
+    /// Settings pane opens by itself, then the next one once it's granted.
+    private(set) var isGuiding = false
     var message: String?
+    /// The request the guide opened for the current step.
+    @ObservationIgnored private(set) var guideTask: Task<Void, Never>?
+    @ObservationIgnored private var guidedKinds: Set<PermissionKind> = []
 
     @ObservationIgnored private let probe: any PermissionProbe
     @ObservationIgnored private let defaults: UserDefaults
@@ -138,6 +162,35 @@ final class PermissionGate {
         !hasCompletedOnboarding || !isReady
     }
 
+    /// The first permission still missing, in the order the onboarding lists them. Nil while
+    /// an earlier one is still being checked.
+    var currentStep: PermissionKind? {
+        guard let kind = required.first(where: { state(of: $0) != .granted }),
+              case .missing = state(of: kind) else { return nil }
+        return kind
+    }
+
+    /// Starts the guide from the first missing permission.
+    func startGuide() {
+        isGuiding = true
+        guidedKinds = []
+        message = nil
+        advanceGuide()
+    }
+
+    func stopGuide() {
+        isGuiding = false
+    }
+
+    /// Opens the current step's request once. If the user dismisses it, the step's button opens
+    /// it again; polling alone never reopens System Settings.
+    private func advanceGuide() {
+        guard isGuiding, let kind = currentStep, !guidedKinds.contains(kind), requesting.isEmpty else { return }
+        guidedKinds.insert(kind)
+        RuntimeLog.record("permissions.guide.step", component: kind.rawValue)
+        guideTask = Task { await request(kind) }
+    }
+
     /// Checks every required permission, including the ones that need a worker process.
     func refresh() async {
         for kind in required {
@@ -145,6 +198,7 @@ final class PermissionGate {
             guard !Task.isCancelled else { return }
             set(kind, state)
         }
+        advanceGuide()
     }
 
     /// Re-checks the permissions that are cheap to read, while the onboarding page is open.
@@ -154,6 +208,7 @@ final class PermissionGate {
             guard !Task.isCancelled else { return }
             set(kind, state)
         }
+        advanceGuide()
     }
 
     /// Re-reads the permissions that can be checked synchronously, keeping the last full check
@@ -189,6 +244,8 @@ final class PermissionGate {
         message = nil
         if let error = await probe.request(kind) { message = error }
         set(kind, await probe.checkState(of: kind))
+        requesting.remove(kind)
+        advanceGuide()
     }
 
     /// A feature found out that access was revoked since the last check.
@@ -326,6 +383,8 @@ struct PermissionOnboardingView: View {
     let gate: PermissionGate
     let hotKey: String
     let onFinish: () -> Void
+    /// Brings this page back once the guide has nothing left, so the user sees the start button.
+    let onGuideFinished: () -> Void
     @State private var revision = 0
 
     var body: some View {
@@ -333,38 +392,64 @@ struct PermissionOnboardingView: View {
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
                 Text(gate.hasCompletedOnboarding ? "ANY 还需要以下权限" : "欢迎使用 ANY")
                     .font(Theme.Typography.headline)
-                Text("逐项授权后即可开始使用。需要在系统设置中完成的授权，返回 ANY 后会自动刷新状态。")
+                Text("点击「开始授权」后，ANY 会依次打开每项权限的系统提示或设置页，并告诉你需要做什么。完成一项后自动进入下一项。")
                     .font(Theme.Typography.callout)
                     .foregroundStyle(.secondary)
             }
             .padding([.horizontal, .top], Theme.Space.xl)
 
-            SettingsForm {
-                Section {
-                    ForEach(gate.required) { kind in
+            // Laid out directly rather than in a Form: a Form scrolls and has no height of its
+            // own, so the window, which sizes itself to fit, would collapse the list.
+            VStack(alignment: .leading, spacing: Theme.Space.s) {
+                VStack(spacing: 0) {
+                    ForEach(Array(gate.required.enumerated()), id: \.element) { index, kind in
+                        if index > 0 { Divider().padding(.leading, Theme.IconSize.row + Theme.Space.m * 2) }
                         row(kind)
+                            .padding(.horizontal, Theme.Space.m)
+                            .padding(.vertical, Theme.Space.s + Theme.Space.xxs)
                     }
-                } footer: {
-                    Text("全部授权后才能使用 ANY。选中文字后按下 \(hotKey) 即可划词，读取选中的文字需要辅助功能权限。")
                 }
+                .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: Theme.Space.s))
+                Text("全部授权后才能使用 ANY。选中文字后按下 \(hotKey) 即可划词，读取选中的文字需要辅助功能权限。")
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let message = gate.message {
-                    Text(message).foregroundStyle(.secondary)
+                    Text(message)
+                        .font(Theme.Typography.caption)
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .padding(Theme.Space.xl)
 
             HStack {
                 Text("已完成 \(gate.grantedCount)/\(gate.required.count)")
                     .font(Theme.Typography.callout)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button("开始使用 ANY", action: onFinish)
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!gate.isReady)
+                if gate.isReady {
+                    Button("开始使用 ANY", action: onFinish)
+                        .buttonStyle(.borderedProminent)
+                        .keyboardShortcut(.defaultAction)
+                } else if gate.isGuiding {
+                    Button("暂停引导", action: gate.stopGuide)
+                    Button("开始使用 ANY", action: onFinish)
+                        .buttonStyle(.borderedProminent)
+                        .disabled(true)
+                } else {
+                    Button("开始授权", action: gate.startGuide)
+                        .buttonStyle(.borderedProminent)
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(gate.currentStep == nil)
+                }
             }
             .padding([.horizontal, .bottom], Theme.Space.xl)
         }
         .frame(width: 560)
+        .onChange(of: gate.isReady) { _, ready in
+            if ready && gate.isGuiding { onGuideFinished() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
             revision += 1
         }
@@ -384,21 +469,29 @@ struct PermissionOnboardingView: View {
     }
 
     private func row(_ kind: PermissionKind) -> some View {
-        HStack(alignment: .top, spacing: Theme.Space.m) {
+        let isCurrent = gate.isGuiding && gate.currentStep == kind
+        return HStack(alignment: .top, spacing: Theme.Space.m) {
             Image(systemName: kind.symbol)
                 .frame(width: Theme.IconSize.row)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
             VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                 Text(kind.title).font(Theme.Typography.bodySemibold)
                 Text(kind.purpose)
                     .font(Theme.Typography.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if isCurrent {
+                    Label(kind.instructions, systemImage: "hand.point.right.fill")
+                        .font(Theme.Typography.callout)
+                        .foregroundStyle(.tint)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, Theme.Space.xxs)
+                }
             }
             Spacer(minLength: Theme.Space.m)
             status(kind)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     @ViewBuilder
@@ -412,7 +505,7 @@ struct PermissionOnboardingView: View {
         case .missing(let note):
             HStack(spacing: Theme.Space.s) {
                 Text(note).foregroundStyle(.secondary)
-                Button("授权…") {
+                Button(gate.isGuiding && gate.currentStep == kind ? "重新打开…" : "授权…") {
                     Task { await gate.request(kind) }
                 }
                 .disabled(gate.requesting.contains(kind))
@@ -428,12 +521,39 @@ final class PermissionOnboardingWindowController: NSObject, NSWindowDelegate {
     private let gate: PermissionGate
     private let hotKey: () -> String
     private var window: NSWindow?
+    private lazy var guide = PermissionGuidePanel(gate: gate) { [weak self] in self?.show() }
+    private var activationObservers: [NSObjectProtocol] = []
     /// Called once the user finishes onboarding with every permission granted.
     var onFinish: (() -> Void)?
 
     init(gate: PermissionGate, hotKey: @escaping () -> String) {
         self.gate = gate
         self.hotKey = hotKey
+        super.init()
+        // The guide card stands in for this window while System Settings is in front.
+        for name in [NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification] {
+            activationObservers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.updateGuide() }
+            })
+        }
+        observeGuide()
+    }
+
+    private func observeGuide() {
+        withObservationTracking {
+            updateGuide()
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observeGuide() }
+        }
+    }
+
+    private func updateGuide() {
+        let step = gate.isGuiding ? gate.currentStep : nil
+        if let step, isVisible, !NSApp.isActive {
+            guide.show(step)
+        } else {
+            guide.hide()
+        }
     }
 
     var isVisible: Bool { window?.isVisible ?? false }
@@ -452,8 +572,10 @@ final class PermissionOnboardingWindowController: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         // Closing with everything granted counts as finishing; otherwise the next hotkey reopens it.
         gate.complete()
+        gate.stopGuide()
         window?.contentViewController = nil
         window = nil
+        updateGuide()
     }
 
     private func finish() {
@@ -463,7 +585,11 @@ final class PermissionOnboardingWindowController: NSObject, NSWindowDelegate {
     }
 
     private func makeWindow() -> NSWindow {
-        let view = PermissionOnboardingView(gate: gate, hotKey: hotKey()) { [weak self] in self?.finish() }
+        let view = PermissionOnboardingView(gate: gate, hotKey: hotKey()) { [weak self] in
+            self?.finish()
+        } onGuideFinished: { [weak self] in
+            self?.show()
+        }
         let window = NSWindow(contentViewController: NSHostingController(rootView: view))
         window.title = "ANY 权限设置"
         window.styleMask = [.titled, .closable]
@@ -471,5 +597,83 @@ final class PermissionOnboardingWindowController: NSObject, NSWindowDelegate {
         window.delegate = self
         window.center()
         return window
+    }
+}
+
+/// A small floating card in the top-right corner that keeps the current step's instructions
+/// visible while System Settings is in front. It never takes focus from System Settings.
+final class PermissionGuidePanel {
+    private let gate: PermissionGate
+    private let onReturn: () -> Void
+    private var panel: NSPanel?
+
+    init(gate: PermissionGate, onReturn: @escaping () -> Void) {
+        self.gate = gate
+        self.onReturn = onReturn
+    }
+
+    func show(_ step: PermissionKind) {
+        let panel = panel ?? makePanel()
+        self.panel = panel
+        panel.contentView = NSHostingView(rootView: PermissionGuideCard(
+            step: step,
+            number: (gate.required.firstIndex(of: step) ?? 0) + 1,
+            total: gate.required.count,
+            onReturn: onReturn
+        ))
+        let size = panel.contentView?.fittingSize ?? .zero
+        if let screen = NSScreen.main?.visibleFrame {
+            let inset = Theme.Space.xl
+            panel.setFrame(NSRect(x: screen.maxX - size.width - inset, y: screen.maxY - size.height - inset,
+                                  width: size.width, height: size.height), display: true)
+        }
+        panel.orderFrontRegardless()
+    }
+
+    func hide() {
+        panel?.orderOut(nil)
+    }
+
+    private func makePanel() -> NSPanel {
+        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        panel.level = .floating
+        panel.hidesOnDeactivate = false
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.isReleasedWhenClosed = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        return panel
+    }
+}
+
+private struct PermissionGuideCard: View {
+    let step: PermissionKind
+    let number: Int
+    let total: Int
+    let onReturn: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            HStack(spacing: Theme.Space.s) {
+                Image(systemName: step.symbol).foregroundStyle(.tint)
+                Text("ANY 权限 · 第 \(number)/\(total) 项：\(step.title)")
+                    .font(Theme.Typography.bodySemibold)
+            }
+            Text(step.instructions)
+                .font(Theme.Typography.callout)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Text("完成后会自动进入下一项。")
+                    .font(Theme.Typography.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("回到 ANY", action: onReturn)
+                    .controlSize(.small)
+            }
+        }
+        .padding(Theme.Space.l)
+        .frame(width: 340)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Theme.Space.m))
     }
 }

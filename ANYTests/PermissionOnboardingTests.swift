@@ -8,6 +8,8 @@ final class FakePermissionProbe: PermissionProbe {
     var granted: Set<PermissionKind>
     /// Permissions a live check can't determine right now, like automation with its target quit.
     var undetermined: Set<PermissionKind> = []
+    /// False to leave the grant to the test, like a user who hasn't acted on the prompt yet.
+    var grantsOnRequest = true
     private(set) var requests: [PermissionKind] = []
     private(set) var fullChecks: [PermissionKind] = []
 
@@ -35,7 +37,7 @@ final class FakePermissionProbe: PermissionProbe {
 
     func request(_ kind: PermissionKind) async -> String? {
         requests.append(kind)
-        granted.insert(kind)
+        if grantsOnRequest { granted.insert(kind) }
         return nil
     }
 }
@@ -271,5 +273,54 @@ struct PermissionOnboardingTests {
         #expect(host.hideLauncherCount == 0)
         #expect(!host.suppressesLauncherHotKey)
         #expect(host.toasts.isEmpty)
+    }
+
+    @Test("The guide opens each missing permission in turn, once, and moves on after it's granted")
+    func guideOpensEachStepInTurn() async {
+        let probe = FakePermissionProbe(granted: [.screenRecording, .pasteboard])
+        probe.grantsOnRequest = false
+        let gate = makeGate(probe: probe)
+        await gate.refresh()
+        // Nothing opens until the user starts the guide.
+        #expect(probe.requests.isEmpty)
+        #expect(gate.currentStep == .accessibility)
+
+        gate.startGuide()
+        await gate.guideTask?.value
+        #expect(probe.requests == [.accessibility])
+
+        // Polling while the user is still in System Settings doesn't reopen the pane.
+        await gate.poll()
+        await gate.guideTask?.value
+        #expect(probe.requests == [.accessibility])
+
+        // Granted: the next missing permission opens, skipping the ones already granted.
+        probe.granted.insert(.accessibility)
+        await gate.poll()
+        await gate.guideTask?.value
+        #expect(gate.currentStep == .location)
+        #expect(probe.requests == [.accessibility, .location])
+
+        gate.stopGuide()
+        probe.granted.insert(.location)
+        await gate.poll()
+        #expect(gate.currentStep == .automation)
+        #expect(probe.requests == [.accessibility, .location])
+    }
+
+    @Test("With the guide running, approving every prompt walks through all six and enables start")
+    func guideWalksThroughAllPermissions() async {
+        let probe = FakePermissionProbe()
+        let gate = makeGate(probe: probe)
+        await gate.refresh()
+        gate.startGuide()
+        while let task = gate.guideTask, gate.currentStep != nil {
+            await task.value
+        }
+        await gate.guideTask?.value
+        #expect(probe.requests == PermissionKind.allCases)
+        #expect(gate.currentStep == nil)
+        #expect(gate.isReady)
+        #expect(gate.complete())
     }
 }
