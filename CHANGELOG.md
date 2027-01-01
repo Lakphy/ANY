@@ -2,6 +2,13 @@
 
 All notable changes to ANY are documented in this file.
 
+## [0.0.6] - 2027-01-01
+
+- Show a permission guide on launch until Accessibility, Screen Recording, Location, Automation, Pasteboard, and the background service are granted, then start using ANY. Missing Accessibility for selection translation opens the guide instead of the plain launcher.
+- Keep clipboard history from watching or reading the pasteboard until onboarding is finished, so the system pasteboard prompt is not raised on its own.
+- Return to the permission guide if Screen Recording or Automation is revoked after setup. Screen measure and the color picker do not start without Screen Recording.
+- Expand runtime diagnostics for search ranking, card loads, actions, caches, and failures. Logs record timings and outcomes without query text, selection text, clipboard contents, URLs, paths, or other private details.
+
 ## [0.0.5] - 2026-12-29
 
 - Press ⌘O to expand a selection card in ANY and continue with your edits, selected result, and translations in progress.
