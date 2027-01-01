@@ -2,6 +2,12 @@
 
 All notable changes to ANY are documented in this file.
 
+## [0.0.10] - 2027-01-02
+
+- On macOS 27.3 and later, the Accessibility guide no longer asks you to drag ANY into the list. Add ANY.app with the + button at the bottom of System and App Protection Overrides, or reveal ANY in Finder from the guide card.
+- The permission guide card can reveal ANY in Finder. Screen Recording still accepts dragging the ANY icon into the list.
+- Debug builds use a separate bundle identifier so they no longer share Accessibility and other permission grants with the Release app.
+
 ## [0.0.9] - 2027-01-02
 
 - Check Accessibility against every app, so the status stays stable when ANY is in front. If ANY is already in the list but still shows as unauthorized, remove the old entry and add it again.
