@@ -54,8 +54,7 @@ private struct MenuBarContent: View {
 
     var body: some View {
         Button("打开 ANY") {
-            // Let the menu finish closing before the panel takes key focus.
-            Task { coordinator.showLauncher() }
+            coordinator.performWhenReady(reason: "menubar") { coordinator.showLauncher() }
         }
         .keyboardShortcut(coordinator.settings.hotKey.keyboardShortcut)
 
@@ -64,7 +63,7 @@ private struct MenuBarContent: View {
             Divider()
             ForEach(contributedItems) { entry in
                 Button {
-                    Task { entry.item.action(coordinator) }
+                    coordinator.performWhenReady(reason: "menubar") { entry.item.action(coordinator) }
                 } label: {
                     if let symbol = entry.item.systemImage {
                         Label(entry.item.title, systemImage: symbol)
@@ -78,7 +77,7 @@ private struct MenuBarContent: View {
         Divider()
 
         Button("设置…") {
-            Task { coordinator.openSettings() }
+            coordinator.performWhenReady(reason: "menubar") { coordinator.openSettings() }
         }
         .keyboardShortcut(",")
 

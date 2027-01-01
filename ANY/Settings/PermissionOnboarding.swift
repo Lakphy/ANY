@@ -63,9 +63,38 @@ protocol PermissionProbe {
     /// The state read without blocking, or nil when only `checkState(of:)` is reliable.
     func currentState(of kind: PermissionKind) -> PermissionState?
     func checkState(of kind: PermissionKind) async -> PermissionState
+    /// A fresh check quick enough to run right before each use, without side effects such as
+    /// launching an app. Nil when it can't tell right now.
+    func liveState(of kind: PermissionKind) async -> PermissionState?
     /// Shows the system prompt, or the matching System Settings pane when the prompt can no
     /// longer appear. Returns a message when the request fails.
     func request(_ kind: PermissionKind) async -> String?
+}
+
+/// Whether ANY is fully usable: every required permission granted and onboarding finished.
+/// Features that touch protected data in the background, like clipboard history, wait for it.
+final class PermissionReadiness {
+    private(set) var isReady = false
+    private var observers: [UUID: (Bool) -> Void] = [:]
+
+    func update(_ ready: Bool) {
+        guard ready != isReady else { return }
+        isReady = ready
+        RuntimeLog.record("permissions.readiness", ready ? .ok : .skipped)
+        observers.values.forEach { $0(ready) }
+    }
+
+    /// Calls `handler` now and on every change until `removeObserver(_:)`.
+    func observe(_ handler: @escaping (Bool) -> Void) -> UUID {
+        let id = UUID()
+        observers[id] = handler
+        handler(isReady)
+        return id
+    }
+
+    func removeObserver(_ id: UUID) {
+        observers[id] = nil
+    }
 }
 
 /// Decides whether ANY is ready to use. Until every required permission is granted, and the
@@ -80,14 +109,16 @@ final class PermissionGate {
 
     @ObservationIgnored private let probe: any PermissionProbe
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let readiness: PermissionReadiness?
 
     static let completedKey = "permissions.onboarding.completed.v1"
     /// Set by earlier versions once they had requested permissions at launch.
     static let legacySetupKey = "permissions.didBeginSetup.v1"
 
-    init(probe: any PermissionProbe, defaults: UserDefaults = .standard) {
+    init(probe: any PermissionProbe, defaults: UserDefaults = .standard, readiness: PermissionReadiness? = nil) {
         self.probe = probe
         self.defaults = defaults
+        self.readiness = readiness
         hasCompletedOnboarding = defaults.bool(forKey: Self.completedKey) || defaults.bool(forKey: Self.legacySetupKey)
     }
 
@@ -112,7 +143,7 @@ final class PermissionGate {
         for kind in required {
             let state = await probe.checkState(of: kind)
             guard !Task.isCancelled else { return }
-            states[kind] = state
+            set(kind, state)
         }
     }
 
@@ -121,7 +152,7 @@ final class PermissionGate {
         for kind in required where kind.isPolled {
             let state = await probe.checkState(of: kind)
             guard !Task.isCancelled else { return }
-            states[kind] = state
+            set(kind, state)
         }
     }
 
@@ -129,7 +160,24 @@ final class PermissionGate {
     /// for the rest, and reports whether ANY can open its launcher.
     func checkReady() -> Bool {
         for kind in required {
-            if let state = probe.currentState(of: kind) { states[kind] = state }
+            if let state = probe.currentState(of: kind) { set(kind, state) }
+        }
+        return !needsOnboarding
+    }
+
+    /// Re-checks every required permission right before ANY opens or a feature starts. Unlike
+    /// `checkReady()`, this also re-checks screen recording and automation, and waits for a
+    /// result instead of treating a permission that is still being checked as missing.
+    func confirmReady() async -> Bool {
+        for kind in required {
+            if let fresh = probe.currentState(of: kind) {
+                set(kind, fresh)
+            } else if let fresh = await probe.liveState(of: kind) {
+                set(kind, fresh)
+            } else if state(of: kind) == .checking {
+                // Nothing to fall back on yet, e.g. right after launch: run the full check.
+                set(kind, await probe.checkState(of: kind))
+            }
         }
         return !needsOnboarding
     }
@@ -140,12 +188,12 @@ final class PermissionGate {
         defer { requesting.remove(kind) }
         message = nil
         if let error = await probe.request(kind) { message = error }
-        states[kind] = await probe.checkState(of: kind)
+        set(kind, await probe.checkState(of: kind))
     }
 
     /// A feature found out that access was revoked since the last check.
     func noteMissing(_ kind: PermissionKind) {
-        states[kind] = .missing("未授权")
+        set(kind, .missing("未授权"))
     }
 
     /// Finishes onboarding. Fails while any required permission is still missing.
@@ -156,7 +204,13 @@ final class PermissionGate {
             hasCompletedOnboarding = true
             defaults.set(true, forKey: Self.completedKey)
         }
+        readiness?.update(!needsOnboarding)
         return true
+    }
+
+    private func set(_ kind: PermissionKind, _ state: PermissionState) {
+        states[kind] = state
+        readiness?.update(!needsOnboarding)
     }
 }
 
@@ -199,22 +253,42 @@ struct SystemPermissionProbe: PermissionProbe {
             let granted = (try? await ScreenCaptureWorker.hasAccess()) ?? CGPreflightScreenCaptureAccess()
             return granted ? .granted : .missing("未授权")
         case .automation:
-            var granted = 0
-            for id in Permissions.targets {
-                var status = await Task.detached { Permissions.automation(id) }.value
-                if status == OSStatus(procNotFound) {
-                    // The check needs the target running. System Events quits when idle.
-                    do { try await Permissions.startTarget(id) }
-                    catch { RuntimeLog.record("permissions.startTarget", .failed, component: id, error: error) }
-                    status = await Task.detached { Permissions.automation(id) }.value
-                }
-                if status == noErr { granted += 1 }
-            }
-            if granted == Permissions.targets.count { return .granted }
-            return .missing(granted == 0 ? "未授权" : "已允许 \(granted)/\(Permissions.targets.count)")
+            return await automationState(launchingTargets: true) ?? .missing("未授权")
         default:
             return .checking
         }
+    }
+
+    func liveState(of kind: PermissionKind) async -> PermissionState? {
+        switch kind {
+        case .screenRecording: await checkState(of: kind)
+        case .automation: await automationState(launchingTargets: false)
+        default: currentState(of: kind)
+        }
+    }
+
+    /// Nil when a target isn't running and `launchingTargets` is false, unless another target
+    /// already shows access is missing.
+    private func automationState(launchingTargets: Bool) async -> PermissionState? {
+        var granted = 0
+        var undetermined = 0
+        for id in Permissions.targets {
+            var status = await Task.detached { Permissions.automation(id) }.value
+            if status == OSStatus(procNotFound) {
+                guard launchingTargets else {
+                    undetermined += 1
+                    continue
+                }
+                // The check needs the target running. System Events quits when idle.
+                do { try await Permissions.startTarget(id) }
+                catch { RuntimeLog.record("permissions.startTarget", .failed, component: id, error: error) }
+                status = await Task.detached { Permissions.automation(id) }.value
+            }
+            if status == noErr { granted += 1 }
+        }
+        if granted == Permissions.targets.count { return .granted }
+        if granted + undetermined == Permissions.targets.count { return nil }
+        return .missing(granted == 0 ? "未授权" : "已允许 \(granted)/\(Permissions.targets.count)")
     }
 
     func request(_ kind: PermissionKind) async -> String? {

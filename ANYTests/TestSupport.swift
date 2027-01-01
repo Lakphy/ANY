@@ -51,6 +51,8 @@ final class SpyExtensionHost: ExtensionHost {
     var invokedCommands: [(commandID: String, argument: String?)] = []
     var suppressesLauncherHotKey = false
     var toasts: [Toast] = []
+    var permissionsGranted = true
+    var confirmPermissionsCount = 0
 
     func showLauncher() {
         showLauncherCount += 1
@@ -89,6 +91,11 @@ final class SpyExtensionHost: ExtensionHost {
 
     func showToast(_ toast: Toast) {
         toasts.append(toast)
+    }
+
+    func confirmPermissions() async -> Bool {
+        confirmPermissionsCount += 1
+        return permissionsGranted
     }
 }
 

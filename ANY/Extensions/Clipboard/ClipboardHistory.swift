@@ -35,6 +35,8 @@ final class ClipboardHistory {
         trimToLimit()
     }
 
+    var isMonitoring: Bool { pollTask != nil }
+
     func startMonitoring() {
         guard pollTask == nil else { return }
         lastChangeCount = NSPasteboard.general.changeCount

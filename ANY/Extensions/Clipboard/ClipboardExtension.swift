@@ -13,6 +13,7 @@ final class ClipboardExtension: ANYExtension {
 
     private(set) var history: ClipboardHistory?
     let preferences: ClipboardPreferences
+    @ObservationIgnored private var readiness: (PermissionReadiness, UUID)?
 
     init(storage: ExtensionStorage = ExtensionStorage(extensionID: "clipboard")) {
         self.preferences = ClipboardPreferences(storage: storage)
@@ -24,8 +25,13 @@ final class ClipboardExtension: ANYExtension {
             preferences: preferences
         )
         preferences.onLimitChange = { [weak history] in history?.trimToLimit() }
-        history.startMonitoring()
         self.history = history
+        // Reading the pasteboard can show the system prompt, so only monitor once every
+        // permission is granted and onboarding is finished.
+        let permissions = context.services.permissionReadiness
+        readiness = (permissions, permissions.observe { [weak history] ready in
+            if ready { history?.startMonitoring() } else { history?.stopMonitoring() }
+        })
 
         context.capabilities.register(command: CommandDescriptor(
             id: "history",
@@ -48,6 +54,8 @@ final class ClipboardExtension: ANYExtension {
     }
 
     func deactivate() {
+        if let (permissions, id) = readiness { permissions.removeObserver(id) }
+        readiness = nil
         history?.stopMonitoring()
         history = nil
         preferences.onLimitChange = nil

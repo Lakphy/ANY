@@ -16,6 +16,9 @@ protocol ExtensionHost: AnyObject {
     func beginScreenSelection() -> Bool
     func endScreenSelection()
     func showToast(_ toast: Toast)
+    /// Re-checks every required permission right before a feature starts. When one is missing,
+    /// shows the permission onboarding and returns false; the feature must not start.
+    func confirmPermissions() async -> Bool
 }
 
 extension ExtensionHost {
@@ -54,6 +57,7 @@ final class ServiceContainer {
     let hotKeys: HotKeyManager
     let commands: CommandStore
     let capabilities: CapabilityRegistry
+    let permissionReadiness = PermissionReadiness()
 
     init(
         defaults: UserDefaults = .standard,

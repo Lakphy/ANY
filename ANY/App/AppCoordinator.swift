@@ -29,7 +29,8 @@ final class AppCoordinator {
     private lazy var launcher = makeLauncher()
     private lazy var settingsPage = SettingsDataSource(settings: settings, registry: registry)
     private lazy var selection = SelectionController(settings: settings, capabilities: services.capabilities, decisions: services.cardDecisions, host: self)
-    private lazy var permissions = PermissionGate(probe: SystemPermissionProbe())
+    private lazy var permissions = PermissionGate(probe: SystemPermissionProbe(), readiness: services.permissionReadiness)
+    private var pendingHotKey: Task<Void, Never>?
     private lazy var onboarding = makeOnboarding()
 
     private static let launcherHotKeyID = "launcher.toggle"
@@ -108,28 +109,56 @@ final class AppCoordinator {
     /// Closes an open launcher; otherwise text selected in the frontmost app gets the selection
     /// popup, and anything else opens the launcher. Leave screen selection sessions uninterrupted.
     private func handleHotKey() {
+        // A press while permissions are still being confirmed would open ANY twice.
+        guard pendingHotKey == nil else { return }
         let operation = UUID()
         let span = RuntimeLog.Span(id: operation)
-        let action = LauncherHotKeyPolicy.action(
-            hotKeySuppressed: suppressesLauncherHotKey,
-            launcherVisible: launcher.isVisible,
-            permissionsReady: suppressesLauncherHotKey || permissions.checkReady()
-        )
-        switch action {
-        case .ignore:
-            return
-        case .hide:
-            launcher.hide()
-        case .onboard:
-            presentPermissionOnboarding(reason: "hotkey")
-        case .present:
-            selection.handleHotKey(operation: operation, needsAccess: { [weak self] in
-                self?.permissions.noteMissing(.accessibility)
-                self?.presentPermissionOnboarding(reason: "selection")
-            }, otherwise: { [weak self] in
-                self?.launcher.show(operation: operation)
-                RuntimeLog.record("hotkey.launcher.presented", span: span)
-            })
+        pendingHotKey = Task {
+            defer { pendingHotKey = nil }
+            // Hiding or ignoring needs no check. Opening ANY re-confirms every permission first,
+            // including screen recording and automation, which can be revoked at any time.
+            let opens = !suppressesLauncherHotKey && !launcher.isVisible
+            let ready = opens ? await confirmReady(operation: operation) : true
+            let action = LauncherHotKeyPolicy.action(
+                hotKeySuppressed: suppressesLauncherHotKey,
+                launcherVisible: launcher.isVisible,
+                permissionsReady: ready
+            )
+            switch action {
+            case .ignore:
+                return
+            case .hide:
+                launcher.hide()
+            case .onboard:
+                presentPermissionOnboarding(reason: "hotkey")
+            case .present:
+                selection.handleHotKey(operation: operation, needsAccess: { [weak self] in
+                    self?.permissions.noteMissing(.accessibility)
+                    self?.presentPermissionOnboarding(reason: "selection")
+                }, otherwise: { [weak self] in
+                    self?.launcher.show(operation: operation)
+                    RuntimeLog.record("hotkey.launcher.presented", span: span)
+                })
+            }
+        }
+    }
+
+    private func confirmReady(operation: UUID? = nil) async -> Bool {
+        let span = RuntimeLog.Span(id: operation ?? UUID())
+        let ready = await permissions.confirmReady()
+        RuntimeLog.record("permissions.confirm", ready ? .ok : .failed, span: span)
+        return ready
+    }
+
+    /// Runs a menu bar action once every permission is confirmed; otherwise shows the onboarding.
+    /// Running later also lets the menu finish closing before the panel takes key focus.
+    func performWhenReady(reason: String, _ action: @escaping () -> Void) {
+        Task {
+            guard await confirmReady() else {
+                presentPermissionOnboarding(reason: reason)
+                return
+            }
+            action()
         }
     }
 
@@ -303,5 +332,13 @@ extension AppCoordinator: ExtensionHost {
 
     func showToast(_ toast: Toast) {
         toasts.show(toast)
+    }
+
+    func confirmPermissions() async -> Bool {
+        guard await confirmReady() else {
+            presentPermissionOnboarding(reason: "feature")
+            return false
+        }
+        return true
     }
 }

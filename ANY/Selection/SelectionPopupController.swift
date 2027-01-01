@@ -466,6 +466,8 @@ private final class SelectionPopupHost: ExtensionHost {
 
     func beginScreenSelection() -> Bool { base?.beginScreenSelection() ?? false }
 
+    func confirmPermissions() async -> Bool { await base?.confirmPermissions() ?? false }
+
     func endScreenSelection() {
         base?.endScreenSelection()
     }

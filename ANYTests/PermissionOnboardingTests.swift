@@ -6,7 +6,10 @@ import Testing
 @MainActor
 final class FakePermissionProbe: PermissionProbe {
     var granted: Set<PermissionKind>
+    /// Permissions a live check can't determine right now, like automation with its target quit.
+    var undetermined: Set<PermissionKind> = []
     private(set) var requests: [PermissionKind] = []
+    private(set) var fullChecks: [PermissionKind] = []
 
     init(granted: Set<PermissionKind> = []) {
         self.granted = granted
@@ -22,7 +25,12 @@ final class FakePermissionProbe: PermissionProbe {
     }
 
     func checkState(of kind: PermissionKind) async -> PermissionState {
-        state(kind)
+        fullChecks.append(kind)
+        return state(kind)
+    }
+
+    func liveState(of kind: PermissionKind) async -> PermissionState? {
+        undetermined.contains(kind) ? nil : state(kind)
     }
 
     func request(_ kind: PermissionKind) async -> String? {
@@ -147,5 +155,121 @@ struct PermissionOnboardingTests {
         #expect(SelectionHotKeyPolicy.route(usesSelection: true, hasTools: true, accessibility: true) == .readSelection)
         #expect(SelectionHotKeyPolicy.route(usesSelection: false, hasTools: true, accessibility: false) == .launcher)
         #expect(SelectionHotKeyPolicy.route(usesSelection: true, hasTools: false, accessibility: true) == .launcher)
+    }
+
+    @Test("Revoking screen recording or automation after setup sends the hotkey back to onboarding", arguments: [PermissionKind.screenRecording, .automation])
+    func revokedAsyncPermissionReturnsToOnboarding(kind: PermissionKind) async {
+        let probe = FakePermissionProbe(granted: Set(PermissionKind.allCases))
+        let gate = makeGate(probe: probe)
+        await gate.refresh()
+        #expect(gate.complete())
+        #expect(await gate.confirmReady())
+
+        probe.granted.remove(kind)
+        // The synchronous check can't see it, which is why the hotkey confirms before opening.
+        #expect(gate.checkReady())
+        let ready = await gate.confirmReady()
+        #expect(!ready)
+        #expect(gate.state(of: kind) == .missing("未授权"))
+        #expect(LauncherHotKeyPolicy.action(hotKeySuppressed: false, launcherVisible: false, permissionsReady: ready) == .onboard)
+
+        probe.granted.insert(kind)
+        #expect(await gate.confirmReady())
+    }
+
+    @Test("Right after launch, a granted user's unchecked permissions are confirmed instead of treated as missing")
+    func checkingWindowIsNotMissing() async {
+        let defaults = makeIsolatedDefaults()
+        defaults.set(true, forKey: PermissionGate.completedKey)
+        let probe = FakePermissionProbe(granted: Set(PermissionKind.allCases))
+        // System Events isn't running yet, so the quick live check can't tell.
+        probe.undetermined = [.automation]
+        let gate = makeGate(probe: probe, defaults: defaults)
+        #expect(gate.state(of: .screenRecording) == .checking)
+        #expect(gate.state(of: .automation) == .checking)
+
+        let ready = await gate.confirmReady()
+        #expect(ready)
+        #expect(probe.fullChecks == [.automation])
+        #expect(LauncherHotKeyPolicy.action(hotKeySuppressed: false, launcherVisible: false, permissionsReady: ready) == .present)
+
+        // Once known, an undeterminable live check keeps the last result without a full check.
+        #expect(await gate.confirmReady())
+        #expect(probe.fullChecks == [.automation])
+    }
+
+    @Test("Readiness turns on only after every permission is granted and onboarding is finished")
+    func readinessFollowsOnboarding() async {
+        let readiness = PermissionReadiness()
+        let probe = FakePermissionProbe()
+        let gate = PermissionGate(probe: probe, defaults: makeIsolatedDefaults(), readiness: readiness)
+        await gate.refresh()
+        #expect(!readiness.isReady)
+
+        for kind in gate.required { await gate.request(kind) }
+        #expect(gate.isReady)
+        #expect(!readiness.isReady)
+
+        #expect(gate.complete())
+        #expect(readiness.isReady)
+
+        probe.granted.remove(.pasteboard)
+        #expect(!gate.checkReady())
+        #expect(!readiness.isReady)
+    }
+
+    @Test("Clipboard history doesn't watch or read the pasteboard until onboarding is finished")
+    func clipboardWaitsForOnboarding() async throws {
+        let services = makeIsolatedServices()
+        let probe = FakePermissionProbe(granted: Set(PermissionKind.allCases))
+        let gate = PermissionGate(probe: probe, defaults: makeIsolatedDefaults(), readiness: services.permissionReadiness)
+        let ext = ClipboardExtension(storage: services.storage(for: "clipboard"))
+        ext.activate(context: ExtensionContext(extensionID: "clipboard", services: services, host: SpyExtensionHost()))
+        defer { ext.deactivate() }
+        let history = try #require(ext.history)
+        #expect(!history.isMonitoring)
+
+        // Everything granted, but the user hasn't pressed the start button yet.
+        await gate.refresh()
+        #expect(gate.isReady)
+        #expect(!history.isMonitoring)
+
+        #expect(gate.complete())
+        #expect(history.isMonitoring)
+
+        // A revoked permission stops monitoring again.
+        probe.granted.remove(.accessibility)
+        #expect(!gate.checkReady())
+        #expect(!history.isMonitoring)
+
+        ext.deactivate()
+        services.permissionReadiness.update(true)
+        #expect(ext.history == nil)
+        #expect(!history.isMonitoring)
+    }
+
+    @Test("Screen measure and the color picker don't start without confirmed permissions")
+    func screenToolsRequirePermissions() async throws {
+        let host = SpyExtensionHost()
+        host.permissionsGranted = false
+        let services = makeIsolatedServices()
+        let picker = ColorPickerExtension(waitForResignation: {}, sample: {
+            Issue.record("Sampled without screen recording")
+            return .white
+        }, copy: { _ in Issue.record("Copied without screen recording") })
+        let registry = ExtensionRegistry(services: services)
+        registry.register(picker)
+        registry.register(ScreenMeasureExtension())
+        registry.activateEnabled(host: host)
+        let invocation = CommandInvocation(argument: nil, query: "", host: host)
+
+        for id in ["color-picker/pick", "screen-measure/measure"] {
+            let command = try #require(services.capabilities.command(qualifiedID: id))
+            _ = await command.descriptor.run(invocation)
+        }
+        #expect(host.confirmPermissionsCount == 2)
+        #expect(host.hideLauncherCount == 0)
+        #expect(!host.suppressesLauncherHotKey)
+        #expect(host.toasts.isEmpty)
     }
 }

@@ -60,7 +60,9 @@ final class ColorPickerExtension: ANYExtension {
     }
 
     private func pick(using host: any ExtensionHost) async {
-        guard activeSession == nil, host.beginScreenSelection() else { return }
+        // A grant revoked since setup sends the user back to the permission onboarding.
+        guard activeSession == nil, await host.confirmPermissions(), activeSession == nil,
+              host.beginScreenSelection() else { return }
         let session = UUID()
         activeSession = session
         defer {

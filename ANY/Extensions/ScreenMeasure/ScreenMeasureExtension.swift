@@ -16,7 +16,7 @@ final class ScreenMeasureExtension: ANYExtension {
             keywords: ["屏幕选点", "距离", "坐标", "尺子", "screen ruler", "measure", "distance"],
             actionTitle: "开始测距", actionSymbol: "ruler"
         ) { [weak self] invocation in
-            self?.start(using: invocation.host)
+            await self?.start(using: invocation.host)
             return .keepOpen
         }
         context.capabilities.register(command: command)
@@ -26,8 +26,9 @@ final class ScreenMeasureExtension: ANYExtension {
         ) { host in host.invoke(commandID: id) })
     }
 
-    private func start(using host: any ExtensionHost) {
-        guard session == nil, host.beginScreenSelection() else { return }
+    private func start(using host: any ExtensionHost) async {
+        // A grant revoked since setup sends the user back to the permission onboarding.
+        guard session == nil, await host.confirmPermissions(), session == nil, host.beginScreenSelection() else { return }
         host.hideLauncher(animated: false)
         let picker = ScreenMeasureSession { [weak self] in
             self?.session = nil
