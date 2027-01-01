@@ -2,6 +2,12 @@
 
 All notable changes to ANY are documented in this file.
 
+## [0.0.8] - 2027-01-01
+
+- Dock the permission guide card beside the System Settings window. When ANY is missing from the Accessibility or Screen Recording list, drag the ANY icon from the card into that list.
+- Recheck every permission on demand from the onboarding page and the guide card, including Screen Recording.
+- Keep ANY open when System Settings asks to quit and reopen after a Screen Recording grant, then continue the guide. If ANY is relaunched mid-guide, the remaining steps resume.
+
 ## [0.0.7] - 2027-01-01
 
 - Show each required permission as its own row on the onboarding page, with what it is for and whether it is granted.
