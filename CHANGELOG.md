@@ -2,6 +2,12 @@
 
 All notable changes to ANY are documented in this file.
 
+## [0.0.7] - 2027-01-01
+
+- Show each required permission as its own row on the onboarding page, with what it is for and whether it is granted.
+- Start authorization to walk through missing permissions in order. ANY opens each system prompt or Settings pane, shows what to do, and moves to the next permission after it is granted. Pause the guide, or reopen the current step, without the page reopening Settings on its own.
+- Keep a small guide card on screen while System Settings is in front, then return to the start button when every permission is granted.
+
 ## [0.0.6] - 2027-01-01
 
 - Show a permission guide on launch until Accessibility, Screen Recording, Location, Automation, Pasteboard, and the background service are granted, then start using ANY. Missing Accessibility for selection translation opens the guide instead of the plain launcher.
