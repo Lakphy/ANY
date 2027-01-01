@@ -389,4 +389,35 @@ struct PermissionOnboardingTests {
 
         #expect(PermissionGuidePanel.frame(for: size, beside: nil, in: screen) == NSRect(x: 1096, y: 676, width: 320, height: 200))
     }
+
+    @Test("Stale-gated refresh avoids spawning a duplicate worker right after launch, while explicit refresh runs")
+    func refreshIfStaleDeduplicates() async {
+        let probe = FakePermissionProbe(granted: [.accessibility, .pasteboard])
+        let gate = makeGate(probe: probe)
+        await gate.refresh()
+        let initialChecks = probe.fullChecks.count
+        #expect(initialChecks == 2) // screenRecording + automation only
+
+        await gate.refreshIfStale(within: .seconds(10))
+        #expect(probe.fullChecks.count == initialChecks)
+
+        await gate.refreshIfStale(within: .zero)
+        #expect(probe.fullChecks.count == initialChecks + 2)
+    }
+
+    @Test("Status metrics report missing count and 0/1 flags per permission")
+    func statusMetricsReportEachPermission() async {
+        let probe = FakePermissionProbe(granted: [.accessibility, .pasteboard, .backgroundService])
+        let gate = makeGate(probe: probe)
+        await gate.refresh()
+        #expect(gate.statusMetrics == [
+            "missing": 3,
+            "accessibility": 1,
+            "screenRecording": 0,
+            "location": 0,
+            "automation": 0,
+            "pasteboard": 1,
+            "backgroundService": 1,
+        ])
+    }
 }

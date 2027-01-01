@@ -52,7 +52,7 @@ enum PermissionKind: String, CaseIterable, Identifiable {
     var instructions: String {
         switch self {
         case .accessibility:
-            "在「隐私与安全性 › 辅助功能」列表中打开 ANY 的开关。如果列表里没有 ANY，把旁边的 ANY 图标拖进列表。"
+            "在列表中允许 ANY 控制所有 App；如果没有 ANY，把旁边的图标拖进列表。如果列表中已有 ANY 仍显示未授权，请先移除旧条目再重新添加。"
         case .screenRecording:
             "在「隐私与安全性」的屏幕录制列表中打开 ANY 的开关，没有 ANY 就把旁边的 ANY 图标拖进列表。系统提示退出并重新打开时，点哪个都可以：ANY 会继续运行并自动检测授权，即使被重新打开也会接着引导。"
         case .location:
@@ -139,6 +139,8 @@ final class PermissionGate {
     /// The request the guide opened for the current step.
     @ObservationIgnored private(set) var guideTask: Task<Void, Never>?
     @ObservationIgnored private var guidedKinds: Set<PermissionKind> = []
+    @ObservationIgnored private var refreshTask: Task<Void, Never>?
+    @ObservationIgnored private var lastRefreshedAt: ContinuousClock.Instant?
 
     @ObservationIgnored private let probe: any PermissionProbe
     @ObservationIgnored private let defaults: UserDefaults
@@ -174,6 +176,15 @@ final class PermissionGate {
         !hasCompletedOnboarding || !isReady
     }
 
+    /// Diagnostic summary (0/1 per permission, no private data) for `permissions.check` / `confirm`.
+    var statusMetrics: [String: Int] {
+        var metrics: [String: Int] = ["missing": required.count - grantedCount]
+        for kind in required {
+            metrics[kind.rawValue] = state(of: kind) == .granted ? 1 : 0
+        }
+        return metrics
+    }
+
     /// The first permission still missing, in the order the onboarding lists them. Nil while
     /// an earlier one is still being checked.
     var currentStep: PermissionKind? {
@@ -204,13 +215,43 @@ final class PermissionGate {
     }
 
     /// Checks every required permission, including the ones that need a worker process.
+    /// Concurrent callers share one in-flight check instead of spawning duplicate workers.
     func refresh() async {
+        if let refreshTask {
+            await refreshTask.value
+            return
+        }
         isRefreshing = true
-        defer { isRefreshing = false }
+        let task = Task {
+            defer {
+                self.lastRefreshedAt = .now
+                self.refreshTask = nil
+                self.isRefreshing = false
+            }
+            await self.performRefresh()
+        }
+        refreshTask = task
+        await task.value
+    }
+
+    /// Skips a redundant full check (and its screen-capture worker) when one just finished.
+    func refreshIfStale(within window: Duration = .seconds(1)) async {
+        if let lastRefreshedAt, lastRefreshedAt.duration(to: .now) < window { return }
+        await refresh()
+    }
+
+    private func performRefresh() async {
+        var asyncKinds: [PermissionKind] = []
         for kind in required {
-            let state = await probe.checkState(of: kind)
-            guard !Task.isCancelled else { return }
-            set(kind, state)
+            if let state = probe.currentState(of: kind) {
+                set(kind, state)
+            } else {
+                asyncKinds.append(kind)
+            }
+        }
+        let tasks = asyncKinds.map { kind in (kind, Task { await self.probe.checkState(of: kind) }) }
+        for (kind, task) in tasks {
+            set(kind, await task.value)
         }
         advanceGuide()
     }
@@ -238,15 +279,23 @@ final class PermissionGate {
     /// `checkReady()`, this also re-checks screen recording and automation, and waits for a
     /// result instead of treating a permission that is still being checked as missing.
     func confirmReady() async -> Bool {
+        var asyncKinds: [PermissionKind] = []
         for kind in required {
             if let fresh = probe.currentState(of: kind) {
                 set(kind, fresh)
-            } else if let fresh = await probe.liveState(of: kind) {
-                set(kind, fresh)
-            } else if state(of: kind) == .checking {
-                // Nothing to fall back on yet, e.g. right after launch: run the full check.
-                set(kind, await probe.checkState(of: kind))
+            } else {
+                asyncKinds.append(kind)
             }
+        }
+        let tasks = asyncKinds.map { kind in
+            (kind, Task { () -> PermissionState? in
+                if let fresh = await self.probe.liveState(of: kind) { return fresh }
+                if self.state(of: kind) == .checking { return await self.probe.checkState(of: kind) }
+                return nil
+            })
+        }
+        for (kind, task) in tasks {
+            if let fresh = await task.value { set(kind, fresh) }
         }
         return !needsOnboarding
     }
@@ -418,7 +467,6 @@ struct PermissionOnboardingView: View {
     let onFinish: () -> Void
     /// Brings this page back once the guide has nothing left, so the user sees the start button.
     let onGuideFinished: () -> Void
-    @State private var revision = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -461,7 +509,7 @@ struct PermissionOnboardingView: View {
                     .font(Theme.Typography.callout)
                     .foregroundStyle(.secondary)
                 Button {
-                    revision += 1
+                    Task { await gate.refresh() }
                 } label: {
                     Label("重新检测", systemImage: "arrow.clockwise")
                 }
@@ -492,17 +540,16 @@ struct PermissionOnboardingView: View {
         .onChange(of: gate.isReady) { _, ready in
             if ready && gate.isGuiding { onGuideFinished() }
         }
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
-            revision += 1
-        }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didDeactivateApplicationNotification)) { note in
             let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-            if app?.bundleIdentifier == "com.apple.systempreferences" { revision += 1 }
+            if app?.bundleIdentifier == PermissionGuidePanel.settingsBundleID {
+                Task { await gate.refreshIfStale(within: .milliseconds(500)) }
+            }
         }
-        .task(id: revision) {
-            // Returning from System Settings re-checks everything; the poll catches grants made
-            // while the page stays in the background.
-            await gate.refresh()
+        .task {
+            // Skip re-running right after launch's check; polling catches grants made while
+            // the page stays in the background.
+            await gate.refreshIfStale(within: .seconds(1))
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
                 await gate.poll()
@@ -610,6 +657,10 @@ final class PermissionOnboardingWindowController: NSObject, NSWindowDelegate {
 
     func close() {
         window?.close()
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        Task { await gate.refreshIfStale(within: .milliseconds(500)) }
     }
 
     func windowWillClose(_ notification: Notification) {

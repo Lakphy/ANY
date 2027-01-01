@@ -71,8 +71,7 @@ final class AppCoordinator {
         if !permissions.hasCompletedOnboarding { presentPermissionOnboarding(reason: "first-launch") }
         Task {
             await permissions.refresh()
-            let missing = permissions.required.filter { permissions.state(of: $0) != .granted }
-            RuntimeLog.record("permissions.check", missing.isEmpty ? .ok : .failed, metrics: ["missing": missing.count])
+            RuntimeLog.record("permissions.check", permissions.isReady ? .ok : .failed, metrics: permissions.statusMetrics)
             if permissions.needsOnboarding && !onboarding.isVisible { presentPermissionOnboarding(reason: "missing") }
         }
         RuntimeLog.record("app.services.ready", span: span)
@@ -150,7 +149,8 @@ final class AppCoordinator {
     private func confirmReady(operation: UUID? = nil) async -> Bool {
         let span = RuntimeLog.Span(id: operation ?? UUID())
         let ready = await permissions.confirmReady()
-        RuntimeLog.record("permissions.confirm", ready ? .ok : .failed, span: span)
+        RuntimeLog.record("permissions.confirm", ready ? .ok : .failed, span: span,
+                          metrics: ready ? nil : permissions.statusMetrics)
         return ready
     }
 

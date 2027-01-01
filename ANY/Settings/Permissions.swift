@@ -6,13 +6,16 @@ import SwiftUI
 
 enum Permissions {
     static var accessibilityGranted: Bool {
-        if AXIsProcessTrusted() { return true }
-        // A running process can still see the old trust flag. Check a live AX operation
-        // before treating access as unavailable. The system enforces the grant on this read.
-        let system = AXUIElementCreateSystemWide()
-        AXUIElementSetMessagingTimeout(system, 0.2)
-        var focusedApp: CFTypeRef?
-        return AXUIElementCopyAttributeValue(system, kAXFocusedApplicationAttribute as CFString, &focusedApp) == .success
+        // Ask macOS for trust across all apps directly instead of probing the focused AX element:
+        // when ANY itself is frontmost, reading its own focused element succeeds even without
+        // Accessibility access, making the status flip between granted and missing as focus moves.
+        if #available(macOS 27.3, *) {
+            let options: [CFString: Any] = [
+                kAXTrustedCheckOptionTargetBundleIdentifier: kAXTrustedCheckTargetAllApplications,
+            ]
+            return AXIsProcessTrustedWithOptions(options as CFDictionary)
+        }
+        return AXIsProcessTrusted()
     }
     static let location = LocationPermission()
 
@@ -22,7 +25,15 @@ enum Permissions {
     }
 
     private static func promptForAccessibility() -> Bool {
-        AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        let promptKey = "AXTrustedCheckOptionPrompt" as CFString
+        if #available(macOS 27.3, *) {
+            let options: [CFString: Any] = [
+                promptKey: true,
+                kAXTrustedCheckOptionTargetBundleIdentifier: kAXTrustedCheckTargetAllApplications,
+            ]
+            return AXIsProcessTrustedWithOptions(options as CFDictionary)
+        }
+        return AXIsProcessTrustedWithOptions([promptKey: true] as CFDictionary)
     }
 
     static func configureAccessibility() {
