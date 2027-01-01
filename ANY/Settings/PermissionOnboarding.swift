@@ -52,7 +52,11 @@ enum PermissionKind: String, CaseIterable, Identifiable {
     var instructions: String {
         switch self {
         case .accessibility:
-            "在列表中允许 ANY 控制所有 App；如果没有 ANY，把旁边的图标拖进列表。如果列表中已有 ANY 仍显示未授权，请先移除旧条目再重新添加。"
+            if #available(macOS 27.3, *) {
+                "如果弹出系统授权提示，请点击「允许」；未弹出时，请滚到「系统与 App 保护覆盖」列表底部点 + 选择 ANY.app（此页面不支持直接拖入）。"
+            } else {
+                "在列表中允许 ANY 控制所有 App；如果没有 ANY，把旁边的图标拖进列表。如果列表中已有 ANY 仍显示未授权，请先移除旧条目再重新添加。"
+            }
         case .screenRecording:
             "在「隐私与安全性」的屏幕录制列表中打开 ANY 的开关，没有 ANY 就把旁边的 ANY 图标拖进列表。系统提示退出并重新打开时，点哪个都可以：ANY 会继续运行并自动检测授权，即使被重新打开也会接着引导。"
         case .location:
@@ -67,7 +71,14 @@ enum PermissionKind: String, CaseIterable, Identifiable {
     }
 
     /// System Settings lists apps for this permission and accepts an app dragged into the list.
+    /// On macOS 27.3+, "System and App Protection Overrides" does not accept drag-and-drop.
     var acceptsDraggedApp: Bool {
+        if #available(macOS 27.3, *) { return self == .screenRecording }
+        return self == .accessibility || self == .screenRecording
+    }
+
+    /// Whether the guide card should offer quick access to ANY.app in Finder.
+    var showsAppLocation: Bool {
         self == .accessibility || self == .screenRecording
     }
 
@@ -830,6 +841,34 @@ private struct PermissionGuideCard: View {
                             .font(Theme.Typography.caption)
                             .foregroundStyle(.secondary)
                     }
+                    Spacer(minLength: 0)
+                    Button("在访达中显示") {
+                        NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+                    }
+                    .controlSize(.small)
+                }
+                .padding(Theme.Space.s)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: Theme.Space.s))
+            } else if step.showsAppLocation {
+                HStack(spacing: Theme.Space.m) {
+                    Image(nsImage: NSApp.applicationIconImage)
+                        .resizable()
+                        .frame(width: 36, height: 36)
+                    VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                        Text("从列表底部点 + 添加 ANY.app")
+                            .font(Theme.Typography.bodyMedium)
+                        Text(Bundle.main.bundleURL.path)
+                            .font(Theme.Typography.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    Spacer(minLength: 0)
+                    Button("在访达中显示") {
+                        NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+                    }
+                    .controlSize(.small)
                 }
                 .padding(Theme.Space.s)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -889,6 +928,8 @@ final class AppDragSourceView: NSView, NSDraggingSource {
     override func draw(_ dirtyRect: NSRect) {
         icon.draw(in: bounds)
     }
+
+    override func mouseDown(with event: NSEvent) {}
 
     override func mouseDragged(with event: NSEvent) {
         let item = NSDraggingItem(pasteboardWriter: Bundle.main.bundleURL as NSURL)
