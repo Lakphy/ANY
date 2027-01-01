@@ -2,6 +2,12 @@
 
 All notable changes to ANY are documented in this file.
 
+## [0.0.9] - 2027-01-02
+
+- Check Accessibility against every app, so the status stays stable when ANY is in front. If ANY is already in the list but still shows as unauthorized, remove the old entry and add it again.
+- Recheck permissions together, and skip a duplicate full check right after launch. Returning to the permission page or leaving System Settings rechecks only when the last check is stale.
+- Record which required permissions are granted in diagnostics, without query text, clipboard contents, or other private details.
+
 ## [0.0.8] - 2027-01-01
 
 - Dock the permission guide card beside the System Settings window. When ANY is missing from the Accessibility or Screen Recording list, drag the ANY icon from the card into that list.
