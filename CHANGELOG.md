@@ -2,6 +2,11 @@
 
 All notable changes to ANY are documented in this file.
 
+## [0.0.12] - 2027-01-02
+
+- General settings now show whether launch at login is on, waiting for system approval, or failed. The toggle refreshes when you return from System Settings, and ANY opens Login Items when macOS still needs your approval.
+- Find General settings by searching for launch at login, including 开机启动 and related terms.
+
 ## [0.0.11] - 2027-01-02
 
 - The Accessibility guide again asks you to drag ANY into the list. The whole guide card is the drag source, so you can drag from the icon or the surrounding card into Accessibility or Screen Recording.
