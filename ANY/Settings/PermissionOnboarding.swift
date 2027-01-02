@@ -1,5 +1,6 @@
 import AppKit
 import Carbon
+import CoreLocation
 import ServiceManagement
 import SwiftUI
 
@@ -360,6 +361,10 @@ struct SystemPermissionProbe: PermissionProbe {
         case .accessibility:
             return Permissions.accessibilityGranted ? .granted : .missing("未授权")
         case .location:
+            Permissions.location.refresh()
+            guard CLLocationManager.locationServicesEnabled() else {
+                return .missing("系统定位已关闭")
+            }
             switch Permissions.location.status {
             case .authorizedAlways, .authorizedWhenInUse: return .granted
             case .denied: return .missing("已拒绝")

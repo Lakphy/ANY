@@ -44,8 +44,17 @@ enum Permissions {
     }
 
     static func configureLocation() {
+        location.refresh()
+        guard CLLocationManager.locationServicesEnabled() else {
+            openPrivacyPane("LocationServices")
+            return
+        }
         if location.status == .notDetermined {
+            let alreadyRequested = location.didRequest
             location.request()
+            if alreadyRequested {
+                openPrivacyPane("LocationServices")
+            }
         } else {
             openPrivacyPane("LocationServices")
         }
@@ -93,10 +102,12 @@ enum Permissions {
 final class LocationPermission: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private(set) var status: CLAuthorizationStatus
+    private(set) var didRequest = false
 
     override init() {
         status = manager.authorizationStatus
         super.init()
+        manager.desiredAccuracy = kCLLocationAccuracyThreeKilometers
         manager.delegate = self
     }
 
@@ -107,10 +118,35 @@ final class LocationPermission: NSObject, CLLocationManagerDelegate {
         }
     }
 
-    func request() { manager.requestWhenInUseAuthorization() }
+    func refresh() {
+        status = manager.authorizationStatus
+    }
+
+    func request() {
+        didRequest = true
+        // On macOS (especially for LSUIElement apps), requestWhenInUseAuthorization() alone can
+        // be ignored by locationd; starting location updates triggers the system prompt and
+        // registers ANY in System Settings > Location Services, then stops as soon as decided.
+        manager.requestWhenInUseAuthorization()
+        manager.startUpdatingLocation()
+    }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        Task { @MainActor in status = self.manager.authorizationStatus }
+        Task { @MainActor in
+            let latest = self.manager.authorizationStatus
+            self.status = latest
+            if latest != .notDetermined {
+                self.manager.stopUpdatingLocation()
+            }
+        }
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        Task { @MainActor in self.manager.stopUpdatingLocation() }
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        Task { @MainActor in self.manager.stopUpdatingLocation() }
     }
 }
 
