@@ -30,6 +30,20 @@ enum PopToRootPolicy: String, CaseIterable, Identifiable, Codable {
     }
 }
 
+protocol LaunchAtLoginService {
+    var status: SMAppService.Status { get }
+    func register() throws
+    func unregister() throws
+    func openSystemSettings()
+}
+
+struct SystemLaunchAtLoginService: LaunchAtLoginService {
+    var status: SMAppService.Status { SMAppService.mainApp.status }
+    func register() throws { try SMAppService.mainApp.register() }
+    func unregister() throws { try SMAppService.mainApp.unregister() }
+    func openSystemSettings() { SMAppService.openSystemSettingsLoginItems() }
+}
+
 @Observable
 final class AppSettings {
     var hotKey: HotKeyPreset {
@@ -49,10 +63,15 @@ final class AppSettings {
         didSet { defaults.set(popToRootPolicy.rawValue, forKey: Keys.popToRootPolicy) }
     }
 
-    private(set) var launchAtLogin: Bool
+    private(set) var launchAtLoginStatus: SMAppService.Status
+    private(set) var launchAtLoginError: String?
+
+    var launchAtLogin: Bool { launchAtLoginStatus == .enabled }
+    var launchAtLoginRequiresApproval: Bool { launchAtLoginStatus == .requiresApproval }
 
     @ObservationIgnored var onHotKeyChange: (() -> Void)?
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let loginService: any LaunchAtLoginService
 
     private enum Keys {
         static let hotKey = "settings.hotKey"
@@ -60,24 +79,44 @@ final class AppSettings {
         static let popToRootPolicy = "settings.popToRootPolicy"
     }
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, loginService: any LaunchAtLoginService = SystemLaunchAtLoginService()) {
         self.defaults = defaults
+        self.loginService = loginService
         hotKey = defaults.string(forKey: Keys.hotKey).flatMap(HotKeyPreset.init) ?? .optionSpace
         hotKeyUsesSelection = defaults.object(forKey: Keys.hotKeyUsesSelection) as? Bool ?? true
         popToRootPolicy = defaults.string(forKey: Keys.popToRootPolicy).flatMap(PopToRootPolicy.init) ?? .immediately
-        launchAtLogin = SMAppService.mainApp.status == .enabled
+        launchAtLoginStatus = loginService.status
+    }
+
+    func refreshLaunchAtLogin() {
+        launchAtLoginStatus = loginService.status
+        if launchAtLoginStatus == .enabled { launchAtLoginError = nil }
     }
 
     func setLaunchAtLogin(_ enabled: Bool) {
+        launchAtLoginError = nil
         do {
             if enabled {
-                try SMAppService.mainApp.register()
+                try loginService.register()
             } else {
-                try SMAppService.mainApp.unregister()
+                try loginService.unregister()
+            }
+            launchAtLoginStatus = loginService.status
+            RuntimeLog.record("loginItem.update", .ok, metrics: [
+                "enabled": enabled ? 1 : 0,
+                "status": launchAtLoginStatus.rawValue,
+            ])
+            if enabled && launchAtLoginStatus == .requiresApproval {
+                loginService.openSystemSettings()
             }
         } catch {
+            launchAtLoginStatus = loginService.status
+            launchAtLoginError = error.localizedDescription
             RuntimeLog.record("loginItem.update", .failed, error: error)
         }
-        launchAtLogin = SMAppService.mainApp.status == .enabled
+    }
+
+    func openLoginItemsSettings() {
+        loginService.openSystemSettings()
     }
 }

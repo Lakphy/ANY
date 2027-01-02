@@ -59,7 +59,7 @@ final class SettingsDataSource: ListDataSource {
                 id: "general",
                 title: "通用",
                 icon: .symbol("gearshape.fill"),
-                keywords: ["general", "hotkey", "快捷键", "登录", "selection", "划词", "辅助功能", "pop to root"],
+                keywords: ["general", "hotkey", "快捷键", "登录", "开机", "自启", "自启动", "开机启动", "开机自启动", "launch at login", "selection", "划词", "辅助功能", "pop to root"],
                 actions: []
             ),
             ResultItem(id: "permissions", title: "权限", icon: .symbol("lock.shield"), keywords: ["permissions", "授权", "屏幕录制", "录屏", "截图识字", "辅助功能", "自动化", "剪贴板", "定位服务", "后台服务", "风扇"], actions: []),

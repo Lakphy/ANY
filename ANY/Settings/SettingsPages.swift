@@ -45,16 +45,39 @@ struct GeneralSettingsView: View {
             }
 
             Section {
-                Toggle("登录时自动启动", isOn: Binding(
+                Toggle("开机自动启动", isOn: Binding(
                     get: { settings.launchAtLogin },
                     set: { settings.setLaunchAtLogin($0) }
                 ))
+                if settings.launchAtLoginRequiresApproval {
+                    LabeledContent("等待系统批准") {
+                        Button("前往系统设置…") { settings.openLoginItemsSettings() }
+                    }
+                }
+                if let error = settings.launchAtLoginError {
+                    Text(error)
+                        .font(Theme.Typography.callout)
+                        .foregroundStyle(.red)
+                }
+            } footer: {
+                Text(settings.launchAtLoginRequiresApproval
+                     ? "请在系统设置的「通用 › 登录项与扩展」中允许 ANY 登录时启动。"
+                     : "登录 macOS 时自动在后台启动 ANY。")
+                    .foregroundStyle(.secondary)
             }
             Section {
                 Button("打开本地诊断日志") { NSWorkspace.shared.open(RuntimeLog.directory) }
             } footer: {
                 Text("记录运行结果、错误码和性能数据。日志仅保存在本机，按 UTC 日期轮转，最多保留最近 7 天、约 14 MiB。风扇后台服务日志由系统统一日志记录，可在终端运行：log show --predicate 'subsystem == \"com.lakphy.any.fan-control\"' --last 7d --info")
             }
+        }
+        .onAppear { settings.refreshLaunchAtLogin() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            settings.refreshLaunchAtLogin()
+        }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didDeactivateApplicationNotification)) { note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            if app?.bundleIdentifier == "com.apple.systempreferences" { settings.refreshLaunchAtLogin() }
         }
     }
 }

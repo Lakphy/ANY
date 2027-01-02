@@ -1,5 +1,6 @@
 import Carbon.HIToolbox
 import Foundation
+import ServiceManagement
 import SwiftUI
 import Testing
 @testable import ANY
@@ -368,5 +369,91 @@ struct LauncherNavigationTests {
         #expect(model.canGoBack)
         model.prepareForPresentation(resetToRoot: true)
         #expect(!model.canGoBack)
+    }
+}
+
+@MainActor
+private final class FakeLaunchAtLoginService: LaunchAtLoginService {
+    var status: SMAppService.Status = .notRegistered
+    var registerResult: SMAppService.Status = .enabled
+    var nextError: Error?
+    private(set) var registerCount = 0
+    private(set) var unregisterCount = 0
+    private(set) var openSettingsCount = 0
+
+    func register() throws {
+        registerCount += 1
+        if let nextError { throw nextError }
+        status = registerResult
+    }
+
+    func unregister() throws {
+        unregisterCount += 1
+        if let nextError { throw nextError }
+        status = .notRegistered
+    }
+
+    func openSystemSettings() {
+        openSettingsCount += 1
+    }
+}
+
+@MainActor
+struct LaunchAtLoginSettingsTests {
+    @Test("Toggling launch at login registers, unregisters, and reflects external System Settings changes")
+    func toggleAndRefresh() {
+        let service = FakeLaunchAtLoginService()
+        let settings = AppSettings(defaults: makeIsolatedDefaults(), loginService: service)
+        #expect(!settings.launchAtLogin)
+
+        settings.setLaunchAtLogin(true)
+        #expect(service.registerCount == 1)
+        #expect(settings.launchAtLogin)
+        #expect(!settings.launchAtLoginRequiresApproval)
+        #expect(settings.launchAtLoginError == nil)
+
+        settings.setLaunchAtLogin(false)
+        #expect(service.unregisterCount == 1)
+        #expect(!settings.launchAtLogin)
+
+        // Reflect changes toggled directly in System Settings.
+        service.status = .enabled
+        settings.refreshLaunchAtLogin()
+        #expect(settings.launchAtLogin)
+    }
+
+    @Test("When macOS requires approval, settings opens Login Items and clears once approved")
+    func requiresApprovalOpensSystemSettings() {
+        let service = FakeLaunchAtLoginService()
+        service.registerResult = .requiresApproval
+        let settings = AppSettings(defaults: makeIsolatedDefaults(), loginService: service)
+
+        settings.setLaunchAtLogin(true)
+        #expect(!settings.launchAtLogin)
+        #expect(settings.launchAtLoginRequiresApproval)
+        #expect(service.openSettingsCount == 1)
+
+        service.status = .enabled
+        settings.refreshLaunchAtLogin()
+        #expect(settings.launchAtLogin)
+        #expect(!settings.launchAtLoginRequiresApproval)
+    }
+
+    @Test("Registration errors surface a message instead of silently snapping back")
+    func registrationErrorIsReported() {
+        let service = FakeLaunchAtLoginService()
+        service.nextError = NSError(domain: "LaunchAtLoginTest", code: 1, userInfo: [
+            NSLocalizedDescriptionKey: "注册登录项失败",
+        ])
+        let settings = AppSettings(defaults: makeIsolatedDefaults(), loginService: service)
+
+        settings.setLaunchAtLogin(true)
+        #expect(!settings.launchAtLogin)
+        #expect(settings.launchAtLoginError == "注册登录项失败")
+
+        service.nextError = nil
+        settings.setLaunchAtLogin(true)
+        #expect(settings.launchAtLogin)
+        #expect(settings.launchAtLoginError == nil)
     }
 }
