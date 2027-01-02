@@ -2,6 +2,11 @@
 
 All notable changes to ANY are documented in this file.
 
+## [0.0.13] - 2027-01-02
+
+- Asking for Location now starts a brief location lookup so macOS can show the permission prompt and list ANY in Location Services. The lookup stops as soon as permission is decided.
+- If Location Services is off, ANY opens that Settings pane. Retrying after ANY has already asked also opens Location Services.
+
 ## [0.0.12] - 2027-01-02
 
 - General settings now show whether launch at login is on, waiting for system approval, or failed. The toggle refreshes when you return from System Settings, and ANY opens Login Items when macOS still needs your approval.
